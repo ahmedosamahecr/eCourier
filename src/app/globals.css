@@ -1,0 +1,233 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   eCourier design tokens
+   HSL channels consumed by tailwind.config.ts as hsl(var(--x) / <alpha>).
+   Contrast notes are against white unless stated.
+   ============================================================ */
+@layer base {
+  :root {
+    /* Neutral slate (60%): backgrounds and structure */
+    --background: 210 40% 98%; /* slate-50 #F8FAFC */
+    --subtle: 210 40% 98%; /* nested panels inside cards */
+    --card: 0 0% 100%;
+    --card-foreground: 225 59% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 225 59% 11%;
+    --muted: 210 40% 96%; /* slate-100 #F1F5F9: fills, tracks */
+    --muted-foreground: 215 17% 43%; /* #5B6B80: 5.4:1, and 5:1 on slate-100 */
+    --accent: 210 40% 96%; /* hover wash */
+    --accent-foreground: 225 59% 11%;
+    --border: 214 32% 91%; /* slate-200 #E2E8F0 */
+    --border-strong: 213 27% 84%; /* slate-300 #CBD5E1 */
+    --input: 213 27% 84%;
+
+    /* Deep Navy (25%): brand foundation and text */
+    --foreground: 225 59% 11%; /* #0B132B */
+    --navy: 225 59% 11%;
+    --navy-hover: 224 51% 16%; /* #141F3D */
+
+    /* Electric Orange (10%): primary actions and highlights */
+    --brand: 16 100% 56%; /* #FF5A1F */
+    --brand-hover: 16 90% 50%; /* #F24A0D */
+    --brand-soft: 14 100% 95%; /* #FFECE6 */
+    --brand-strong: 16 90% 40%; /* #C23B0A: orange text, 5.3:1 */
+
+    /* Active Teal (5%): verification and live states */
+    --teal: 173 80% 40%; /* #14B8A6 */
+    --teal-bright: 172 66% 50%; /* #2DD4BF: teal text on navy */
+    --teal-soft: 167 85% 89%; /* #CCFBF1 */
+    --teal-strong: 175 77% 26%; /* #0F766E */
+
+    /* Semantic states: strong text passes 4.5:1 on its soft fill */
+    --success: 142 71% 45%; /* #22C55E · accepted */
+    --success-soft: 141 84% 93%;
+    --success-strong: 142 72% 29%;
+    --warning: 38 92% 50%; /* #F59E0B · in review */
+    --warning-soft: 48 96% 89%;
+    --warning-strong: 26 90% 37%;
+    --danger: 0 84% 60%; /* #EF4444 · rejected */
+    --danger-soft: 0 93% 94%;
+    --danger-strong: 0 74% 42%;
+    --info: 199 89% 48%; /* #0EA5E9 · new request */
+    --info-soft: 204 94% 94%;
+    --info-strong: 201 96% 32%;
+
+    /* Action color. Vendor pages override these six with the vendor's theme color. */
+    --primary: 16 100% 56%;
+    --primary-hover: 16 90% 50%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 14 100% 95%;
+    --primary-strong: 16 90% 40%;
+    --ring: 16 100% 56%;
+  }
+}
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html,
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  body {
+    font-family: var(--font-inter), var(--font-plex-arabic), system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    font-feature-settings: 'calt' 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: hsl(var(--brand-soft));
+    color: hsl(var(--navy));
+  }
+
+  /* Visible focus for keyboard users only; the outline follows each element's own radius. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  button,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Range slider: the filled part follows the action color and --range-pct (fills from the RTL start). */
+  .range {
+    --range-color: hsl(var(--primary));
+    --range-pct: 50%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to left,
+      var(--range-color) 0%,
+      var(--range-color) var(--range-pct),
+      hsl(var(--muted)) var(--range-pct),
+      hsl(var(--muted)) 100%
+    );
+    outline: none;
+    cursor: pointer;
+    transition: box-shadow 0.15s ease-out;
+  }
+  .range:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px hsl(var(--ring) / 0.25);
+  }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--range-color);
+    box-shadow: 0 2px 8px rgb(11 19 43 / 0.18);
+    cursor: grab;
+    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .range::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+  }
+  .range:active::-webkit-slider-thumb {
+    cursor: grabbing;
+    transform: scale(1.14);
+  }
+  .range::-moz-range-track {
+    height: 8px;
+    border-radius: 9999px;
+    background: transparent;
+  }
+  .range::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--range-color);
+    box-shadow: 0 2px 8px rgb(11 19 43 / 0.18);
+    cursor: grab;
+  }
+
+  /* Skeleton shimmer (keyframes below, so it works without a Tailwind utility). */
+  .skeleton {
+    background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(214 32% 93%) 50%, hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    animation: ec-shimmer 1.8s linear infinite;
+  }
+
+  /* Thin scrollbar for horizontally scrolling boards. */
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--border-strong));
+    border-radius: 9999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@keyframes ec-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border-strong));
+  border-radius: 9999px;
+  border: 2px solid hsl(var(--background));
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}

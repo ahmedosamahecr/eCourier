@@ -1,0 +1,92 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+
+/**
+ * HMAC-SHA256 signatures for two things (pattern from Couriers System `src/lib/storage/signed-url.ts`):
+ *  - short-lived links to private document files, so a copied or logged link stops working;
+ *  - the applicant session token issued by the tracking portal login, which authorizes uploads.
+ *
+ * Key: APP_SECRET (32+ characters). Without it (local demo) a random key is made per process;
+ * links and sessions then end with the process, like the in-memory data they point to.
+ */
+
+const globalKey = globalThis as typeof globalThis & { __deliveryflowSigningKeyV1?: Buffer };
+
+function signingKey(): Buffer {
+  const configured = process.env.APP_SECRET;
+  if (configured && configured.length >= 32) return Buffer.from(configured, 'utf8');
+  return (globalKey.__deliveryflowSigningKeyV1 ??= randomBytes(32));
+}
+
+function mac(message: string): string {
+  return createHmac('sha256', signingKey()).update(message, 'utf8').digest('base64url');
+}
+
+function sameSignature(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+const nowSeconds = (now: number) => Math.floor(now / 1000);
+
+// ---------------- File links ----------------
+export const FILE_LINK_TTL_SECONDS = 15 * 60;
+
+export function signedFileUrl(fileId: string, ttlSeconds = FILE_LINK_TTL_SECONDS, now = Date.now()): string {
+  const exp = nowSeconds(now) + ttlSeconds;
+  const sig = mac(`file\u0000${fileId}\u0000${exp}`);
+  return `/api/files/${encodeURIComponent(fileId)}?exp=${exp}&sig=${sig}`;
+}
+
+export function verifyFileSignature(fileId: string, exp: string | null, sig: string | null, now = Date.now()): boolean {
+  if (!exp || !sig || !/^\d{1,12}$/.test(exp) || !/^[A-Za-z0-9_-]{43}$/.test(sig)) return false;
+  const expiry = Number(exp);
+  if (expiry <= nowSeconds(now)) return false;
+  return sameSignature(sig, mac(`file\u0000${fileId}\u0000${expiry}`));
+}
+
+// ---------------- Applicant sessions ----------------
+export const APPLICANT_SESSION_TTL_SECONDS = 2 * 60 * 60;
+
+/** `<applicantId>.<exp>.<sig>` */
+export function createApplicantToken(applicantId: string, now = Date.now()): string {
+  const payload = `${applicantId}.${nowSeconds(now) + APPLICANT_SESSION_TTL_SECONDS}`;
+  return `${payload}.${mac(`applicant\u0000${payload}`)}`;
+}
+
+/** The applicant id of a valid, unexpired token, else null. */
+export function verifyApplicantToken(token: string | null | undefined, now = Date.now()): string | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [applicantId, exp, sig] = parts;
+  if (!/^[A-Za-z0-9-]{1,80}$/.test(applicantId) || !/^\d{1,12}$/.test(exp)) return null;
+  if (Number(exp) <= nowSeconds(now)) return null;
+  return sameSignature(sig, mac(`applicant\u0000${applicantId}.${exp}`)) ? applicantId : null;
+}
+// ---------------- Courier portal sessions ----------------
+export const PORTAL_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+/**
+ * `<applicantId>.<exp>.<sig>` kept in an HttpOnly cookie for 30 days. The signature also covers the
+ * courier's current password hash, so changing the password signs every other device out.
+ */
+export function createPortalToken(applicantId: string, passwordHash: string, now = Date.now()): string {
+  const payload = `${applicantId}.${nowSeconds(now) + PORTAL_SESSION_TTL_SECONDS}`;
+  return `${payload}.${mac(`portal\u0000${payload}\u0000${passwordHash}`)}`;
+}
+/** The applicant id a portal token claims, before verification (to load the account it belongs to). */
+export function portalTokenSubject(token: string | null | undefined): string | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [applicantId, exp] = parts;
+  if (!/^[A-Za-z0-9-]{1,80}$/.test(applicantId) || !/^\d{1,12}$/.test(exp)) return null;
+  return applicantId;
+}
+/** True when the token is unexpired and was signed for this applicant with this password hash. */
+export function verifyPortalToken(token: string | null | undefined, applicantId: string, passwordHash: string | null | undefined, now = Date.now()): boolean {
+  if (!token || !passwordHash || portalTokenSubject(token) !== applicantId) return false;
+  const [, exp, sig] = token.split('.');
+  if (Number(exp) <= nowSeconds(now)) return false;
+  return sameSignature(sig, mac(`portal\u0000${applicantId}.${exp}\u0000${passwordHash}`));
+}

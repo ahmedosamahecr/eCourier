@@ -1,0 +1,17 @@
+# Dependencies
+node_modules
+
+# Next.js build output and caches
+.next
+out
+*.tsbuildinfo
+
+# Secrets — keep .env.example as the documented template
+.env
+.env.local
+.env.*.local
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

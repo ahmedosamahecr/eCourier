@@ -1,0 +1,662 @@
+// ============================================================
+// Data Access Layer (Repository Pattern)
+// ------------------------------------------------------------
+// Every page/component reads and writes data through this module.
+// Today it operates purely on in-memory mock data (seeded from
+// mockData.ts) so the whole app is demoable without any backend.
+//
+// To connect real Supabase:
+//   1. Set NEXT_PUBLIC_DATA_SOURCE=supabase in .env.local
+//   2. Fill NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY
+//   3. Replace the body of each function below with the equivalent
+//      `supabase.from('table')...` call — the function signatures
+//      and return shapes are already Supabase-table-shaped, so
+//      callers (pages/components) require NO changes.
+// ============================================================
+
+import {
+  mockVendors,
+  mockZones,
+  mockSupervisors,
+  mockApplicants,
+  mockNotes,
+  mockPayments,
+  mockProjects,
+  mockBranches,
+  mockServices,
+  mockSubscriptions,
+  mockPayslips,
+} from './mockData';
+import type {
+  Vendor,
+  Supervisor,
+  ServiceZone,
+  Applicant,
+  ApplicantDocument,
+  ApplicantNote,
+  DashboardApplicant,
+  DocumentTypeCode,
+  PaymentLog,
+  ApplicantStatus,
+  Project,
+  Branch,
+  OptionalService,
+  ServiceSubscription,
+  Payslip,
+  PayTerms,
+  PayoutMethod,
+  PayslipPayout,
+  DayInput,
+  WeeklyExtras,
+  ServiceFee,
+} from '@/types';
+import { generateAppCode } from './calculator';
+import { calculatePayslip } from './payroll/engine';
+
+interface Store {
+  vendors: Vendor[];
+  zones: ServiceZone[];
+  supervisors: Supervisor[];
+  applicants: Applicant[];
+  notes: ApplicantNote[];
+  payments: PaymentLog[];
+  projects: Project[];
+  branches: Branch[];
+  services: OptionalService[];
+  subscriptions: ServiceSubscription[];
+  payslips: Payslip[];
+}
+
+// In-memory mutable store (resets on server restart — fine for a demo/dev build).
+// Kept on globalThis so every page and route handler of the process shares one copy, even when the
+// bundler evaluates this module more than once (dev reloads, separate route bundles).
+// Bump the key when the stored shape changes.
+const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV3?: Store };
+const db: Store = (globalStore.__deliveryflowDbV3 ??= {
+  vendors: [...mockVendors],
+  zones: [...mockZones],
+  supervisors: [...mockSupervisors],
+  applicants: [...mockApplicants],
+  notes: [...mockNotes],
+  payments: [...mockPayments],
+  projects: [...mockProjects],
+  branches: [...mockBranches],
+  services: [...mockServices],
+  subscriptions: [...mockSubscriptions],
+  payslips: [...mockPayslips],
+});
+
+function delay<T>(value: T, ms = 120): Promise<T> {
+  return new Promise((resolve) => setTimeout(() => resolve(value), ms));
+}
+
+/** Collision-free ids even when two records are created in the same millisecond. */
+function uid(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID()}`;
+}
+
+// ---------------- Vendors ----------------
+
+export async function getVendors(): Promise<Vendor[]> {
+  return delay([...db.vendors]);
+}
+
+export async function getVendorBySlug(slug: string): Promise<Vendor | null> {
+  return delay(db.vendors.find((v) => v.slug === slug) ?? null);
+}
+
+export async function getVendorById(id: string): Promise<Vendor | null> {
+  return delay(db.vendors.find((v) => v.id === id) ?? null);
+}
+
+export async function updateVendor(id: string, patch: Partial<Vendor>): Promise<Vendor | null> {
+  const idx = db.vendors.findIndex((v) => v.id === id);
+  if (idx === -1) return delay(null);
+  db.vendors[idx] = { ...db.vendors[idx], ...patch };
+  return delay(db.vendors[idx]);
+}
+
+// ---------------- Service Zones ----------------
+
+export async function getZonesByVendor(vendorId: string): Promise<ServiceZone[]> {
+  return delay(db.zones.filter((z) => z.vendor_id === vendorId));
+}
+
+export async function addZone(vendorId: string, zoneName: string): Promise<ServiceZone> {
+  const zone: ServiceZone = {
+    id: uid('z'),
+    vendor_id: vendorId,
+    zone_name: zoneName,
+    is_active: true,
+    created_at: new Date().toISOString(),
+  };
+  db.zones.push(zone);
+  return delay(zone);
+}
+
+export async function removeZone(id: string): Promise<void> {
+  db.zones = db.zones.filter((z) => z.id !== id);
+  // Same as ON DELETE SET NULL in the schema.
+  db.applicants = db.applicants.map((a) => (a.zone_id === id ? { ...a, zone_id: null } : a));
+  return delay(undefined);
+}
+
+// ---------------- Supervisors ----------------
+
+export async function getSupervisorsByVendor(vendorId: string): Promise<Supervisor[]> {
+  return delay(db.supervisors.filter((s) => s.vendor_id === vendorId));
+}
+
+export async function addSupervisor(
+  vendorId: string,
+  name: string,
+  phone: string,
+  email?: string
+): Promise<Supervisor> {
+  const supervisor: Supervisor = {
+    id: uid('s'),
+    vendor_id: vendorId,
+    name,
+    phone,
+    email: email ?? null,
+    created_at: new Date().toISOString(),
+  };
+  db.supervisors.push(supervisor);
+  return delay(supervisor);
+}
+
+export async function removeSupervisor(id: string): Promise<void> {
+  db.supervisors = db.supervisors.filter((s) => s.id !== id);
+  // Same as ON DELETE SET NULL in the schema.
+  db.applicants = db.applicants.map((a) =>
+    a.assigned_supervisor_id === id ? { ...a, assigned_supervisor_id: null } : a
+  );
+  return delay(undefined);
+}
+
+// ---------------- Applicants ----------------
+
+/** What the dashboard (and any response to it) may carry: never a password. */
+export function withoutCredentials({ password_hash: _password, portal_password_hash: _portal, ...applicant }: Applicant): DashboardApplicant {
+  return applicant;
+}
+
+export async function getApplicantsByVendor(vendorId: string): Promise<Applicant[]> {
+  return delay(db.applicants.filter((a) => a.vendor_id === vendorId));
+}
+
+/** Platform-wide list (super admin KPIs). */
+export async function getAllApplicants(): Promise<Applicant[]> {
+  return delay([...db.applicants]);
+}
+
+export async function getApplicantById(id: string): Promise<Applicant | null> {
+  return delay(db.applicants.find((a) => a.id === id) ?? null);
+}
+
+export async function getApplicantByCode(code: string): Promise<Applicant | null> {
+  return delay(db.applicants.find((a) => a.application_code === code) ?? null);
+}
+
+export async function updateApplicantStatus(
+  id: string,
+  status: ApplicantStatus
+): Promise<Applicant | null> {
+  const idx = db.applicants.findIndex((a) => a.id === id);
+  if (idx === -1) return delay(null);
+  db.applicants[idx] = {
+    ...db.applicants[idx],
+    status,
+    updated_at: new Date().toISOString(),
+  };
+  return delay(db.applicants[idx]);
+}
+
+export async function assignSupervisor(
+  applicantId: string,
+  supervisorId: string | null
+): Promise<Applicant | null> {
+  const idx = db.applicants.findIndex((a) => a.id === applicantId);
+  if (idx === -1) return delay(null);
+  db.applicants[idx] = {
+    ...db.applicants[idx],
+    assigned_supervisor_id: supervisorId,
+    updated_at: new Date().toISOString(),
+  };
+  return delay(db.applicants[idx]);
+}
+
+/** Which identity already applied to this company, if any (one application per national ID and per phone). */
+export async function findDuplicateApplicant(
+  vendorId: string,
+  nationalId: string,
+  phone: string
+): Promise<'national_id' | 'phone' | null> {
+  const mine = db.applicants.filter((a) => a.vendor_id === vendorId);
+  if (mine.some((a) => a.national_id === nationalId)) return delay('national_id');
+  if (mine.some((a) => a.phone === phone)) return delay('phone');
+  return delay(null);
+}
+
+export type CreateApplicantInput = Pick<
+  Applicant,
+  | 'vendor_id'
+  | 'full_name'
+  | 'phone'
+  | 'password_hash'
+  | 'national_id'
+  | 'birth_date'
+  | 'gender'
+  | 'governorate_code'
+  | 'vehicle_type'
+  | 'zone_id'
+  | 'documents'
+>;
+
+export async function createApplicant(input: CreateApplicantInput): Promise<Applicant> {
+  const now = new Date().toISOString();
+  const applicant: Applicant = {
+    ...input,
+    id: uid('a'),
+    application_code: generateAppCode(new Set(db.applicants.map((a) => a.application_code))),
+    assigned_supervisor_id: null,
+    status: 'new',
+    project_id: null,
+    branch_id: null,
+    payout_method: null,
+    payout_account: null,
+    portal_username: null,
+    portal_password_hash: null,
+    portal_must_change_password: false,
+    portal_last_login_at: null,
+    created_at: now,
+    updated_at: now,
+  };
+  db.applicants.push(applicant);
+  return delay(applicant);
+}
+
+/** Zone, project/branch and payout details, changed from the applicant's file or the portal. */
+export type ApplicantWorkPatch = Partial<
+  Pick<Applicant, 'zone_id' | 'project_id' | 'branch_id' | 'payout_method' | 'payout_account'>
+>;
+
+export async function updateApplicantWork(id: string, patch: ApplicantWorkPatch): Promise<Applicant | null> {
+  const idx = db.applicants.findIndex((a) => a.id === id);
+  if (idx === -1) return delay(null);
+  db.applicants[idx] = { ...db.applicants[idx], ...patch, updated_at: new Date().toISOString() };
+  return delay(db.applicants[idx]);
+}
+
+// ---------------- Portal accounts ----------------
+
+export async function getApplicantByPortalUsername(vendorId: string, username: string): Promise<Applicant | null> {
+  return delay(db.applicants.find((a) => a.vendor_id === vendorId && a.portal_username === username) ?? null);
+}
+
+export async function isPortalUsernameTaken(vendorId: string, username: string, exceptApplicantId?: string): Promise<boolean> {
+  return delay(db.applicants.some((a) => a.vendor_id === vendorId && a.portal_username === username && a.id !== exceptApplicantId));
+}
+
+export async function setPortalAccount(
+  id: string,
+  account: { portal_username: string; portal_password_hash: string; portal_must_change_password: boolean }
+): Promise<Applicant | null> {
+  const idx = db.applicants.findIndex((a) => a.id === id);
+  if (idx === -1) return delay(null);
+  db.applicants[idx] = { ...db.applicants[idx], ...account, updated_at: new Date().toISOString() };
+  return delay(db.applicants[idx]);
+}
+
+export async function setPortalPassword(id: string, passwordHash: string): Promise<Applicant | null> {
+  const idx = db.applicants.findIndex((a) => a.id === id);
+  if (idx === -1) return delay(null);
+  db.applicants[idx] = {
+    ...db.applicants[idx],
+    portal_password_hash: passwordHash,
+    portal_must_change_password: false,
+    updated_at: new Date().toISOString(),
+  };
+  return delay(db.applicants[idx]);
+}
+
+export async function recordPortalLogin(id: string): Promise<void> {
+  const idx = db.applicants.findIndex((a) => a.id === id);
+  if (idx !== -1) db.applicants[idx] = { ...db.applicants[idx], portal_last_login_at: new Date().toISOString() };
+  return delay(undefined, 0);
+}
+
+/**
+ * Makes `document` the applicant's current document of its type. Returns the updated applicant and
+ * the document it replaced (the caller deletes the replaced file from storage).
+ */
+export async function setApplicantDocument(
+  applicantId: string,
+  type: DocumentTypeCode,
+  document: ApplicantDocument
+): Promise<{ applicant: Applicant; replaced: ApplicantDocument | null } | null> {
+  const idx = db.applicants.findIndex((a) => a.id === applicantId);
+  if (idx === -1) return delay(null);
+  const current = db.applicants[idx];
+  const replaced = current.documents[type] ?? null;
+  db.applicants[idx] = {
+    ...current,
+    documents: { ...current.documents, [type]: document },
+    updated_at: new Date().toISOString(),
+  };
+  return delay({ applicant: db.applicants[idx], replaced });
+}
+
+// ---------------- Applicant Notes ----------------
+
+export async function getNotesByApplicant(applicantId: string): Promise<ApplicantNote[]> {
+  return delay(db.notes.filter((n) => n.applicant_id === applicantId));
+}
+
+export async function addNote(
+  applicantId: string,
+  authorType: ApplicantNote['author_type'],
+  authorId: string,
+  authorName: string,
+  message: string,
+  isPublic: boolean
+): Promise<ApplicantNote> {
+  const note: ApplicantNote = {
+    id: uid('n'),
+    applicant_id: applicantId,
+    author_type: authorType,
+    author_id: authorId,
+    author_name: authorName,
+    message,
+    is_public_to_applicant: isPublic,
+    created_at: new Date().toISOString(),
+  };
+  db.notes.push(note);
+  return delay(note);
+}
+
+// ---------------- Payments ----------------
+
+export async function getPaymentsByVendor(vendorId: string): Promise<PaymentLog[]> {
+  return delay(db.payments.filter((p) => p.vendor_id === vendorId));
+}
+
+export async function getAllPayments(): Promise<PaymentLog[]> {
+  return delay([...db.payments]);
+}
+
+// ---------------- Projects & branches ----------------
+
+export async function getProjectsByVendor(vendorId: string): Promise<Project[]> {
+  return delay(db.projects.filter((p) => p.vendor_id === vendorId));
+}
+
+export async function getProjectById(id: string): Promise<Project | null> {
+  return delay(db.projects.find((p) => p.id === id) ?? null);
+}
+
+export async function createProject(
+  vendorId: string,
+  input: Pick<Project, 'name' | 'client_name' | 'default_terms'>
+): Promise<Project> {
+  const now = new Date().toISOString();
+  const project: Project = { id: uid('pr'), vendor_id: vendorId, ...input, is_active: true, created_at: now, updated_at: now };
+  db.projects.push(project);
+  return delay(project);
+}
+
+export async function updateProject(
+  id: string,
+  patch: Partial<Pick<Project, 'name' | 'client_name' | 'default_terms' | 'is_active'>>
+): Promise<Project | null> {
+  const idx = db.projects.findIndex((p) => p.id === id);
+  if (idx === -1) return delay(null);
+  db.projects[idx] = { ...db.projects[idx], ...patch, updated_at: new Date().toISOString() };
+  return delay(db.projects[idx]);
+}
+
+export async function getBranchesByVendor(vendorId: string): Promise<Branch[]> {
+  const projectIds = new Set(db.projects.filter((p) => p.vendor_id === vendorId).map((p) => p.id));
+  return delay(db.branches.filter((b) => projectIds.has(b.project_id)));
+}
+
+export async function getBranchById(id: string): Promise<Branch | null> {
+  return delay(db.branches.find((b) => b.id === id) ?? null);
+}
+
+export async function createBranch(
+  projectId: string,
+  input: Pick<Branch, 'name' | 'zone_id' | 'terms_override'>
+): Promise<Branch> {
+  const now = new Date().toISOString();
+  const branch: Branch = { id: uid('br'), project_id: projectId, ...input, is_active: true, created_at: now, updated_at: now };
+  db.branches.push(branch);
+  return delay(branch);
+}
+
+export async function updateBranch(
+  id: string,
+  patch: Partial<Pick<Branch, 'name' | 'zone_id' | 'terms_override' | 'is_active'>>
+): Promise<Branch | null> {
+  const idx = db.branches.findIndex((b) => b.id === id);
+  if (idx === -1) return delay(null);
+  db.branches[idx] = { ...db.branches[idx], ...patch, updated_at: new Date().toISOString() };
+  return delay(db.branches[idx]);
+}
+
+export { effectiveTermsOf } from './payroll/format';
+
+// ---------------- Optional services & subscriptions ----------------
+
+export async function getServicesByVendor(vendorId: string): Promise<OptionalService[]> {
+  return delay(db.services.filter((s) => s.vendor_id === vendorId));
+}
+
+export async function getServiceById(id: string): Promise<OptionalService | null> {
+  return delay(db.services.find((s) => s.id === id) ?? null);
+}
+
+export async function createService(
+  vendorId: string,
+  input: Pick<OptionalService, 'name' | 'description' | 'weekly_fee_piasters'>
+): Promise<OptionalService> {
+  const now = new Date().toISOString();
+  const service: OptionalService = { id: uid('svc'), vendor_id: vendorId, ...input, is_active: true, created_at: now, updated_at: now };
+  db.services.push(service);
+  return delay(service);
+}
+
+export async function updateService(
+  id: string,
+  patch: Partial<Pick<OptionalService, 'name' | 'description' | 'weekly_fee_piasters' | 'is_active'>>
+): Promise<OptionalService | null> {
+  const idx = db.services.findIndex((s) => s.id === id);
+  if (idx === -1) return delay(null);
+  db.services[idx] = { ...db.services[idx], ...patch, updated_at: new Date().toISOString() };
+  return delay(db.services[idx]);
+}
+
+export async function getSubscriptionsByApplicant(applicantId: string): Promise<ServiceSubscription[]> {
+  return delay(db.subscriptions.filter((s) => s.applicant_id === applicantId));
+}
+
+export async function getSubscriptionsByVendor(vendorId: string): Promise<ServiceSubscription[]> {
+  const serviceIds = new Set(db.services.filter((s) => s.vendor_id === vendorId).map((s) => s.id));
+  return delay(db.subscriptions.filter((s) => serviceIds.has(s.service_id)));
+}
+
+/** A subscription is charged in a week when it started on or before it and has not ended by it. */
+export function subscriptionCoversWeek(subscription: ServiceSubscription, weekStart: string): boolean {
+  return subscription.started_week <= weekStart && (subscription.ended_week === null || subscription.ended_week > weekStart);
+}
+
+export async function startSubscription(applicantId: string, serviceId: string, startedWeek: string): Promise<ServiceSubscription> {
+  const subscription: ServiceSubscription = {
+    id: uid('sub'),
+    applicant_id: applicantId,
+    service_id: serviceId,
+    started_week: startedWeek,
+    ended_week: null,
+    created_at: new Date().toISOString(),
+  };
+  db.subscriptions.push(subscription);
+  return delay(subscription);
+}
+
+export async function endSubscription(id: string, endedWeek: string): Promise<ServiceSubscription | null> {
+  const idx = db.subscriptions.findIndex((s) => s.id === id);
+  if (idx === -1) return delay(null);
+  // Ending before it started = never charged: drop it instead of keeping an empty range.
+  if (endedWeek <= db.subscriptions[idx].started_week) {
+    const [removed] = db.subscriptions.splice(idx, 1);
+    return delay({ ...removed, ended_week: removed.started_week });
+  }
+  db.subscriptions[idx] = { ...db.subscriptions[idx], ended_week: endedWeek };
+  return delay(db.subscriptions[idx]);
+}
+
+/** The fees charged to an applicant in a week, from the active subscriptions and the services' current fees. */
+export async function serviceFeesForWeek(applicantId: string, weekStart: string): Promise<ServiceFee[]> {
+  const fees: ServiceFee[] = [];
+  for (const subscription of db.subscriptions) {
+    if (subscription.applicant_id !== applicantId || !subscriptionCoversWeek(subscription, weekStart)) continue;
+    const service = db.services.find((s) => s.id === subscription.service_id);
+    if (!service) continue;
+    fees.push({ service_id: service.id, label: service.name, fee_piasters: service.weekly_fee_piasters });
+  }
+  return delay(fees, 0);
+}
+
+// ---------------- Weekly payslips ----------------
+
+export async function getPayslipsByWeek(vendorId: string, weekStart: string): Promise<Payslip[]> {
+  return delay(db.payslips.filter((p) => p.vendor_id === vendorId && p.week_start === weekStart));
+}
+
+export async function getPayslipsByApplicant(applicantId: string): Promise<Payslip[]> {
+  return delay([...db.payslips.filter((p) => p.applicant_id === applicantId)].sort((a, b) => (a.week_start < b.week_start ? 1 : -1)));
+}
+
+export async function getPayslipsByVendor(vendorId: string): Promise<Payslip[]> {
+  return delay(db.payslips.filter((p) => p.vendor_id === vendorId));
+}
+
+export async function getPayslipById(id: string): Promise<Payslip | null> {
+  return delay(db.payslips.find((p) => p.id === id) ?? null);
+}
+
+export async function getPayslip(applicantId: string, weekStart: string): Promise<Payslip | null> {
+  return delay(db.payslips.find((p) => p.applicant_id === applicantId && p.week_start === weekStart) ?? null);
+}
+
+export interface SavePayslipInput {
+  applicant: Applicant;
+  weekStart: string;
+  terms: PayTerms;
+  projectId: string;
+  branchId: string;
+  days: DayInput[];
+  extras: WeeklyExtras;
+  serviceFees: ServiceFee[];
+}
+
+/**
+ * Creates or updates the applicant's payslip for the week and recalculates it. A published payslip
+ * stays published and is marked as updated; a paid one is not touched (the caller checks first).
+ */
+export async function savePayslip(input: SavePayslipInput): Promise<Payslip> {
+  const now = new Date().toISOString();
+  const result = calculatePayslip({
+    terms: input.terms,
+    week_start: input.weekStart,
+    days: input.days,
+    extras: input.extras,
+    service_fees: input.serviceFees,
+  });
+  const idx = db.payslips.findIndex((p) => p.applicant_id === input.applicant.id && p.week_start === input.weekStart);
+  if (idx === -1) {
+    const payslip: Payslip = {
+      id: uid('ps'),
+      vendor_id: input.applicant.vendor_id,
+      applicant_id: input.applicant.id,
+      project_id: input.projectId,
+      branch_id: input.branchId,
+      week_start: input.weekStart,
+      terms_snapshot: input.terms,
+      days: input.days,
+      extras: input.extras,
+      service_fees: input.serviceFees,
+      result,
+      status: 'draft',
+      payout: { method: input.applicant.payout_method, account: input.applicant.payout_account, reference: null, paid_at: null },
+      published_at: null,
+      updated_after_publish_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+    db.payslips.push(payslip);
+    return delay(payslip);
+  }
+  const current = db.payslips[idx];
+  db.payslips[idx] = {
+    ...current,
+    project_id: input.projectId,
+    branch_id: input.branchId,
+    terms_snapshot: input.terms,
+    days: input.days,
+    extras: input.extras,
+    service_fees: input.serviceFees,
+    result,
+    payout: current.status === 'paid' ? current.payout : { ...current.payout, method: input.applicant.payout_method, account: input.applicant.payout_account },
+    updated_after_publish_at: current.status === 'published' ? now : current.updated_after_publish_at,
+    updated_at: now,
+  };
+  return delay(db.payslips[idx]);
+}
+
+export async function publishPayslip(id: string): Promise<Payslip | null> {
+  const idx = db.payslips.findIndex((p) => p.id === id);
+  if (idx === -1) return delay(null);
+  const now = new Date().toISOString();
+  db.payslips[idx] = { ...db.payslips[idx], status: 'published', published_at: now, updated_after_publish_at: null, updated_at: now };
+  return delay(db.payslips[idx]);
+}
+
+export async function markPayslipPaid(id: string, payout: { method: PayoutMethod; account: string | null; reference: string | null }): Promise<Payslip | null> {
+  const idx = db.payslips.findIndex((p) => p.id === id);
+  if (idx === -1) return delay(null);
+  const now = new Date().toISOString();
+  const paid: PayslipPayout = { method: payout.method, account: payout.account, reference: payout.reference, paid_at: now };
+  db.payslips[idx] = { ...db.payslips[idx], status: 'paid', payout: paid, updated_at: now };
+  return delay(db.payslips[idx]);
+}
+
+/** Back to "published" (the courier still sees it) so the team can correct it. */
+export async function reopenPayslip(id: string): Promise<Payslip | null> {
+  const idx = db.payslips.findIndex((p) => p.id === id);
+  if (idx === -1) return delay(null);
+  const now = new Date().toISOString();
+  db.payslips[idx] = {
+    ...db.payslips[idx],
+    status: 'published',
+    payout: { ...db.payslips[idx].payout, reference: null, paid_at: null },
+    updated_after_publish_at: now,
+    updated_at: now,
+  };
+  return delay(db.payslips[idx]);
+}
+
+/** Hides a published payslip from the courier again. */
+export async function reopenToDraft(id: string): Promise<Payslip | null> {
+  const idx = db.payslips.findIndex((p) => p.id === id);
+  if (idx === -1) return delay(null);
+  db.payslips[idx] = { ...db.payslips[idx], status: 'draft', published_at: null, updated_after_publish_at: null, updated_at: new Date().toISOString() };
+  return delay(db.payslips[idx]);
+}
+
+export async function deleteDraftPayslip(id: string): Promise<boolean> {
+  const idx = db.payslips.findIndex((p) => p.id === id && p.status === 'draft');
+  if (idx === -1) return delay(false);
+  db.payslips.splice(idx, 1);
+  return delay(true);
+}

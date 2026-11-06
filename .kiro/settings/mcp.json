@@ -1,0 +1,120 @@
+{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CONTEXT7_API_KEY}"
+      },
+      "disabled": false,
+      "autoApprove": ["resolve-library-id", "query-docs", "get-library-docs"]
+    },
+
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "disabled": false,
+      "autoApprove": [],
+      "disabledTools": ["merge_pull_request", "delete_file", "delete_branch"]
+    },
+
+    "git": {
+      "command": "uvx",
+      "args": ["mcp-server-git", "--repository", "."],
+      "env": {
+        "GIT_CONFIG_GLOBAL": "/dev/null"
+      },
+      "disabled": false,
+      "autoApprove": ["git_status", "git_diff", "git_log", "git_show"]
+    },
+
+    "supabase": {
+      "url": "https://mcp.supabase.com/mcp?read_only=true&project_ref=${SUPABASE_PROJECT_REF}",
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل عمدًا. المشروع شغّال حاليًا على NEXT_PUBLIC_DATA_SOURCE=mock. فعّله فقط بعد ربط مشروع Supabase حقيقي لبيئة dev/staging — ممنوع تشغيله على بيانات إنتاج فيها أرقام قومية/رواتب حقيقية. read_only=true وproject_ref محدد غير قابلين للتفاوض."
+    },
+
+    "postgres-pro": {
+      "command": "uvx",
+      "args": ["postgres-mcp", "--access-mode=restricted"],
+      "env": {
+        "DATABASE_URI": "${DATABASE_URI}"
+      },
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل. بديل آمن للسيرفر القديم المُهجَّر (server-postgres) اللي فيه ثغرة SQL injection معروفة. فعّله فقط لو احتجت تحليل أداء Postgres مباشر خارج Supabase client، وعلى بيئة dev/staging فقط. --access-mode=restricted يمنع DDL/DML خطيرة."
+    },
+
+    "neon": {
+      "url": "https://mcp.neon.tech/mcp",
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل. بديل لو قررت الانتقال من Supabase لـ Neon، أو عايز تستخدم ميزة data masking بتاعته لإنشاء فروع (branches) مجهّلة الهوية للتطوير."
+    },
+
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"],
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل الآن — فعّله لما تبدأ تكتب E2E tests لـ Kanban pipeline أو بوابة المندوب PWA."
+    },
+
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"],
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل الآن — فعّله لتتبّع الأداء (traces)، Lighthouse، وفحص Core Web Vitals لبوابة المندوب الـ PWA."
+    },
+
+    "figma": {
+      "url": "https://mcp.figma.com/mcp",
+      "oauth": {
+        "oauthScopes": ["files:read"]
+      },
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل. يحتاج Figma Dev/Full seat مدفوع. فعّله لو عايز تحويل design tokens (ألوان Sekka Design System) لـ Tailwind config تلقائيًا."
+    },
+
+    "shadcn": {
+      "command": "npx",
+      "args": ["-y", "shadcn@latest", "mcp"],
+      "disabled": true,
+      "autoApprove": ["list_components", "view_component"],
+      "_comment": "معطّل. فعّله لو عايز تثبيت component primitives بالتيلويند بلغة طبيعية."
+    },
+
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل افتراضيًا — Kiro كـ agentic IDE عنده قراءة/كتابة ملفات مدمجة أصلاً، فهذا السيرفر عادةً تكرار. موجود هنا زي ما طلبت لو عايز تجربه، بس مُقيّد بمسار المشروع (.) فقط ولن يصل لأي مكان تاني على جهازك."
+    },
+
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل افتراضيًا — تكرار لقدرة Kiro المدمجة على فتح روابط. فعّله فقط لو احتجته صريح، وتذكر: أي محتوى يرجعه = نص غير موثوق (خطر lethal trifecta لو كان شغّال مع Supabase في نفس الوقت)."
+    },
+
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"],
+      "disabled": true,
+      "autoApprove": [],
+      "_comment": "معطّل افتراضيًا — البحث بيوصي باستخدام steering docs (.kiro/steering/*.md) بدل ده لأنها أبسط وتتابع في جيت."
+    },
+
+    "sequential-thinking": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "disabled": true,
+      "autoApprove": ["*"],
+      "_comment": "معطّل افتراضيًا — موديلات الـ AI الحديثة (اللي Kiro بيستخدمها) عندها تفكير متسلسل مدمج أصلاً. مساحة هجوم شبه صفرية لو حبيت تفعّله."
+    }
+  }
+}

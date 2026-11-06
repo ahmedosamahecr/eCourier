@@ -1,0 +1,40 @@
+import { NextResponse } from 'next/server';
+import { getVendorBySlug } from '@/lib/repository';
+import { portalPaths } from '@/lib/portal/paths';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * GET /v/[slug]/portal/manifest.webmanifest — one web app manifest per vendor, so the installed
+ * app carries the vendor's name and color and opens straight on their portal.
+ */
+export async function GET(_req: Request, { params }: { params: { slug: string } }) {
+  const vendor = await getVendorBySlug(params.slug);
+  if (!vendor) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  const manifest = {
+    id: portalPaths.home(vendor.slug),
+    name: `${vendor.company_name} · بورتال المندوب`,
+    short_name: vendor.company_name.length <= 12 ? vendor.company_name : 'بورتال المندوب',
+    description: 'حساباتك الأسبوعية، خدماتك، ومستنداتك في مكان واحد.',
+    lang: 'ar',
+    dir: 'rtl',
+    start_url: portalPaths.home(vendor.slug),
+    scope: portalPaths.home(vendor.slug),
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#F8FAFC',
+    theme_color: vendor.theme_color,
+    icons: [
+      { src: '/icons/portal-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icons/portal-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icons/portal-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: [
+      { name: 'الحسابات', url: portalPaths.earnings(vendor.slug), icons: [{ src: '/icons/portal-192.png', sizes: '192x192' }] },
+      { name: 'الخدمات', url: portalPaths.services(vendor.slug), icons: [{ src: '/icons/portal-192.png', sizes: '192x192' }] },
+    ],
+  };
+  return NextResponse.json(manifest, {
+    headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  });
+}

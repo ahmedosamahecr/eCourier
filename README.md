@@ -1,0 +1,282 @@
+# eCourier
+
+منصة SaaS متكاملة لشركات التوصيل (DSPs) لإدارة توظيف وتفعيل مناديب التوصيل — صفحات تقديم مخصصة،
+لوحة CRM بنظام Kanban، بوابة سوبر أدمن، وبوابة تتبع للمتقدمين.
+
+الهوية: **eCourier Brand Guidelines v2.5**، والمكونات والـ tokens من **Sekka Design System v1.0**.
+واجهة عربية RTL بالكامل.
+
+---
+
+## 📦 التشغيل محليًا
+
+```bash
+npm install
+npm run dev
+```
+
+ثم افتح: `http://localhost:3000`
+
+| الصفحة | الوصف |
+|---|---|
+| `/` | صفحة رئيسية بها روابط لكل الموديولات |
+| `/admin` | بوابة السوبر أدمن (إدارة كل الشركات) |
+| `/dashboard` | لوحة تحكم الشركة — نظرة عامة |
+| `/dashboard/pipeline` | لوحة Kanban لإدارة المتقدمين (Drag & Drop) |
+| `/dashboard/payroll` | المرتبات الأسبوعية: إدخال أسبوع كل مندوب، النشر، تسجيل الدفع، وكشف الدفع CSV |
+| `/dashboard/settings` | إعدادات الحاسبة، المناطق، المشرفين، اللون، المشاريع والفروع، الخدمات الاختيارية |
+| `/v/fast-delivery` | صفحة التقديم العامة: حاسبة الدخل ونموذج من 4 خطوات يقرأ الرقم القومي ويرفع المستندات |
+| `/v/fast-delivery/track` | بوابة المتابعة للمتقدم: المرحلة، المشرف، ورفع المستندات الناقصة |
+| `/v/fast-delivery/portal` | بورتال المندوب (PWA): التقفيلات الأسبوعية، الخدمات، طريقة القبض، المستندات |
+
+بيانات تجريبية جاهزة تلقائيًا: شركة "شركة التوصيل السريع" مع 18 متقدم موزعين على كل الحالات،
+4 مشرفين، 4 مناطق خدمة، مشروع "Amazon Now" بفرعين، وتقفيلتان لكل مندوب مفعّل.
+كلمة مرور أي متقدم تجريبي في بوابة المتابعة: `1234`.
+حساب البورتال التجريبي: اسم المستخدم `amz1014` وكلمة المرور `demo1234` (المندوب وائل محمود).
+
+```bash
+npm run test:payroll   # اختبارات محرّك المرتبات والمال وكلمات المرور (node --test، بدون حزم إضافية)
+```
+
+---
+
+## 🪪 الرقم القومي والمستندات
+
+الرقم القومي (14 رقمًا) يُقرأ أثناء الكتابة في نموذج التقديم (`src/lib/egypt/national-id.ts`):
+
+| الأرقام | المعنى | ما يحدث |
+|---|---|---|
+| 1 | القرن (2 = 1900، 3 = 2000) | أي رقم آخر يُرفض فورًا |
+| 2–7 | تاريخ الميلاد `YYMMDD` | يُعرض التاريخ والسن؛ التواريخ غير الموجودة أو المستقبلية تُرفض، وأقل من 18 سنة يُرفض |
+| 8–9 | محافظة الميلاد | تُعرض من جدول المحافظات (`88` = خارج الجمهورية) |
+| 13 | النوع (فردي = ذكر) | يُعرض |
+| 14 | رقم التحقق (mod-11) | عدم التطابق **تحذير فقط** لأن الخوارزمية غير منشورة رسميًا |
+
+السيرفر يعيد القراءة في `POST /api/applicants` ويخزّن `birth_date` و`gender` و`governorate_code` بنفسه؛
+لا يثق بأي قيمة من المتصفح. الأرقام العربية (٠١٢) ورقم الموبايل بصيغة `+20` مقبولان.
+
+المستندات (`src/lib/documents.ts`):
+
+| المستند | مطلوب | التاريخ |
+|---|---|---|
+| البطاقة الشخصية (وجه + ظهر) | للتقديم | — |
+| رخصة القيادة | قبل التفعيل (لا تُطلب للدراجة) | انتهاء؛ تنبيه قبل 30 يومًا |
+| الفيش الجنائي | قبل التفعيل | إصدار |
+
+- المتصفح يعيد ترميز الصور كـ JPEG (أقصى ضلع 2560px، بدون EXIF/GPS)، والسيرفر يتحقق من نوع الملف من
+  بايتاته (JPEG/PNG/WebP/PDF حتى 8 MB) ويحذف بيانات الصور الوصفية مرة أخرى (`src/lib/uploads/`).
+- الملفات لا تُخدم أبدًا برابط عام: `/api/files/[fileId]` يقبل روابط موقّعة قصيرة العمر فقط
+  (`src/lib/security/signing.ts`، المفتاح من `APP_SECRET`).
+- المندوب يرفع ويستبدل مستنداته من بوابة المتابعة بعد تسجيل الدخول (جلسة موقّعة لمدة ساعتين)،
+  وكل رفع يترك ملاحظة داخلية للفريق. الفريق يرفع ويعاين من ملف المتقدم في لوحة Kanban.
+- التخزين حاليًا في ذاكرة السيرفر مع البيانات التجريبية (`src/lib/storage.ts`)؛ للانتقال إلى Supabase
+  Storage (bucket خاص) أعد كتابة الدوال الأربع هناك فقط. المخطط في `supabase/migrations/0002_identity_documents.sql`.
+
+---
+
+## 💰 المشاريع والفروع والمرتبات
+
+**المشاريع والفروع** (`/dashboard/settings?tab=projects`): المشروع هو العميل (مثل Amazon Now) وله شروط
+محاسبة افتراضية؛ الفرع يتبع منطقة خدمة ويمكن أن يرث شروط المشروع أو يحدد شروطه الخاصة. الفريق يعيّن
+المندوب على مشروع وفرع ويغيّر منطقته من ملفه في لوحة Kanban (قسم «العمل»).
+
+**شروط المحاسبة** (`PayTerms`): يومية اختيارية تُدفع عن كل يوم فيه طلبات + عمولة للطلب النهاري + عمولة
+مختلفة للطلب الليلي (الفرع يحدد نافذة النهار). كل الأموال أعداد صحيحة بالقرش (`100 = 1 ج.م`) حتى لا
+تتراكم أخطاء الكسور العشرية (`src/lib/money.ts`).
+
+**الأسبوع** من الأحد إلى السبت ويُعرّف بتاريخ الأحد (`week_start`). التقفيلة الواحدة لكل مندوب لكل أسبوع
+تخزّن نسخة من الشروط وقت الحساب (`terms_snapshot`)، فتغيير شروط الفرع لاحقًا لا يغيّر أسابيع محفوظة.
+
+**إدخال الأسبوع يدوي** الآن من `/dashboard/payroll`، وحقوله مصممة لتطابق استيراد Excel لاحقًا:
+
+| العمود | المعنى |
+|---|---|
+| `applicant_id` / كود التقديم | المندوب |
+| `week_start` | أحد الأسبوع `YYYY-MM-DD` |
+| `date`, `day_orders`, `night_orders` | لكل يوم: الطلبات داخل نافذة النهار وخارجها |
+| `tips`, `distance`, `client_bonus`, `company_bonus`, `other` (+ `other_note`) | مبالغ أسبوعية بالجنيه |
+| `deductions[]` (`label`, `amount`, `reason`) | خصومات مكتوبة |
+
+**دورة حياة التقفيلة**: `draft` (الفريق فقط) → `published` (المندوب يراها «قيد الدفع») → `paid` (مقفولة).
+التعديل بعد النشر مسموح ويظهر للمندوب كـ «تم التحديث»؛ المدفوعة تُعاد فتحها بسبب مكتوب. كشف الدفع
+(`/api/payroll/weeks/[weekStart]/payout-sheet`) يجمّع المنشورة حسب طريقة القبض (فودافون كاش، إنستاباي،
+كاش، بنك).
+
+**الخدمات الاختيارية** (تأمين صحي، صندوق طوارئ…) يعرّفها الفريق برسم أسبوعي، والمندوب يشترك ويلغي من
+البورتال؛ التغيير يسري على الأسبوع الحالي إن لم تُنشر تقفيلته بعد، وإلا من الأسبوع القادم. الرسوم تُنسخ
+إلى التقفيلة عند حفظها (`service_fees`).
+
+المحرّك الحسابي في `src/lib/payroll/engine.ts` (دوال نقية بلا استيرادات، تعمل تحت `node --test`)،
+قواعد التحقق في `rules.ts`، والعمليات في `service.ts`. المخطط لـ Supabase في
+`supabase/migrations/0003_projects_payroll.sql`.
+
+## 📱 بورتال المندوب (PWA)
+
+الفريق ينشئ حساب البورتال من ملف المتقدم (قسم «حساب البورتال»): اسم مستخدم فريد داخل الشركة
+(`^[a-z0-9][a-z0-9._]{3,23}$`) وكلمة مرور لمرة واحدة من 10 أحرف تُعرض مرة واحدة فقط؛ المندوب يغيّرها في
+أول دخول. كلمات المرور مخزّنة بـ scrypt من `node:crypto` (`src/lib/security/password.ts`).
+
+الجلسة cookie موقّعة `HttpOnly` لمدة 30 يومًا (`createPortalToken` في `src/lib/security/signing.ts`)،
+وتوقيعها يشمل hash كلمة المرور، فتغييرها يخرج كل الأجهزة الأخرى. بوابة المتابعة القديمة (كود + موبايل +
+كلمة مرور) تبقى للمتقدمين غير المفعّلين، وتعرض رابط البورتال لمن لديه حساب.
+
+التبويبات: **الرئيسية** (آخر تقفيلة، قيد الدفع، تنبيه بتقفيلة جديدة أو محدّثة) · **الحسابات** (كل
+التقفيلات المنشورة والمدفوعة بالتفاصيل: الأيام، البنود، الخصومات، طريقة الدفع) · **الخدمات**
+(اشتراك/إلغاء) · **حسابي** (البيانات، طريقة القبض، المستندات، تغيير كلمة المرور، خروج).
+
+PWA: manifest لكل شركة بلونها (`/v/[slug]/portal/manifest.webmanifest`)، أيقونات في `public/icons/`،
+و`public/sw.js` بنطاق `/v/` يخزّن ملفات البناء والأيقونات فقط ولا يلمس `/api/` ولا الصفحات، ويعرض
+شاشة «لا يوجد اتصال» عند انقطاع الشبكة. إشعار التثبيت يظهر في الرئيسية (Chrome/Edge عبر
+`beforeinstallprompt`، وإرشاد «إضافة إلى الشاشة الرئيسية» في Safari).
+
+> ضع `APP_SECRET` (32 حرفًا أو أكثر) في `.env.local` قبل النشر؛ بدونه يُولَّد مفتاح عشوائي لكل تشغيل
+> وتنتهي كل جلسات البورتال مع إعادة تشغيل السيرفر.
+
+---
+
+## 🏗️ البنية المعمارية
+
+```
+src/
+├── app/                    # Next.js App Router
+│   ├── admin/              # Module 1: Super Admin Portal
+│   ├── dashboard/          # Module 2: Vendor Dashboard + Kanban CRM
+│   │   ├── pipeline/
+│   │   ├── payroll/        # Module 5: Weekly payroll (entry, publish, pay, CSV)
+│   │   └── settings/
+│   ├── v/[slug]/           # Module 3: Public Landing Page
+│   │   ├── track/          # Module 4: Applicant Tracking Portal
+│   │   └── portal/         # Module 6: Courier Portal (PWA): login, home, earnings, services, account
+│   └── api/                # Route handlers (thin wrappers over repository.ts)
+│       ├── projects/ branches/ services/   # Projects, branches, optional services (team)
+│       ├── payroll/        # Payslips, status actions, week data, payout sheet CSV
+│       └── portal/         # Courier login/logout/password, subscriptions, payout method
+├── components/
+│   ├── brand/              # Wordmark (the eCourier logo, pure type)
+│   ├── ui/                 # Design-system primitives (Button, Card, Badge, Alert, Input, Pattern…)
+│   ├── dashboard/          # Kanban board, applicant drawer, settings panels, projects/services managers
+│   ├── payroll/            # Payroll page, week entry sheet, payslip lines, pay-terms editor
+│   ├── portal/             # Courier portal shell, nav, login, payslip cards, services, account
+│   ├── landing/            # Earnings calculator, application form, tracking UI
+│   └── documents/          # Document list, previews, lightbox, upload panel (team + applicant)
+├── lib/
+│   ├── repository.ts       # ⭐ Data access layer — swap mock ↔ Supabase here
+│   ├── mockData.ts         # Seeded demo data (Arabic, valid synthetic national IDs)
+│   ├── calculator.ts       # calculateWeeklyEarnings() / generateAppCode()
+│   ├── money.ts            # Integer piasters ↔ text (formatPiasters, parseEgpToPiasters)
+│   ├── payroll/            # engine.ts (pure calculation), rules.ts (validation), service.ts, format.ts, payout-sheet.ts
+│   ├── portal/             # Courier session (cookie), paths, data readers, subscription rules
+│   ├── egypt/              # national-id.ts (parse + live preview), mobile.ts, digits.ts
+│   ├── applicant-rules.ts  # Validation messages shared by the form and the API
+│   ├── documents.ts        # Document types, requirements per vehicle, expiry statuses
+│   ├── documents-server.ts # Signed document views + one checked upload
+│   ├── uploads/            # Size limits, magic-byte sniffing, metadata stripping, browser helpers
+│   ├── storage.ts          # Private file storage (in-memory today; swap for a private bucket)
+│   ├── security/           # HMAC signing (file links, tracking + portal sessions), scrypt passwords, failure limiter
+│   ├── supabaseClient.ts   # Lazy Supabase client (used once configured)
+│   └── utils.ts
+└── types/
+    └── index.ts            # Shared TS types mirroring the DB schema
+
+public/
+├── icons/                  # Portal PWA icons (192, 512, maskable, apple-touch)
+└── sw.js                   # Portal service worker (scope /v/; assets only, never /api/)
+
+supabase/
+└── migrations/
+    ├── 0001_init.sql                 # Full Postgres schema (7 tables)
+    ├── 0002_identity_documents.sql   # Derived identity columns, uniqueness, governorates, document index
+    └── 0003_projects_payroll.sql     # Projects, branches, pay terms, payslips, services, subscriptions, portal accounts
+```
+
+### طبقة الوصول للبيانات (Repository Pattern)
+
+كل الصفحات تقرأ وتكتب البيانات عبر `src/lib/repository.ts` فقط — لا يوجد استدعاء مباشر
+لـ Supabase أو بيانات تجريبية من داخل المكونات. هذا يسمح بتشغيل المشروع بالكامل بدون أي
+إعداد خارجي (البيانات تعيش في الذاكرة طوال مدة تشغيل السيرفر).
+
+### ربط Supabase الحقيقي
+
+1. أنشئ مشروع في [supabase.com](https://supabase.com)
+2. نفّذ الملف `supabase/migrations/0001_init.sql` في SQL Editor
+3. انسخ `.env.example` إلى `.env.local` وضع القيم الحقيقية:
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+   ```
+4. افتح `src/lib/repository.ts` واستبدل جسم كل دالة باستدعاء `supabase.from('table')...`
+   المعادل — توقيعات الدوال لن تتغير، فلا حاجة لتعديل أي صفحة أو مكوّن.
+
+---
+
+## 🎨 نظام التصميم (eCourier)
+
+الألوان معرّفة كـ CSS variables في `src/app/globals.css` وتُقرأ في `tailwind.config.ts`. لوحة الألوان
+مغلقة: أي لون من خارجها (مثل `bg-red-500`) لن يُولَّد، فاستخدم هذه الـ tokens فقط.
+
+**الألوان (نسبة 60-25-10-5):**
+
+| Token | القيمة | الاستخدام |
+|---|---|---|
+| `background` / `card` / `muted` / `border` | Slate `#F8FAFC` / `#FFFFFF` / `#F1F5F9` / `#E2E8F0` | 60%: الخلفيات والهيكل |
+| `navy` / `foreground` | Deep Navy `#0B132B` | 25%: النصوص، السايدبار، الأقسام الداكنة |
+| `brand` | Electric Orange `#FF5A1F` (نص صغير: `brand-strong` `#C23B0A`) | 10%: الأزرار الأساسية والتمييز |
+| `teal` | Active Teal `#14B8A6` | 5%: التحقق والحالات الحية |
+| `success` / `warning` / `danger` / `info` | `#22C55E` / `#F59E0B` / `#EF4444` / `#0EA5E9` | مقبول / قيد المراجعة / مرفوض / طلب جديد |
+| `primary` | يساوي `brand`، وفي صفحات الشركات يساوي لون الشركة | لون الإجراء (أزرار، focus، اختيار) |
+
+كل لون حالة له `-soft` (خلفية) و`-strong` (نص بتباين 4.5:1 على الخلفية).
+
+مراحل المتقدم: جديد = `info`، قيد المراجعة = `warning`، مستندات مطلوبة = `urgent` (برتقالي)،
+التدريب والمقابلة = `teal`، تم التفعيل = `success`، مرفوض = `danger` (`src/lib/constants.ts`).
+
+**صفحات الشركات:** الصفحتان `/v/[slug]` و`/track` داخل `vendorThemeStyle(vendor.theme_color)`
+(`src/lib/utils.ts`)، فتأخذ `bg-primary` و`text-primary-strong` و`ring` لون الشركة تلقائيًا.
+
+**الخط:** Inter للنص اللاتيني والأرقام، وIBM Plex Sans Arabic للعربي (لا يحتوي Inter على حروف عربية).
+
+| Token | الحجم / الوزن | الاستخدام |
+|---|---|---|
+| `text-display` | 44 / 800 | عنوان الصفحات الرئيسية (`text-h1` على الموبايل) |
+| `text-h1` | 32 / 700 | عناوين الأقسام والصفحات، والأرقام الكبيرة |
+| `text-h2` | 24 / 600 | عناوين فرعية |
+| `text-h3` | 18 / 600 | عنوان الكارت |
+| `text-body` | 16 / 400 | النص الأساسي، والأزرار، والحقول |
+| `text-small` | 14 / 400 | نص ثانوي، والجداول |
+| `text-caption` | 12 / 600 | الشارات، والـ labels، والتفاصيل |
+| `text-numeric` | 22 / 700 | المبالغ |
+
+**الباقي (Sekka):** مسافات على شبكة 4px · Radius: `rounded-sm` 8 · `rounded-md` 12 · `rounded-lg` 20 ·
+`rounded-full` · ظلال `shadow-sm/md/lg` · الحركة 150ms للتفاعل و200ms للبطاقات (`src/lib/motion.ts`) ·
+Breakpoints: `sm` 640 / `lg` 1024 / `xl` 1280 (لا يوجد `md`) · أقل ارتفاع للعناصر القابلة للمس 44px.
+
+**الشعار:** `<Wordmark />` (`src/components/brand/Wordmark.tsx`): كلمة فقط بدون أيقونة، حرف `e` برتقالي
+دائمًا، و`Courier` كحلي على الخلفيات الفاتحة (`surface="light"`) وأبيض على الكحلي (`surface="dark"`).
+
+**الخلفيات:** `<Pattern />` (route · dots · grid · chevron · parcel · tape)، نمط واحد فقط في كل صفحة
+وبتباين منخفض خلف النص.
+
+الاتجاه: **RTL** افتراضيًا (`dir="rtl" lang="ar"`).
+
+---
+
+## 🧮 منطق حساب الدخل
+
+```ts
+function calculateWeeklyEarnings(shiftsPerDay, daysPerWeek, settings) {
+  const totalShifts = shiftsPerDay * daysPerWeek;
+  const baseSalary = totalShifts * settings.base_shift_rate;
+  const orderBonus = totalShifts * settings.avg_orders_per_shift * settings.per_order_bonus;
+  const peakBonus = daysPerWeek * settings.peak_hour_bonus;
+  return { baseSalary, orderBonus, peakBonus, totalWeekly: baseSalary + orderBonus + peakBonus };
+}
+```
+
+موجودة في `src/lib/calculator.ts` ومستخدمة في حاسبة الدخل التفاعلية بصفحة التقديم.
+
+---
+
+## 🛠️ التقنيات
+
+Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · Framer Motion ·
+@dnd-kit (Kanban Drag & Drop) · lucide-react · Supabase (جاهز للربط)
