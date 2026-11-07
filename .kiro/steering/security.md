@@ -40,9 +40,30 @@ inclusion: always
 - الصلاحيات أسماء ثابتة في `src/lib/staff/permissions.ts`؛ لا تفحص `role` داخل مسار.
   التفعيل/الرفض وإنشاء حساب البورتال = `applicants.decide`.
 - إخفاء زر أو تبويب بحسب الدور **ليس حماية**؛ الحماية في المسار وفي الصفحة (`ForbiddenPage`).
-- `/admin` بلا جلسة حتى الآن (فجوة مُسجَّلة) — لا تضف إليه مسارات تكتب بيانات.
+- `/admin` has its own operator session; see section 3-c.
 - روابط الملفات (`/api/files/[fileId]`) موقّعة ومحدودة الصلاحية بمفتاح `APP_SECRET`
   — لا تنشئ رابط ملف عام بدون توقيع.
+
+## 3-c. Platform console (`/admin` and `/api/admin`)
+- First line of every `/api/admin` route: `const auth = await requireAdmin(req, '<permission>')`, or
+  `requireAdminTenant` for a route on one tenant (it also answers 404 for an unknown tenant).
+  Pages call `requireAdminPage()` and render `AdminForbidden` when the role lacks the permission.
+  Never rely on middleware for this (CVE-2025-29927, section 5).
+- The operator cookie `ecourier_admin` is HMAC-signed with scope `admin`, HttpOnly,
+  SameSite=Strict, valid 12 hours, and tied to the password hash: a password change or a
+  deactivation ends it at once. Admin, staff, portal and support tokens are not interchangeable.
+- Every write goes through `src/lib/platform/` services (`service.ts`, `tenants.ts`, `catalog.ts`,
+  `support.ts`), which append an audit event after the write succeeds. The audit log is
+  append-only (no update, no delete). High-impact actions require a reason of 5 to 300 characters.
+- No `/api/admin` response carries a password hash: operators go through `adminForClient`, tenant
+  staff through `withoutStaffCredentials`. One-time passwords are returned once, never stored in clear.
+- **Support session** ("view as tenant"): `POST /api/admin/tenants/[id]/impersonate { reason }` sets
+  `ecourier_support` for 30 minutes and opens the real `/dashboard` read-only. `requireStaff` answers
+  every non-GET request with 403 `support_read_only`; the session has every staff permission except
+  `applicants.documents`, so national ids stay masked and identity documents are refused. Start and
+  end are audited, and deactivating the operator ends the session.
+- Money in `/api/admin` is integer piasters only (`isPiasters` in `src/lib/platform/rules.ts`).
+- `scripts/smoke-admin.mjs` checks all of the above against a running dev server.
 
 ## 4. الرقم القومي ورقم التحقق (الرقم 14)
 خوارزمية التحقق النهائية (mod-11) **غير منشورة رسميًا من الحكومة المصرية** — أي كود

@@ -47,8 +47,25 @@ inclusion: always
 - الأدوار الأربعة (`accounts`, `activations`, `recruiter`, `supervisor_full`) تُترجم إلى
   صلاحيات مسمّاة في `src/lib/staff/permissions.ts`؛ المسارات تطلب صلاحية لا دورًا.
 - مالك الشركة صف `Supervisor` بعلم `is_owner`؛ لا يُعطَّل ولا يُحذف ولا يُخفَّض.
-- `/admin` ما زال بلا حماية (خارج نطاق هذه الموجة، فجوة مُسجَّلة في
-  `.kiro/specs/vendor-cms-and-rbac/design.md §6`).
+- `/admin` has its own operator sign-in now; see "Platform console" below.
+
+## Platform console (`/admin`)
+Two separate surfaces: `/dashboard` is a delivery company's (tenant's) own panel; `/admin` is ours,
+for the people who run the SaaS. They share no session: a staff cookie never opens `/api/admin`,
+and an operator cookie never opens dashboard routes.
+- **Sign-in:** `/admin/login`. The first `super_admin` comes from `PLATFORM_BOOTSTRAP_EMAIL` and
+  `PLATFORM_BOOTSTRAP_PASSWORD` in `.env` (quote the password if it contains `#` or `$`). No seeded
+  operators, no credentials in code; more operators are added from `/admin/settings` with a
+  one-time password.
+- **Roles:** `super_admin` (everything) and `support` (reads everything, opens a read-only support
+  session). Permissions are named in `src/lib/platform/permissions.ts`.
+- **Screens:** overview, tenants list and detail, onboarding wizard (`/admin/tenants/new`), per-tenant
+  entitlements, plans, coupons, billing, cross-tenant staff, activity log, operators. Spec:
+  `.kiro/specs/platform-admin-panel/` (`screens.md` wins over `design.md`).
+- **Commercial terms** live in `vendor_subscriptions`, never on `Vendor`, so they do not reach the
+  tenant's browser. Payments are recorded by hand; there is no payment gateway yet.
+- **Not built yet:** landing-content oversight (waits for vendor-cms wave A), enforcement of
+  entitlements and suspension inside `/dashboard`, TOTP 2FA for operators.
 
 ## ملاحظة أمنية ثابتة
 المشروع يعالج بيانات حساسة فعليًا: الرقم القومي المصري (14 رقم)، صور الهوية، بيانات

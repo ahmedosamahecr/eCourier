@@ -20,7 +20,7 @@ npm run dev
 | الصفحة | الوصف |
 |---|---|
 | `/` | صفحة رئيسية بها روابط لكل الموديولات |
-| `/admin` | بوابة السوبر أدمن (إدارة كل الشركات) |
+| `/admin` | Platform console for the SaaS owners (sign-in required; see "Platform console" below) |
 | `/dashboard` | لوحة تحكم الشركة — نظرة عامة |
 | `/dashboard/pipeline` | لوحة Kanban لإدارة المتقدمين (Drag & Drop) |
 | `/dashboard/payroll` | المرتبات الأسبوعية: إدخال أسبوع كل مندوب، النشر، تسجيل الدفع، وكشف الدفع CSV |
@@ -54,6 +54,42 @@ middleware. إخفاء عناصر الواجهة بحسب الدور تحسين 
 ```bash
 npm run test:payroll          # اختبارات محرّك المرتبات والمال وكلمات المرور والصلاحيات (node --test، بدون حزم إضافية)
 node scripts/smoke-rbac.mjs   # اختبار دخاني للصلاحيات ضد npm run dev على :3000 (401/403/عزل الشركات/غياب كلمات المرور من الردود)
+```
+
+### Platform console (`/admin`)
+
+`/admin` is the console for the people who run the SaaS; `/dashboard` is a delivery company's own
+panel. The two never share a session.
+
+1. Put the first operator in `.env` (quote the password if it contains `#` or `$`, or `.env` cuts
+   it short):
+
+   ```bash
+   PLATFORM_BOOTSTRAP_EMAIL=you@example.com
+   PLATFORM_BOOTSTRAP_PASSWORD="a-long-password-2026"
+   ```
+
+2. Restart `npm run dev` and sign in at `http://localhost:3000/admin/login`. There are no seeded
+   operators and no credentials in code; add more from `/admin/settings` (each gets a one-time
+   password and changes it at first sign-in).
+
+| Screen | What it does |
+|---|---|
+| `/admin` | Overview: active tenants, MRR, trials, couriers; tenants by status; what needs attention today; recent activity |
+| `/admin/tenants` | Search, filter by status and plan, sort, bulk extend-trial / suspend / reactivate |
+| `/admin/tenants/new` | Onboarding wizard: profile, plan, branding, entitlements, review; creates the owner with a one-time password |
+| `/admin/tenants/[id]` | One page: profile, plan and billing, usage, staff (reset password, deactivate), content, audit log; "view as tenant" |
+| `/admin/tenants/[id]/entitlements` | Per-tenant overrides: inherited, enabled or disabled, with the resolved value and why |
+| `/admin/plans` · `/admin/coupons` | Plans with monthly and annual prices and their entitlements; discount coupons with live usage |
+| `/admin/billing` | Manual payments across tenants, renewals and trials ending soon (no payment gateway yet) |
+| `/admin/staff` · `/admin/activity` | Every tenant's staff in one table; the full append-only audit log |
+
+Roles: `super_admin` does everything; `support` reads everything and can open a 30-minute read-only
+support session on a tenant's real `/dashboard`. Every `/api/admin` route checks the permission
+itself (`requireAdmin` in `src/lib/platform/session.ts`), and every write is audited with its reason.
+
+```bash
+node scripts/smoke-admin.mjs  # Console smoke test against npm run dev on :3000; reads the bootstrap pair from .env
 ```
 
 ---
@@ -157,7 +193,9 @@ PWA: manifest لكل شركة بلونها (`/v/[slug]/portal/manifest.webmanife
 ```
 src/
 ├── app/                    # Next.js App Router
-│   ├── admin/              # Module 1: Super Admin Portal
+│   ├── admin/              # Module 1: Platform console (operator session required)
+│   │   ├── (auth)/         # login, change-password (no sidebar, no session)
+│   │   └── (console)/      # overview, tenants (+ new, [id], [id]/entitlements), plans, coupons, billing, staff, activity, settings
 │   ├── dashboard/          # Module 2: Vendor Dashboard + Kanban CRM (team session required)
 │   │   ├── (auth)/         # login, change-password (no sidebar, no session)
 │   │   └── (app)/          # overview, pipeline, payroll (Module 5), settings — layout calls requireStaffPage()
@@ -165,12 +203,14 @@ src/
 │   │   ├── track/          # Module 4: Applicant Tracking Portal
 │   │   └── portal/         # Module 6: Courier Portal (PWA): login, home, earnings, services, account
 │   └── api/                # Route handlers (thin wrappers over repository.ts)
+│       ├── admin/          # Platform console: operators, tenants, subscriptions, payments, entitlements, plans, coupons, support sessions
 │       ├── staff/          # Team login/logout/password (signed cookie session)
 │       ├── supervisors/    # Team members: create (one-time password), edit, roles, deactivate, reset password
 │       ├── projects/ branches/ services/   # Projects, branches, optional services (team)
 │       ├── payroll/        # Payslips, status actions, week data, payout sheet CSV
 │       └── portal/         # Courier login/logout/password, subscriptions, payout method
 ├── components/
+│   ├── admin/              # Platform console: table kit, tenants table, tenant sections, onboarding wizard, attention queue, editors
 │   ├── brand/              # Wordmark (the eCourier logo, pure type)
 │   ├── ui/                 # Design-system primitives (Button, Card, Badge, Alert, Input, Pattern…)
 │   ├── dashboard/          # Kanban board, applicant drawer, settings panels, projects/services managers
@@ -186,6 +226,8 @@ src/
 │   ├── payroll/            # engine.ts (pure calculation), rules.ts (validation), service.ts, format.ts, payout-sheet.ts
 │   ├── portal/             # Courier session (cookie), paths, data readers, subscription rules
 │   ├── staff/              # Team session (requireStaff / requireStaffPage), roles → permissions, team validation
+│   ├── platform/           # Console: operator session (requireAdmin), audited services, pure billing/entitlement/coupon/onboarding rules
+│   ├── branding/           # Tenant logo storage (served by GET /api/vendors/[id]/logo)
 │   ├── egypt/              # national-id.ts (parse + live preview), mobile.ts, digits.ts
 │   ├── applicant-rules.ts  # Validation messages shared by the form and the API
 │   ├── documents.ts        # Document types, requirements per vehicle, expiry statuses
@@ -207,10 +249,12 @@ supabase/
     ├── 0001_init.sql                 # Full Postgres schema (7 tables)
     ├── 0002_identity_documents.sql   # Derived identity columns, uniqueness, governorates, document index
     ├── 0003_projects_payroll.sql     # Projects, branches, pay terms, payslips, services, subscriptions, portal accounts
-    └── 0005_supervisor_roles.sql     # Team roles, is_active/is_owner, dashboard passwords, unique login email
+    ├── 0005_supervisor_roles.sql     # Team roles, is_active/is_owner, dashboard passwords, unique login email
+    └── 0006_platform_admin.sql       # Operators, audit log, plans, subscriptions, overrides, coupons, payments in piasters
 
 scripts/
-└── smoke-rbac.mjs                    # Permission smoke test against a running dev server
+├── smoke-rbac.mjs                    # Permission smoke test against a running dev server
+└── smoke-admin.mjs                   # Platform console smoke test against a running dev server
 ```
 
 ### طبقة الوصول للبيانات (Repository Pattern)

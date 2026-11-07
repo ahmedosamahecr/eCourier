@@ -23,8 +23,8 @@
   - [x] The owner approved §2 of `design.md` and the defaults in §14.
   - [x] The production-guardrails owner was told that R21.16 to R21.18, KW-03, KW-04 and row 28 of
     C10 describe behavior that changed in `15d584f` (§3). That file is not edited from here.
-  - [ ] The owner adds `PLATFORM_BOOTSTRAP_EMAIL` and `PLATFORM_BOOTSTRAP_PASSWORD` to `.env` (§4.2).
-    Tests use process-level values that are never written to a file.
+  - [x] The owner adds `PLATFORM_BOOTSTRAP_EMAIL` and `PLATFORM_BOOTSTRAP_PASSWORD` to `.env` (§4.2).
+    Tests read the same pair from `.env` through `@next/env` and never print it.
 
 ---
 
@@ -86,7 +86,12 @@
   - commit: `feat(admin): plans, subscriptions, entitlements, coupons data model`
   - _Requirements: 5, 6, 7, 8 (model)_
 
-- [ ] P3. Tenants list and detail (§5.3, §7.2, §7.3, D13, D14, D18)
+- [x] P3. Tenants list and detail (§5.3, §7.2, §7.3, D13, D14, D18)
+  - Done, with the `screens.md` layout: the detail is one scrollable page with a section bar (profile,
+    plan and billing, usage, staff, content, activity), not tabs. The table kit is
+    `components/admin/kit.tsx` plus `table-styles.ts`; bulk actions include `extend_trial`.
+    Verified by `smoke-admin.mjs`: the slug change (new page answers, old shows not found), the
+    reset ending the member's open session. Keyboard reachability was not audited separately.
   - **Queries:** `src/lib/platform/queries.ts` (moved from P2) with tests: parsing, filtering,
     sorting and paging of the tenant, staff and payment lists, and `attentionQueue`.
   - **Table kit:** `src/components/admin/table/` (`AdminTable`, `SortHeader`, `TableToolbar`, `BulkBar`,
@@ -110,7 +115,10 @@
   - commit: `feat(admin): tenants list and tenant detail`
   - _Requirements: 3.1, 3.2, 3.3 (profile and suspension)_
 
-- [ ] P4. Plans (§7.5, D8, D9)
+- [x] P4. Plans (§7.5, D8, D9)
+  - Done: `/admin/plans` with the table, the entitlement matrix and an editor sheet (no separate
+    `/new` and `/[id]` pages). Verified: a price change leaves a subscribed tenant's MRR alone, an
+    entitlement change reaches its tenants at once and needs a reason, a used plan answers 409 on delete.
   - `/admin/plans`: plans table, entitlement matrix (`PlanMatrix`), "show archived" toggle.
   - `/admin/plans/new` and `/admin/plans/[id]`: `PlanForm` with the entitlement editor.
   - Routes `/api/admin/plans` and `/api/admin/plans/[id]` (archive; delete only per D9, else 409).
@@ -121,7 +129,9 @@
   - commit: `feat(admin): plans and entitlement matrix`
   - _Requirements: 5_
 
-- [ ] P5. Per-tenant entitlement overrides (§6.2, §7.6, D7)
+- [x] P5. Per-tenant entitlement overrides (§6.2, §7.6, D7)
+  - Done as the focused screen `/admin/tenants/[id]/entitlements` (`screens.md` §6), opened from the
+    billing block. Expiry is covered by the `entitlements` unit tests; `support` gets 403 on writes.
   - `src/lib/platform/entitlements-server.ts`: `getTenantEntitlements` and `planLimitResponse`, the
     published interface for the follow-up enforcement task.
   - The `entitlements` tab (`EntitlementsEditor`) and its routes: `GET /api/admin/tenants/[id]/entitlements`,
@@ -133,7 +143,9 @@
   - commit: `feat(admin): per-tenant entitlement overrides`
   - _Requirements: 6_
 
-- [ ] P6. Coupons (§6.4, §7.8, D10)
+- [x] P6. Coupons (§6.4, §7.8, D10)
+  - Done: `/admin/coupons` with the table, live usage with the expandable tenant list, and a create
+    sheet (no separate pages). Discount, plans and interval are locked after creation.
   - `/admin/coupons`, `/admin/coupons/new`, `/admin/coupons/[id]` (`CouponForm`, redemptions table).
   - Routes `/api/admin/coupons`, `/api/admin/coupons/[id]` (edit limits after first use), `/api/admin/coupons/preview`.
   - **Verification:**
@@ -143,7 +155,13 @@
   - commit: `feat(admin): coupons`
   - _Requirements: 8_
 
-- [ ] P7. Onboarding wizard (§7.4)
+- [x] P7. Onboarding wizard (§7.4)
+  - Done: `components/admin/onboarding/TenantWizard.tsx`, with the step rules in
+    `src/lib/platform/onboarding.ts` (unit-tested). Live slug check, plan cards with the annual
+    saving, trial or paid start, coupon preview, logo and color with a live preview (the logo is
+    uploaded right after creation), entitlements prefilled from the plan, review with edit links,
+    a warning before leaving with unsaved input. Driven end to end in headless Edge; the API path
+    (duplicate slug or email, no partial data, owner sign-in and password change) in `smoke-admin.mjs`.
   - `/admin/tenants/new` with its five steps (`onboarding/*`), and `GET /api/admin/tenants/slug-check`.
   - `POST /api/admin/tenants` through `service.provisionTenant`: full validation before any write, then
     the tenant, subscription, coupon, overrides, owner and events.
@@ -154,7 +172,9 @@
   - commit: `feat(admin): tenant onboarding wizard`
   - _Requirements: 4_
 
-- [ ] P8. Billing (§7.7, §8)
+- [x] P8. Billing (§7.7, §8)
+  - Done: the billing block on the tenant page and the aggregate `/admin/billing`. Verified: every
+    subscription action, integer amounts, a payment turning a trial active, failures needing a reason.
   - `POST /api/admin/tenants/[id]/subscription`: `change_plan`, `extend_trial`, `end_trial`, `adjust_period`.
   - `GET` and `POST` on `/api/admin/tenants/[id]/payments`: payment with extension, and failure.
   - `service.applyPayment` is the same function a webhook will call later.
@@ -167,7 +187,10 @@
   - commit: `feat(admin): billing operations`
   - _Requirements: 7, 3.3 (plan and trial changes)_
 
-- [ ] P9. Tenant staff directory and support sessions (§7.10, §9)
+- [x] P9. Tenant staff directory and support sessions (§7.10, §9)
+  - Done. Verified: writes (vendor, notes, status, payslips) answer 403 `support_read_only`,
+    documents 403, national ids masked, the banner shows, start and end are audited, deactivating
+    the operator ends the open session, and `smoke-rbac.mjs` still passes 104/104.
   - `/admin/staff` (`StaffDirectory`), reusing the P3 emergency routes.
   - **Support session:**
     - `POST /api/admin/tenants/[id]/impersonate` and `POST /api/admin/impersonation/end`.
@@ -185,6 +208,10 @@
   - _Requirements: 10, 3.3 (support view)_
 
 - [ ] P10. Tenant landing content and logo, **waits for vendor-cms A1, A3, A5** (§7.9, D17)
+  - Logo part done early: `src/lib/branding/logo.ts`, `POST`/`DELETE /api/admin/tenants/[id]/logo`,
+    public `GET /api/vendors/[id]/logo`, used by the wizard (step 3) and profile editing. vendor-cms
+    A3 reuses these and adds the tenant-side handlers. The content section is a placeholder until
+    `landing_content` exists (A1).
   - The `content` tab:
     - Read with `resolveLandingContent`.
     - Emergency edit with `LandingContentEditor` itself and an injected save.
@@ -194,7 +221,10 @@
   - commit: `feat(admin): landing content and logo overrides`
   - _Requirements: 9, 3.3 (logo), 4 (step 3)_
 
-- [ ] P11. Overview and full activity log, **last, once the data exists** (§7.1, §10)
+- [x] P11. Overview and full activity log, **last, once the data exists** (§7.1, §10)
+  - Done: KPIs (active tenants, MRR, trials, couriers and applicants), status tiles linking to the
+    filtered list, the attention queue (`AttentionQueue`, sortable, rows open the tenant at the right
+    section), and the last 15 events without sign-ins. `AdminView.tsx` is deleted.
   - `(console)/page.tsx`: KPIs, status breakdown, "needs your attention" with its five reasons and
     permission-aware buttons (`AttentionQueue`), recent activity (`ActivityFeed`).
   - `/admin/activity` with filters.
@@ -205,7 +235,11 @@
   - commit: `feat(admin): command-center overview`
   - _Requirements: 2_
 
-- [ ] P12. Docs and final verification
+- [x] P12. Docs and final verification
+  - Done: README and the three steering files updated (English). Unit tests 122/122,
+    `smoke-admin.mjs` 144/144, `smoke-rbac.mjs` 104/104, tsc and lint clean, isolated production
+    build passes. RTL pass in headless Edge (the Playwright browser is blocked on this machine) at
+    1440, 1100 and 390 px: no page overflows horizontally, and every screen was screenshotted.
   - `README.md` (platform console section, bootstrap variables), `.kiro/steering/product.md` (the two
     separate surfaces, running `/admin`), `security.md` (`requireAdmin`, audit log, support session),
     `structure.md` (`lib/platform/`, `components/admin/`, `app/admin/(auth|console)`). New text in English.
