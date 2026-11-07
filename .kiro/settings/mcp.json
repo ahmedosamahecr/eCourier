@@ -54,9 +54,9 @@
     "playwright": {
       "command": "npx",
       "args": ["-y", "@playwright/mcp@latest"],
-      "disabled": true,
-      "autoApprove": [],
-      "_comment": "معطّل الآن — فعّله لما تبدأ تكتب E2E tests لـ Kanban pipeline أو بوابة المندوب PWA."
+      "disabled": false,
+      "autoApprove": ["browser_snapshot", "browser_navigate"],
+      "_comment": "مفعّل — مستخدم لاختبار E2E للوحة إدارة المنصة الجديدة (platform-admin-panel) بعد كل مرحلة تنفيذ، وأيضًا لـ Kanban pipeline وبوابة المندوب PWA لاحقًا."
     },
 
     "chrome-devtools": {
