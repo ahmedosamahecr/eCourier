@@ -30,12 +30,30 @@ npm run dev
 | `/v/fast-delivery/portal` | بورتال المندوب (PWA): التقفيلات الأسبوعية، الخدمات، طريقة القبض، المستندات |
 
 بيانات تجريبية جاهزة تلقائيًا: شركة "شركة التوصيل السريع" مع 18 متقدم موزعين على كل الحالات،
-4 مشرفين، 4 مناطق خدمة، مشروع "Amazon Now" بفرعين، وتقفيلتان لكل مندوب مفعّل.
+فريق من 5 أعضاء، 4 مناطق خدمة، مشروع "Amazon Now" بفرعين، وتقفيلتان لكل مندوب مفعّل.
 كلمة مرور أي متقدم تجريبي في بوابة المتابعة: `1234`.
 حساب البورتال التجريبي: اسم المستخدم `amz1014` وكلمة المرور `demo1234` (المندوب وائل محمود).
 
+### دخول فريق الشركة (`/dashboard/login`)
+
+لوحة الشركة تتطلب تسجيل الدخول. كلمة المرور لكل الحسابات التجريبية `demo1234`، وصفحة الدخول
+تعرضها (في وضع `mock` فقط) لتختار منها بنقرة:
+
+| البريد | الدور | ما يراه |
+|---|---|---|
+| `owner@fastdelivery.eg` | المالك — صلاحية كاملة | كل شيء، وإدارة الفريق |
+| `hoda@fastdelivery.eg` | صلاحية كاملة | كل شيء، وإدارة الفريق |
+| `mahmoud@fastdelivery.eg` | التفعيلات | المتقدمون ومستنداتهم، التفعيل والرفض، حساب البورتال |
+| `sara@fastdelivery.eg` | التوظيف | المتقدمون ومستنداتهم حتى مرحلة التدريب؛ بلا تفعيل أو رفض |
+| `omar@fastdelivery.eg` | الحسابات | المرتبات وكشف الدفع والخدمات؛ بلا بيانات المتقدمين |
+
+الأدوار تُترجم إلى صلاحيات مسمّاة في `src/lib/staff/permissions.ts`، وكل Route Handler تحت
+`/api` يتحقق منها بنفسه عبر `requireStaff()` (`src/lib/staff/session.ts`) — لا اعتماد على
+middleware. إخفاء عناصر الواجهة بحسب الدور تحسين تجربة فقط؛ الحماية الفعلية في المسارات.
+
 ```bash
-npm run test:payroll   # اختبارات محرّك المرتبات والمال وكلمات المرور (node --test، بدون حزم إضافية)
+npm run test:payroll          # اختبارات محرّك المرتبات والمال وكلمات المرور والصلاحيات (node --test، بدون حزم إضافية)
+node scripts/smoke-rbac.mjs   # اختبار دخاني للصلاحيات ضد npm run dev على :3000 (401/403/عزل الشركات/غياب كلمات المرور من الردود)
 ```
 
 ---
@@ -140,14 +158,15 @@ PWA: manifest لكل شركة بلونها (`/v/[slug]/portal/manifest.webmanife
 src/
 ├── app/                    # Next.js App Router
 │   ├── admin/              # Module 1: Super Admin Portal
-│   ├── dashboard/          # Module 2: Vendor Dashboard + Kanban CRM
-│   │   ├── pipeline/
-│   │   ├── payroll/        # Module 5: Weekly payroll (entry, publish, pay, CSV)
-│   │   └── settings/
+│   ├── dashboard/          # Module 2: Vendor Dashboard + Kanban CRM (team session required)
+│   │   ├── (auth)/         # login, change-password (no sidebar, no session)
+│   │   └── (app)/          # overview, pipeline, payroll (Module 5), settings — layout calls requireStaffPage()
 │   ├── v/[slug]/           # Module 3: Public Landing Page
 │   │   ├── track/          # Module 4: Applicant Tracking Portal
 │   │   └── portal/         # Module 6: Courier Portal (PWA): login, home, earnings, services, account
 │   └── api/                # Route handlers (thin wrappers over repository.ts)
+│       ├── staff/          # Team login/logout/password (signed cookie session)
+│       ├── supervisors/    # Team members: create (one-time password), edit, roles, deactivate, reset password
 │       ├── projects/ branches/ services/   # Projects, branches, optional services (team)
 │       ├── payroll/        # Payslips, status actions, week data, payout sheet CSV
 │       └── portal/         # Courier login/logout/password, subscriptions, payout method
@@ -166,6 +185,7 @@ src/
 │   ├── money.ts            # Integer piasters ↔ text (formatPiasters, parseEgpToPiasters)
 │   ├── payroll/            # engine.ts (pure calculation), rules.ts (validation), service.ts, format.ts, payout-sheet.ts
 │   ├── portal/             # Courier session (cookie), paths, data readers, subscription rules
+│   ├── staff/              # Team session (requireStaff / requireStaffPage), roles → permissions, team validation
 │   ├── egypt/              # national-id.ts (parse + live preview), mobile.ts, digits.ts
 │   ├── applicant-rules.ts  # Validation messages shared by the form and the API
 │   ├── documents.ts        # Document types, requirements per vehicle, expiry statuses
@@ -186,7 +206,11 @@ supabase/
 └── migrations/
     ├── 0001_init.sql                 # Full Postgres schema (7 tables)
     ├── 0002_identity_documents.sql   # Derived identity columns, uniqueness, governorates, document index
-    └── 0003_projects_payroll.sql     # Projects, branches, pay terms, payslips, services, subscriptions, portal accounts
+    ├── 0003_projects_payroll.sql     # Projects, branches, pay terms, payslips, services, subscriptions, portal accounts
+    └── 0005_supervisor_roles.sql     # Team roles, is_active/is_owner, dashboard passwords, unique login email
+
+scripts/
+└── smoke-rbac.mjs                    # Permission smoke test against a running dev server
 ```
 
 ### طبقة الوصول للبيانات (Repository Pattern)

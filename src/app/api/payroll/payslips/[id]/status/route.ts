@@ -4,9 +4,20 @@ import { isPayoutMethod, PAYOUT_METHOD_META } from '@/lib/payroll/rules';
 import { weekLabel } from '@/lib/payroll/engine';
 import { notePayroll } from '@/lib/payroll/service';
 import { badRequest, conflict, notFound, readJson } from '@/lib/http/json';
+import { requireStaff, type StaffSession } from '@/lib/staff/session';
+import type { Applicant, Payslip } from '@/types';
+
+/** The payslip and its courier, when both belong to the caller's company; otherwise null (404). */
+async function ownPayslip(session: StaffSession, id: string): Promise<{ payslip: Payslip; applicant: Applicant } | null> {
+  const payslip = await getPayslipById(id);
+  if (!payslip || payslip.vendor_id !== session.vendor.id) return null;
+  const applicant = await getApplicantById(payslip.applicant_id);
+  if (!applicant || applicant.vendor_id !== session.vendor.id) return null;
+  return { payslip, applicant };
+}
 
 /**
- * PATCH /api/payroll/payslips/[id]/status
+ * PATCH /api/payroll/payslips/[id]/status (payroll.write)
  *  { action: "publish" }                              draft → published (the courier sees it)
  *  { action: "pay", method?, account?, reference? }   published → paid (needs a payout method)
  *  { action: "reopen", reason }                       paid → published (reason noted on the file)
@@ -14,10 +25,11 @@ import { badRequest, conflict, notFound, readJson } from '@/lib/http/json';
  * DELETE removes a draft.
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const payslip = await getPayslipById(params.id);
-  if (!payslip) return notFound('التقفيلة غير موجودة');
-  const applicant = await getApplicantById(payslip.applicant_id);
-  if (!applicant) return notFound('المندوب غير موجود');
+  const auth = await requireStaff(req, 'payroll.write');
+  if (!auth.ok) return auth.response;
+  const own = await ownPayslip(auth.session, params.id);
+  if (!own) return notFound('التقفيلة غير موجودة');
+  const { payslip, applicant } = own;
   const body = await readJson(req);
   const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
   const week = weekLabel(payslip.week_start);
@@ -63,9 +75,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  const payslip = await getPayslipById(params.id);
-  if (!payslip) return notFound('التقفيلة غير موجودة');
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireStaff(req, 'payroll.write');
+  if (!auth.ok) return auth.response;
+  const own = await ownPayslip(auth.session, params.id);
+  if (!own) return notFound('التقفيلة غير موجودة');
+  const { payslip } = own;
   if (payslip.status !== 'draft') return conflict('يمكن حذف المسودات فقط');
   await deleteDraftPayslip(payslip.id);
   return NextResponse.json({ ok: true });

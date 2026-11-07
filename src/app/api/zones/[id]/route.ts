@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { removeZone } from '@/lib/repository';
+import { getZoneById, removeZone } from '@/lib/repository';
+import { notFound } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  await removeZone(params.id);
-  return NextResponse.json({ success: true });
+/** DELETE /api/zones/[id] (vendor.settings): removes the zone; its applicants keep their file without a zone. */
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireStaff(req, 'vendor.settings');
+  if (!auth.ok) return auth.response;
+  const zone = await getZoneById(params.id);
+  if (!zone || zone.vendor_id !== auth.session.vendor.id) return notFound('المنطقة غير موجودة');
+  await removeZone(zone.id);
+  return NextResponse.json({ ok: true });
 }

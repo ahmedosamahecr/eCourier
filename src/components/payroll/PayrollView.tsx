@@ -38,17 +38,18 @@ const egp = (piasters: number) => formatPiastersFigure(piasters);
  * or for the whole week from the header.
  */
 export function PayrollView({
-  vendorId,
   currentWeek,
   initialData,
   openApplicantId,
+  canWrite = true,
 }: {
-  vendorId: string;
   /** Sunday of the week containing today (Cairo). The browser never goes past it. */
   currentWeek: string;
   initialData: WeekData;
   /** Deep link from a courier's file: opens their sheet for the initial week. */
   openApplicantId?: string;
+  /** payroll.write: shows the publish/pay actions. The API refuses writes without it regardless. */
+  canWrite?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -116,7 +117,7 @@ export function PayrollView({
   const unpayable = counts.published - payable.length;
 
   const openRow = openId ? rows.find((r) => r.courier.id === openId) ?? null : null;
-  const csvHref = `/api/payroll/weeks/${weekStart}/payout-sheet?vendorId=${encodeURIComponent(vendorId)}`;
+  const csvHref = `/api/payroll/weeks/${weekStart}/payout-sheet`;
 
   async function changeWeek(next: string) {
     if (next > currentWeek || next === weekStart || loading) return;
@@ -125,7 +126,7 @@ export function PayrollView({
     setLoading(true);
     router.replace(`/dashboard/payroll?week=${next}`, { scroll: false });
     try {
-      const res = await fetch(`/api/payroll/weeks/${next}?vendorId=${encodeURIComponent(vendorId)}`, { cache: 'no-store' });
+      const res = await fetch(`/api/payroll/weeks/${next}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(String(res.status));
       setData((await res.json()) as WeekData);
     } catch {
@@ -191,12 +192,16 @@ export function PayrollView({
                 <Download size={16} /> كشف الدفع (CSV)
               </a>
             </Button>
-            <Button variant="secondary" size="sm" disabled={publishable.length === 0 || busy !== null} onClick={() => setConfirm('publish')}>
-              <Send size={16} /> نشر المسودات {publishable.length > 0 && <span className="tabular-nums">({publishable.length})</span>}
-            </Button>
-            <Button size="sm" disabled={payable.length === 0 || busy !== null} onClick={() => setConfirm('pay')}>
-              <Wallet size={16} /> تسجيل دفع المنشورة {payable.length > 0 && <span className="tabular-nums">({payable.length})</span>}
-            </Button>
+            {canWrite && (
+              <>
+                <Button variant="secondary" size="sm" disabled={publishable.length === 0 || busy !== null} onClick={() => setConfirm('publish')}>
+                  <Send size={16} /> نشر المسودات {publishable.length > 0 && <span className="tabular-nums">({publishable.length})</span>}
+                </Button>
+                <Button size="sm" disabled={payable.length === 0 || busy !== null} onClick={() => setConfirm('pay')}>
+                  <Wallet size={16} /> تسجيل دفع المنشورة {payable.length > 0 && <span className="tabular-nums">({payable.length})</span>}
+                </Button>
+              </>
+            )}
           </>
         }
       />

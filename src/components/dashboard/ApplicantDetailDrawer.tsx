@@ -27,8 +27,11 @@ import type {
   DocumentView,
   Project,
   ServiceZone,
-  Supervisor,
+  TeamSupervisor,
 } from '@/types';
+import { hasPermission } from '@/lib/staff/permissions';
+import type { StaffClientInfo } from '@/lib/staff/session';
+import { staffErrorMessage } from '@/lib/staff/client';
 import { cn, formatDate, timeAgo } from '@/lib/utils';
 import { PIPELINE_ORDER, STATUS_META, VEHICLE_META } from '@/lib/constants';
 import { springSnappy } from '@/lib/motion';
@@ -52,7 +55,9 @@ import { RecentPayslipsSection } from './RecentPayslipsSection';
 
 export interface DrawerContext {
   zones: ServiceZone[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
+  /** The signed-in member; sections their role does not cover are not rendered (the API refuses them too). */
+  staff: StaffClientInfo;
   projects: Project[];
   branches: Branch[];
   vendorSlug: string;
@@ -63,6 +68,7 @@ export function ApplicantDetailDrawer({
   applicant,
   zones,
   supervisors,
+  staff,
   projects,
   branches,
   vendorSlug,
@@ -105,6 +111,7 @@ export function ApplicantDetailDrawer({
           applicant={applicant}
           zones={zones}
           supervisors={supervisors}
+          staff={staff}
           projects={projects}
           branches={branches}
           vendorSlug={vendorSlug}
@@ -121,6 +128,7 @@ function DrawerBody({
   applicant,
   zones,
   supervisors,
+  staff,
   projects,
   branches,
   vendorSlug,
@@ -135,6 +143,9 @@ function DrawerBody({
 }) {
   const toast = useToast();
   const today = useMemo(() => cairoToday(), []);
+  const canDecide = hasPermission(staff.permissions, 'applicants.decide');
+  const canSeeDocuments = hasPermission(staff.permissions, 'applicants.documents');
+  const canReadPayroll = hasPermission(staff.permissions, 'payroll.read');
   const [notes, setNotes] = useState<ApplicantNote[] | null>(null);
   const [documents, setDocuments] = useState<Partial<Record<DocumentTypeCode, DocumentView>> | null>(null);
   const [newNote, setNewNote] = useState('');
@@ -147,23 +158,26 @@ function DrawerBody({
       .then((r) => (r.ok ? r.json() : []))
       .then((data: ApplicantNote[]) => !cancelled && setNotes(data))
       .catch(() => !cancelled && setNotes([]));
-    // Fresh signed links every time the file opens.
-    fetch(`/api/applicants/${applicant.id}/documents`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : { documents: [] }))
-      .then((data: { documents: DocumentView[] }) => {
-        if (!cancelled) setDocuments(Object.fromEntries(data.documents.map((view) => [view.type, view])));
-      })
-      .catch(() => !cancelled && setDocuments({}));
+    // Fresh signed links every time the file opens (only for roles that may see documents).
+    if (canSeeDocuments) {
+      fetch(`/api/applicants/${applicant.id}/documents`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : { documents: [] }))
+        .then((data: { documents: DocumentView[] }) => {
+          if (!cancelled) setDocuments(Object.fromEntries(data.documents.map((view) => [view.type, view])));
+        })
+        .catch(() => !cancelled && setDocuments({}));
+    }
     return () => {
       cancelled = true;
     };
-  }, [applicant.id]);
+  }, [applicant.id, canSeeDocuments]);
 
   const zone = zones.find((z) => z.id === applicant.zone_id);
   const age = ageOn(applicant.birth_date, today);
   const governorate = governorateName(applicant.governorate_code);
+  // Without applicants.documents the id arrives masked, so there is nothing to check.
   const checkDigitMismatch =
-    nationalIdCheckDigit(applicant.national_id.slice(0, 13)) !== Number(applicant.national_id[13]);
+    canSeeDocuments && /^\d{14}$/.test(applicant.national_id) && nationalIdCheckDigit(applicant.national_id.slice(0, 13)) !== Number(applicant.national_id[13]);
   const summary = summarizeDocuments(applicant.vehicle_type, applicant.documents, today);
 
   const uploadDocument: UploadDocumentFn = async (type, file, date, onProgress) => {
@@ -190,18 +204,17 @@ function DrawerBody({
     if (!message) return;
     setSending(true);
     try {
+      // The author is the signed-in member; the server takes it from the session, never from the body.
       const res = await fetch(`/api/applicants/${applicant.id}/notes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          authorType: 'vendor',
-          authorId: applicant.vendor_id,
-          authorName: 'فريق التوظيف',
-          message,
-          isPublic,
-        }),
+        body: JSON.stringify({ message, isPublic }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const problem = await staffErrorMessage(res, 'تعذر حفظ الملاحظة');
+        if (problem) toast.error(problem);
+        return;
+      }
       const note: ApplicantNote = await res.json();
       setNotes((prev) => [...(prev ?? []), note]);
       setNewNote('');
@@ -236,15 +249,21 @@ function DrawerBody({
           {PIPELINE_ORDER.map((status) => {
             const meta = STATUS_META[status];
             const active = applicant.status === status;
+            // Entering or leaving a final stage is a decision; other moves are management.
+            const isDecision = status === 'activated' || status === 'rejected' || applicant.status === 'activated' || applicant.status === 'rejected';
+            const locked = !active && isDecision && !canDecide;
             return (
               <button
                 key={status}
                 type="button"
                 onClick={() => onChangeStatus(applicant.id, status)}
                 aria-pressed={active}
+                disabled={locked}
+                title={locked ? 'التفعيل والرفض من صلاحية مسؤول التفعيلات' : undefined}
                 className={cn(
                   'relative flex h-11 items-center gap-2 rounded-sm border px-3 text-caption text-start transition-colors duration-150',
-                  active ? cn(meta.soft, meta.text, 'border-transparent') : 'bg-card hover:bg-accent text-slate-700'
+                  active ? cn(meta.soft, meta.text, 'border-transparent') : 'bg-card hover:bg-accent text-slate-700',
+                  locked && 'opacity-50 cursor-not-allowed hover:bg-card'
                 )}
               >
                 {active && (
@@ -266,7 +285,8 @@ function DrawerBody({
         </p>
       </section>
 
-      {/* Identity, read from the national ID */}
+      {/* Identity, read from the national ID (the id itself reaches the browser only with applicants.documents) */}
+      {canSeeDocuments && (
       <section>
         <SectionLabel>الهوية (مستخرجة من الرقم القومي)</SectionLabel>
         <div className="rounded-md border bg-subtle p-4">
@@ -296,6 +316,7 @@ function DrawerBody({
           )}
         </div>
       </section>
+      )}
 
       {/* Details */}
       <section>
@@ -314,23 +335,24 @@ function DrawerBody({
         <WorkSection key={`${applicant.updated_at}-work`} applicant={applicant} zones={zones} projects={projects} branches={branches} onUpdated={onApplicantUpdated} />
       </section>
 
-      {/* Portal account (not for rejected applicants) */}
-      {applicant.status !== 'rejected' && (
+      {/* Portal account (not for rejected applicants; creating it is an activation decision) */}
+      {applicant.status !== 'rejected' && canDecide && (
         <section>
           <SectionLabel>حساب البورتال</SectionLabel>
           <PortalAccountSection key={`${applicant.portal_username ?? 'none'}-portal`} applicant={applicant} portalUrl={`/v/${vendorSlug}/portal/login`} onUpdated={onApplicantUpdated} />
         </section>
       )}
 
-      {/* Recent payslips */}
-      {applicant.status === 'activated' && (
+      {/* Recent payslips (payroll.read) */}
+      {applicant.status === 'activated' && canReadPayroll && (
         <section>
           <SectionLabel>المرتبات</SectionLabel>
           <RecentPayslipsSection applicantId={applicant.id} />
         </section>
       )}
 
-      {/* Documents */}
+      {/* Documents (applicants.documents) */}
+      {canSeeDocuments && (
       <section>
         <div className="flex items-center justify-between gap-2 mb-3">
           <SectionLabel className="mb-0">المستندات</SectionLabel>
@@ -353,8 +375,9 @@ function DrawerBody({
           onUpload={uploadDocument}
         />
       </section>
+      )}
 
-      {/* Supervisor */}
+      {/* Supervisor: active members only, plus the currently assigned one even if deactivated */}
       <section>
         <SectionLabel>المشرف المسؤول</SectionLabel>
         <Select
@@ -363,11 +386,14 @@ function DrawerBody({
           aria-label="تعيين مشرف"
         >
           <option value="">— بدون مشرف —</option>
-          {supervisors.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name} · {s.phone}
-            </option>
-          ))}
+          {supervisors
+            .filter((s) => s.is_active || s.id === applicant.assigned_supervisor_id)
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} · {s.phone}
+                {s.is_active ? '' : ' (معطَّل)'}
+              </option>
+            ))}
         </Select>
         {!applicant.assigned_supervisor_id && (
           <p className="mt-2 text-caption font-normal text-muted-foreground inline-flex items-center gap-1">

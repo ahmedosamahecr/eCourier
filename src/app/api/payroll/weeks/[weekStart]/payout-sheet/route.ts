@@ -3,27 +3,27 @@ import { getApplicantsByVendor, getBranchesByVendor, getPayslipsByWeek, getProje
 import { readWeekStart } from '@/lib/payroll/rules';
 import { payoutSheetCsv, type PayoutRow } from '@/lib/payroll/payout-sheet';
 import { branchFullName, PAYSLIP_STATUS_META } from '@/lib/payroll/format';
-import { badRequest, fieldError } from '@/lib/http/json';
+import { fieldError } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
 
 /**
- * GET /api/payroll/weeks/[weekStart]/payout-sheet?vendorId=…&status=published|all
- * The week's payout sheet as CSV, grouped by payout method. Published payslips only by default
- * (what is ready to be paid); `status=all` adds drafts and paid ones.
+ * GET /api/payroll/weeks/[weekStart]/payout-sheet?status=published|all (payroll.read)
+ * The week's payout sheet as CSV for the signed-in member's company, grouped by payout method.
+ * Published payslips only by default (what is ready to be paid); `status=all` adds drafts and paid ones.
  */
 export async function GET(req: NextRequest, { params }: { params: { weekStart: string } }) {
-  const vendorId = req.nextUrl.searchParams.get('vendorId');
-  if (!vendorId) return badRequest('vendorId مطلوب');
+  const auth = await requireStaff(req, 'payroll.read');
+  if (!auth.ok) return auth.response;
+  const vendorId = auth.session.vendor.id;
   const week = readWeekStart(params.weekStart);
   if (!week.ok) return fieldError(week.error);
   const all = req.nextUrl.searchParams.get('status') === 'all';
-
   const [applicants, payslips, projects, branches] = await Promise.all([
     getApplicantsByVendor(vendorId),
     getPayslipsByWeek(vendorId, week.value),
     getProjectsByVendor(vendorId),
     getBranchesByVendor(vendorId),
   ]);
-
   const rows: PayoutRow[] = payslips
     .filter((p) => all || p.status === 'published')
     .map((p) => {
@@ -41,7 +41,6 @@ export async function GET(req: NextRequest, { params }: { params: { weekStart: s
         status: PAYSLIP_STATUS_META[p.status].label,
       };
     });
-
   return new NextResponse(payoutSheetCsv(rows), {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',

@@ -16,7 +16,8 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import type { DashboardApplicant, ServiceZone, Supervisor, Vendor } from '@/types';
+import type { DashboardApplicant, ServiceZone, TeamSupervisor, Vendor } from '@/types';
+import type { StaffClientInfo } from '@/lib/staff/session';
 import { cn, daysUntil, timeAgo } from '@/lib/utils';
 import { PIPELINE_ORDER, STATUS_META } from '@/lib/constants';
 import { cairoToday } from '@/lib/egypt/national-id';
@@ -46,16 +47,22 @@ export interface PayrollSnapshot {
 
 export function OverviewView({
   vendor,
+  staff,
+  canSeeDocuments,
   applicants,
   supervisors,
   zones,
   payroll,
 }: {
   vendor: Vendor;
+  staff: StaffClientInfo;
+  /** applicants.documents: shows the document alerts card (identity data is stripped otherwise). */
+  canSeeDocuments: boolean;
   applicants: DashboardApplicant[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
   zones: ServiceZone[];
-  payroll: PayrollSnapshot;
+  /** Null when the member's role may not read payroll (the card is then not rendered). */
+  payroll: PayrollSnapshot | null;
 }) {
   const toast = useToast();
   const now = Date.now();
@@ -85,8 +92,8 @@ export function OverviewView({
     <div className="p-5 lg:p-8 max-w-screen-xl mx-auto">
       <PageHeader
         eyebrow={new Date().toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })}
-        title={<>أهلاً، {vendor.company_name}</>}
-        description="هذه حالة التوظيف الآن. المؤشرات تتحدث مباشرة من لوحة المتقدمين."
+        title={<>أهلاً، {staff.name}</>}
+        description={`حالة التوظيف في ${vendor.company_name} الآن. المؤشرات تتحدث مباشرة من لوحة المتقدمين.`}
         actions={
           <>
             <Button variant="outline" onClick={copyLink}>
@@ -162,8 +169,8 @@ export function OverviewView({
           <SupervisorsLoad supervisors={supervisors} applicants={applicants} />
         </div>
         <div className="space-y-5">
-          <PayrollCard payroll={payroll} />
-          <DocumentAlerts applicants={applicants} />
+          {payroll && <PayrollCard payroll={payroll} />}
+          {canSeeDocuments && <DocumentAlerts applicants={applicants} />}
           <RecentApplicants recent={recent} zones={zones} />
           <ZonesCard zones={zones} applicants={applicants} />
         </div>
@@ -420,7 +427,7 @@ function RecentApplicants({ recent, zones }: { recent: DashboardApplicant[]; zon
 // ============================================================
 // Supervisors workload
 // ============================================================
-function SupervisorsLoad({ supervisors, applicants }: { supervisors: Supervisor[]; applicants: DashboardApplicant[] }) {
+function SupervisorsLoad({ supervisors, applicants }: { supervisors: TeamSupervisor[]; applicants: DashboardApplicant[] }) {
   const rows = supervisors
     .map((s) => {
       const mine = applicants.filter((a) => a.assigned_supervisor_id === s.id);

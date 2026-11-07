@@ -36,6 +36,19 @@ inclusion: always
 ## حسابات تجريبية جاهزة
 - بوابة المتابعة: كود `1234` لأي متقدم تجريبي.
 - بوابة المندوب: `amz1014` / `demo1234`.
+- لوحة الشركة (`/dashboard/login`) — كلمة المرور لكل الحسابات `demo1234`:
+  `owner@fastdelivery.eg` (المالك، صلاحية كاملة) · `hoda@fastdelivery.eg` (صلاحية كاملة) ·
+  `mahmoud@fastdelivery.eg` (التفعيلات) · `sara@fastdelivery.eg` (التوظيف) ·
+  `omar@fastdelivery.eg` (الحسابات). صفحة الدخول تعرضها في وضع `mock` فقط.
+
+## هوية الفريق والصلاحيات (RBAC)
+- كل صفحات `/dashboard` ومسارات API الخاصة بها تتطلب جلسة فريق: كوكي `ecourier_staff`
+  موقّعة بـ HMAC (`src/lib/staff/session.ts`)، نفس نمط بورتال المندوب.
+- الأدوار الأربعة (`accounts`, `activations`, `recruiter`, `supervisor_full`) تُترجم إلى
+  صلاحيات مسمّاة في `src/lib/staff/permissions.ts`؛ المسارات تطلب صلاحية لا دورًا.
+- مالك الشركة صف `Supervisor` بعلم `is_owner`؛ لا يُعطَّل ولا يُحذف ولا يُخفَّض.
+- `/admin` ما زال بلا حماية (خارج نطاق هذه الموجة، فجوة مُسجَّلة في
+  `.kiro/specs/vendor-cms-and-rbac/design.md §6`).
 
 ## ملاحظة أمنية ثابتة
 المشروع يعالج بيانات حساسة فعليًا: الرقم القومي المصري (14 رقم)، صور الهوية، بيانات

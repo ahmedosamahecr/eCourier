@@ -25,7 +25,22 @@ inclusion: always
 ## 3. فصل البيانات الحساسة عن الاستجابات
 - أي كائن `Applicant` كامل يحتوي `password_hash`, `portal_password_hash`,
   `national_id`, `documents` — **ممنوع إرجاعه للمتصفح كما هو**. استخدم
-  `toPortalApplicant()` أو ما يعادلها لكل سياق جديد.
+  `toPortalApplicant()` أو ما يعادلها لكل سياق جديد. للفريق: `withoutCredentials()`،
+  ومع دور بلا صلاحية `applicants.documents` أضف `withoutIdentity()` (يُخفي الرقم القومي
+  ويُفرغ المستندات). صفحات المرتبات تستخدم `withoutIdentity` دائمًا.
+- أي كائن `Supervisor` يحمل `password_hash` — يمرّ على `withoutStaffCredentials()` قبل أي
+  رد أو prop لمكوّن عميل.
+
+## 3-ب. جلسة الفريق والصلاحيات (كل Route Handler تحت `/api` خاص بالداشبورد)
+- أول سطر في كل مسار داشبورد: `const auth = await requireStaff(req, '<permission>'); if (!auth.ok) return auth.response;`
+  (`src/lib/staff/session.ts`). المسار الذي يعمل على متقدم يستخدم `requireStaffApplicant`
+  الذي يتحقق من انتماء المتقدم لشركة الجلسة أيضًا.
+- **مصدر `vendor_id` الوحيد هو `auth.session.vendor.id`** — أي `vendorId` في body/query
+  يُتجاهل. مورد شركة أخرى يرد **404** لا 403.
+- الصلاحيات أسماء ثابتة في `src/lib/staff/permissions.ts`؛ لا تفحص `role` داخل مسار.
+  التفعيل/الرفض وإنشاء حساب البورتال = `applicants.decide`.
+- إخفاء زر أو تبويب بحسب الدور **ليس حماية**؛ الحماية في المسار وفي الصفحة (`ForbiddenPage`).
+- `/admin` بلا جلسة حتى الآن (فجوة مُسجَّلة) — لا تضف إليه مسارات تكتب بيانات.
 - روابط الملفات (`/api/files/[fileId]`) موقّعة ومحدودة الصلاحية بمفتاح `APP_SECRET`
   — لا تنشئ رابط ملف عام بدون توقيع.
 

@@ -23,6 +23,16 @@ export function notFound(message = 'غير موجود') {
   return NextResponse.json({ error: message }, { status: 404 });
 }
 
+/** No valid session. Browser code sends the user to the login page (src/lib/staff/client.ts). */
+export function unauthorized(message = 'سجّل الدخول أولًا') {
+  return NextResponse.json({ error: message }, { status: 401 });
+}
+
+/** Signed in, but the role lacks the permission (or the request failed the same-origin check). */
+export function forbidden(message = 'ليس لديك صلاحية لهذا الإجراء') {
+  return NextResponse.json({ error: message }, { status: 403 });
+}
+
 export function conflict(message: string) {
   return NextResponse.json({ error: message }, { status: 409 });
 }

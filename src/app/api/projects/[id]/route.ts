@@ -2,15 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getProjectById, getProjectsByVendor, updateProject } from '@/lib/repository';
 import { readPayTerms, readProjectInput } from '@/lib/payroll/rules';
 import { badRequest, fieldError, notFound, readJson } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
 
 /**
- * PATCH /api/projects/[id]
+ * PATCH /api/projects/[id] (vendor.settings)
  *  { name, client_name, default_terms }  → edit
  *  { is_active: false }                  → archive (hidden from new assignments, kept on history)
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireStaff(req, 'vendor.settings');
+  if (!auth.ok) return auth.response;
   const project = await getProjectById(params.id);
-  if (!project) return notFound('المشروع غير موجود');
+  if (!project || project.vendor_id !== auth.session.vendor.id) return notFound('المشروع غير موجود');
   const body = await readJson(req);
   if (typeof body !== 'object' || body === null) return badRequest('طلب غير صالح');
   const record = body as Record<string, unknown>;

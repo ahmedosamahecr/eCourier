@@ -1,22 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createProject, getBranchesByVendor, getProjectsByVendor, getVendorById } from '@/lib/repository';
+import { createProject, getBranchesByVendor, getProjectsByVendor } from '@/lib/repository';
 import { readProjectInput } from '@/lib/payroll/rules';
-import { badRequest, fieldError, notFound, readJson } from '@/lib/http/json';
+import { fieldError, readJson } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
 
-/** GET /api/projects?vendorId=… → { projects, branches } */
+/** GET /api/projects (dashboard.view) → { projects, branches } of the signed-in member's company. */
 export async function GET(req: NextRequest) {
-  const vendorId = req.nextUrl.searchParams.get('vendorId');
-  if (!vendorId) return badRequest('vendorId مطلوب');
+  const auth = await requireStaff(req, 'dashboard.view');
+  if (!auth.ok) return auth.response;
+  const vendorId = auth.session.vendor.id;
   const [projects, branches] = await Promise.all([getProjectsByVendor(vendorId), getBranchesByVendor(vendorId)]);
   return NextResponse.json({ projects, branches });
 }
 
-/** POST /api/projects { vendorId, name, client_name, default_terms } */
+/** POST /api/projects { name, client_name, default_terms } (vendor.settings). Any vendorId in the body is ignored. */
 export async function POST(req: NextRequest) {
-  const body = await readJson(req);
-  const vendorId = typeof body === 'object' && body !== null ? (body as { vendorId?: unknown }).vendorId : null;
-  if (typeof vendorId !== 'string' || !(await getVendorById(vendorId))) return notFound('الشركة غير موجودة');
-  const read = readProjectInput(body);
+  const auth = await requireStaff(req, 'vendor.settings');
+  if (!auth.ok) return auth.response;
+  const vendorId = auth.session.vendor.id;
+  const read = readProjectInput(await readJson(req));
   if (!read.ok) return fieldError(read.error);
   const existing = await getProjectsByVendor(vendorId);
   if (existing.some((p) => p.name.toLowerCase() === read.value.name.toLowerCase())) {

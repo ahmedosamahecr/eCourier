@@ -1,16 +1,18 @@
-import { notFound } from 'next/navigation';
 import {
   getApplicantsByVendor,
   getBranchesByVendor,
   getProjectsByVendor,
   getSupervisorsByVendor,
-  getVendorById,
   getZonesByVendor,
   withoutCredentials,
+  withoutIdentity,
+  withoutStaffCredentials,
 } from '@/lib/repository';
-import { DEMO_VENDOR_ID, PIPELINE_ORDER } from '@/lib/constants';
+import { requireStaffPage, staffForClient } from '@/lib/staff/session';
+import { PIPELINE_ORDER } from '@/lib/constants';
 import { DOCS_FILTERS, type DocsFilter } from '@/lib/documents';
 import { KanbanBoard } from '@/components/dashboard/KanbanBoard';
+import { ForbiddenPage } from '@/components/dashboard/ForbiddenPage';
 import type { ApplicantStatus } from '@/types';
 
 export const metadata = { title: 'المتقدمين' };
@@ -22,15 +24,19 @@ export default async function PipelinePage({
 }: {
   searchParams: { q?: string; zone?: string; status?: string; supervisor?: string; project?: string; docs?: string; open?: string };
 }) {
-  const [vendor, applicants, zones, supervisors, projects, branches] = await Promise.all([
-    getVendorById(DEMO_VENDOR_ID),
-    getApplicantsByVendor(DEMO_VENDOR_ID),
-    getZonesByVendor(DEMO_VENDOR_ID),
-    getSupervisorsByVendor(DEMO_VENDOR_ID),
-    getProjectsByVendor(DEMO_VENDOR_ID),
-    getBranchesByVendor(DEMO_VENDOR_ID),
+  const session = await requireStaffPage('/dashboard/pipeline');
+  // The board carries names, phones and identity data: roles that only read payroll never get it.
+  if (!session.permissions.has('applicants.manage')) return <ForbiddenPage />;
+  const { vendor } = session;
+  const canSeeDocuments = session.permissions.has('applicants.documents');
+
+  const [applicants, zones, supervisors, projects, branches] = await Promise.all([
+    getApplicantsByVendor(vendor.id),
+    getZonesByVendor(vendor.id),
+    getSupervisorsByVendor(vendor.id),
+    getProjectsByVendor(vendor.id),
+    getBranchesByVendor(vendor.id),
   ]);
-  if (!vendor) notFound();
 
   const status = PIPELINE_ORDER.includes(searchParams.status as ApplicantStatus)
     ? (searchParams.status as ApplicantStatus)
@@ -41,12 +47,13 @@ export default async function PipelinePage({
 
   return (
     <KanbanBoard
-      initialApplicants={applicants.map(withoutCredentials)}
+      initialApplicants={applicants.map((a) => (canSeeDocuments ? withoutCredentials(a) : withoutIdentity(withoutCredentials(a))))}
       zones={zones}
-      supervisors={supervisors}
+      supervisors={supervisors.map(withoutStaffCredentials)}
       projects={projects}
       branches={branches}
       vendorSlug={vendor.slug}
+      staff={staffForClient(session)}
       initialFilters={{
         q: searchParams.q ?? '',
         zone: searchParams.zone ?? 'all',

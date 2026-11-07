@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createService, getServicesByVendor, getSubscriptionsByVendor, getVendorById } from '@/lib/repository';
+import { createService, getServicesByVendor, getSubscriptionsByVendor } from '@/lib/repository';
 import { readServiceInput } from '@/lib/payroll/rules';
-import { badRequest, fieldError, notFound, readJson } from '@/lib/http/json';
+import { fieldError, readJson } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
 
-/** GET /api/services?vendorId=… → { services, subscribers: { [serviceId]: activeCount } } */
+/** GET /api/services (dashboard.view) → { services, subscribers: { [serviceId]: activeCount } } for the member's company. */
 export async function GET(req: NextRequest) {
-  const vendorId = req.nextUrl.searchParams.get('vendorId');
-  if (!vendorId) return badRequest('vendorId مطلوب');
+  const auth = await requireStaff(req, 'dashboard.view');
+  if (!auth.ok) return auth.response;
+  const vendorId = auth.session.vendor.id;
   const [services, subscriptions] = await Promise.all([getServicesByVendor(vendorId), getSubscriptionsByVendor(vendorId)]);
   const subscribers: Record<string, number> = {};
   for (const subscription of subscriptions) {
@@ -16,12 +18,12 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ services, subscribers });
 }
 
-/** POST /api/services { vendorId, name, description, weekly_fee_piasters } */
+/** POST /api/services { name, description, weekly_fee_piasters } (services.manage). Any vendorId in the body is ignored. */
 export async function POST(req: NextRequest) {
-  const body = await readJson(req);
-  const vendorId = typeof body === 'object' && body !== null ? (body as { vendorId?: unknown }).vendorId : null;
-  if (typeof vendorId !== 'string' || !(await getVendorById(vendorId))) return notFound('الشركة غير موجودة');
-  const read = readServiceInput(body);
+  const auth = await requireStaff(req, 'services.manage');
+  if (!auth.ok) return auth.response;
+  const vendorId = auth.session.vendor.id;
+  const read = readServiceInput(await readJson(req));
   if (!read.ok) return fieldError(read.error);
   const existing = await getServicesByVendor(vendorId);
   if (existing.some((s) => s.name === read.value.name)) return fieldError({ field: 'name', message: 'توجد خدمة بهذا الاسم بالفعل' });

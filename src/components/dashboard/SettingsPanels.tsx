@@ -4,8 +4,10 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Calculator, Check, ExternalLink, HeartPulse, MapPin, Palette, Plus, Store, Trash2, Users } from 'lucide-react';
-import type { Branch, CalculatorSettings, OptionalService, Project, ServiceZone, Supervisor, Vendor } from '@/types';
-import { cn, contrastText, formatCurrency, isEgyptianPhone, vendorThemeStyle } from '@/lib/utils';
+import type { Branch, CalculatorSettings, OptionalService, Project, ServiceZone, TeamSupervisor, Vendor } from '@/types';
+import type { StaffClientInfo } from '@/lib/staff/session';
+import { staffErrorMessage } from '@/lib/staff/client';
+import { cn, contrastText, formatCurrency, vendorThemeStyle } from '@/lib/utils';
 import { calculateWeeklyEarnings } from '@/lib/calculator';
 import { THEME_PRESETS } from '@/lib/constants';
 import { DURATION, EASE_OUT, springSnappy } from '@/lib/motion';
@@ -18,6 +20,7 @@ import { ConfirmDialog } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { ProjectsManager } from './ProjectsManager';
 import { ServicesManager } from './ServicesManager';
+import { TeamManager } from './TeamManager';
 
 export type SettingsTab = 'calculator' | 'appearance' | 'zones' | 'team' | 'projects' | 'services';
 
@@ -25,6 +28,7 @@ const jsonHeaders = { 'Content-Type': 'application/json' };
 
 export function SettingsView({
   vendor,
+  staff,
   zones,
   supervisors,
   projects,
@@ -32,19 +36,24 @@ export function SettingsView({
   services,
   serviceSubscribers,
   courierCounts,
+  allowedTabs,
   initialTab,
 }: {
   vendor: Vendor;
+  staff: StaffClientInfo;
   zones: ServiceZone[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
   projects: Project[];
   branches: Branch[];
   services: OptionalService[];
   serviceSubscribers: Record<string, number>;
   courierCounts: Record<string, number>;
+  /** Tabs the member's role covers (decided on the server); the others are not rendered. */
+  allowedTabs: SettingsTab[];
   initialTab: SettingsTab;
 }) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const allowed = new Set(allowedTabs);
 
   return (
     <div className="p-5 lg:p-8 max-w-screen-lg mx-auto">
@@ -65,14 +74,16 @@ export function SettingsView({
         value={tab}
         onChange={setTab}
         className="mb-6 w-full sm:w-auto overflow-x-auto"
-        options={[
-          { value: 'calculator', label: <span className="inline-flex items-center gap-2"><Calculator size={14} /> حاسبة الدخل</span> },
-          { value: 'appearance', label: <span className="inline-flex items-center gap-2"><Palette size={14} /> المظهر</span> },
-          { value: 'zones', label: <span className="inline-flex items-center gap-2"><MapPin size={14} /> المناطق</span>, count: zones.length },
-          { value: 'team', label: <span className="inline-flex items-center gap-2"><Users size={14} /> المشرفون</span>, count: supervisors.length },
-          { value: 'projects', label: <span className="inline-flex items-center gap-2"><Store size={14} /> المشاريع</span>, count: projects.filter((p) => p.is_active).length },
-          { value: 'services', label: <span className="inline-flex items-center gap-2"><HeartPulse size={14} /> الخدمات</span>, count: services.filter((s) => s.is_active).length },
-        ]}
+        options={(
+          [
+            { value: 'calculator', label: <span className="inline-flex items-center gap-2"><Calculator size={14} /> حاسبة الدخل</span> },
+            { value: 'appearance', label: <span className="inline-flex items-center gap-2"><Palette size={14} /> المظهر</span> },
+            { value: 'zones', label: <span className="inline-flex items-center gap-2"><MapPin size={14} /> المناطق</span>, count: zones.length },
+            { value: 'team', label: <span className="inline-flex items-center gap-2"><Users size={14} /> الفريق</span>, count: supervisors.length },
+            { value: 'projects', label: <span className="inline-flex items-center gap-2"><Store size={14} /> المشاريع</span>, count: projects.filter((p) => p.is_active).length },
+            { value: 'services', label: <span className="inline-flex items-center gap-2"><HeartPulse size={14} /> الخدمات</span>, count: services.filter((s) => s.is_active).length },
+          ] as { value: SettingsTab; label: React.ReactNode; count?: number }[]
+        ).filter((option) => allowed.has(option.value))}
       />
 
       <AnimatePresence mode="wait" initial={false}>
@@ -83,14 +94,14 @@ export function SettingsView({
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: DURATION.base, ease: EASE_OUT }}
         >
-          {tab === 'calculator' && <CalculatorSettingsPanel vendor={vendor} />}
-          {tab === 'appearance' && <ThemeColorPanel vendor={vendor} />}
-          {tab === 'zones' && <ZonesManager vendorId={vendor.id} initialZones={zones} />}
-          {tab === 'team' && <SupervisorsManager vendorId={vendor.id} initialSupervisors={supervisors} />}
-          {tab === 'projects' && (
+          {tab === 'calculator' && allowed.has('calculator') && <CalculatorSettingsPanel vendor={vendor} />}
+          {tab === 'appearance' && allowed.has('appearance') && <ThemeColorPanel vendor={vendor} />}
+          {tab === 'zones' && allowed.has('zones') && <ZonesManager vendorId={vendor.id} initialZones={zones} />}
+          {tab === 'team' && allowed.has('team') && <TeamManager staff={staff} initialSupervisors={supervisors} />}
+          {tab === 'projects' && allowed.has('projects') && (
             <ProjectsManager vendorId={vendor.id} initialProjects={projects} initialBranches={branches} zones={zones} courierCounts={courierCounts} />
           )}
-          {tab === 'services' && <ServicesManager vendorId={vendor.id} initialServices={services} subscribers={serviceSubscribers} />}
+          {tab === 'services' && allowed.has('services') && <ServicesManager vendorId={vendor.id} initialServices={services} subscribers={serviceSubscribers} />}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -108,7 +119,8 @@ export function CalculatorSettingsPanel({ vendor }: { vendor: Vendor }) {
 
   const dirty = JSON.stringify(settings) !== JSON.stringify(saved);
   const preview = useMemo(() => calculateWeeklyEarnings(2, 6, settings), [settings]);
-  const invalid = Object.values(settings).some((v) => !Number.isFinite(v) || v < 0);
+  // Whole pounds only, like the server's whitelist (src/app/api/vendors/[id]/route.ts).
+  const invalid = Object.values(settings).some((v) => !Number.isInteger(v) || v < 0);
 
   async function save() {
     setSaving(true);
@@ -118,7 +130,11 @@ export function CalculatorSettingsPanel({ vendor }: { vendor: Vendor }) {
         headers: jsonHeaders,
         body: JSON.stringify({ calculator_settings: settings }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const problem = await staffErrorMessage(res, 'حاول مرة أخرى.');
+        if (problem) toast.error('تعذر الحفظ', problem);
+        return;
+      }
       setSaved(settings);
       toast.success('تم حفظ إعدادات الحاسبة', 'الأرقام الجديدة ظاهرة الآن في صفحة التقديم.');
     } catch {
@@ -234,7 +250,11 @@ export function ThemeColorPanel({ vendor }: { vendor: Vendor }) {
         headers: jsonHeaders,
         body: JSON.stringify({ theme_color: color }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const problem = await staffErrorMessage(res, 'حاول مرة أخرى.');
+        if (problem) toast.error('تعذر حفظ اللون', problem);
+        return;
+      }
       setSaved(color);
       toast.success('تم تحديث لون الصفحة');
       // Re-render server components so the sidebar avatar picks up the new color.
@@ -455,142 +475,5 @@ export function ZonesManager({ vendorId, initialZones }: { vendorId: string; ini
         description="المتقدمون المرتبطون بهذه المنطقة سيظهرون «بدون منطقة»."
       />
     </Card>
-  );
-}
-
-// ============================================================
-// Supervisors
-// ============================================================
-export function SupervisorsManager({ vendorId, initialSupervisors }: { vendorId: string; initialSupervisors: Supervisor[] }) {
-  const toast = useToast();
-  const [supervisors, setSupervisors] = useState(initialSupervisors);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [touched, setTouched] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<Supervisor | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  const phoneError = touched && phone && !isEgyptianPhone(phone) ? 'رقم غير صحيح — 11 رقمًا يبدأ بـ 01' : undefined;
-  const canAdd = name.trim().length >= 3 && isEgyptianPhone(phone);
-
-  async function addSupervisor(e: React.FormEvent) {
-    e.preventDefault();
-    setTouched(true);
-    if (!canAdd) return;
-    setAdding(true);
-    try {
-      const res = await fetch('/api/supervisors', {
-        method: 'POST',
-        headers: jsonHeaders,
-        body: JSON.stringify({ vendorId, name: name.trim(), phone: phone.replace(/\s|-/g, '') }),
-      });
-      if (!res.ok) throw new Error();
-      const supervisor: Supervisor = await res.json();
-      setSupervisors((prev) => [...prev, supervisor]);
-      setName('');
-      setPhone('');
-      setTouched(false);
-      toast.success(`تمت إضافة ${supervisor.name} للفريق`);
-    } catch {
-      toast.error('تعذر إضافة المشرف');
-    } finally {
-      setAdding(false);
-    }
-  }
-
-  async function confirmDelete() {
-    if (!pendingDelete) return;
-    const target = pendingDelete;
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/supervisors/${target.id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error();
-      setSupervisors((prev) => prev.filter((s) => s.id !== target.id));
-      toast.success(`تم حذف ${target.name}`);
-    } catch {
-      toast.error('تعذر حذف المشرف');
-    } finally {
-      setDeleting(false);
-      setPendingDelete(null);
-    }
-  }
-
-  return (
-    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-5 items-start">
-      <Card className="p-6">
-        <SectionHeading title="إضافة مشرف" description="المشرف هو من يتواصل مع المندوب ويستلم مستنداته." />
-        <form onSubmit={addSupervisor} className="space-y-4">
-          <Field label="الاسم" required>
-            {(a11y) => <Input {...a11y} value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمود عبد الرازق" />}
-          </Field>
-          <Field label="رقم الهاتف" required error={phoneError} hint="سيظهر للمندوب في بوابة التتبع">
-            {(a11y) => (
-              <Input
-                {...a11y}
-                type="tel"
-                inputMode="numeric"
-                dir="ltr"
-                value={phone}
-                onBlur={() => setTouched(true)}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="01xxxxxxxxx"
-                className="tabular-nums"
-              />
-            )}
-          </Field>
-          <Button type="submit" className="w-full" loading={adding} disabled={!canAdd && touched}>
-            <Plus size={16} /> إضافة للفريق
-          </Button>
-        </form>
-      </Card>
-
-      <Card className="p-6">
-        <SectionHeading title="فريق المشرفين" description={`${supervisors.length} مشرف`} />
-        {supervisors.length === 0 ? (
-          <EmptyState compact title="لا يوجد مشرفون" description="أضف مشرفًا واحدًا على الأقل لتعيينه للمتقدمين." />
-        ) : (
-          <ul className="divide-y">
-            <AnimatePresence initial={false}>
-              {supervisors.map((s) => (
-                <motion.li
-                  key={s.id}
-                  layout
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="flex items-center gap-3 py-3"
-                >
-                  <Avatar name={s.name} size="md" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-small font-bold truncate">{s.name}</p>
-                    <p className="text-caption font-normal text-muted-foreground tabular-nums text-end" dir="ltr">
-                      {s.phone}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPendingDelete(s)}
-                    aria-label={`حذف ${s.name}`}
-                    className="size-9 rounded-sm text-muted-foreground hover:bg-danger-soft hover:text-danger-strong flex items-center justify-center transition-colors duration-150"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </ul>
-        )}
-      </Card>
-
-      <ConfirmDialog
-        open={Boolean(pendingDelete)}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={confirmDelete}
-        loading={deleting}
-        title={`حذف ${pendingDelete?.name ?? ''} من الفريق`}
-        description="المتقدمون المعيّنون له سيصبحون بدون مشرف."
-      />
-    </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   savePayslip,
   serviceFeesForWeek,
   withoutCredentials,
+  withoutIdentity,
   type SavePayslipInput,
 } from '@/lib/repository';
 import { effectiveTermsOf } from './format';
@@ -35,7 +36,8 @@ export async function loadWeek(vendorId: string, weekStart: string): Promise<Wee
     getProjectsByVendor(vendorId),
     getBranchesByVendor(vendorId),
   ]);
-  const couriers = applicants.filter((a) => a.status === 'activated').map(withoutCredentials);
+  // Payroll never needs the national id or the identity documents, so they do not travel to the browser.
+  const couriers = applicants.filter((a) => a.status === 'activated').map((a) => withoutIdentity(withoutCredentials(a)));
   const fees = await Promise.all(couriers.map((c) => serviceFeesForWeek(c.id, weekStart)));
   const service_fees: Record<string, ServiceFee[]> = {};
   couriers.forEach((c, index) => {

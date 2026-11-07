@@ -14,8 +14,11 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BadgeCheck, FileCheck2, FilterX, LayoutGrid, List, MapPin, Search, Store, TriangleAlert, UserRound } from 'lucide-react';
-import type { ApplicantStatus, Branch, DashboardApplicant, Project, ServiceZone, Supervisor } from '@/types';
+import { BadgeCheck, FileCheck2, FilterX, LayoutGrid, List, Lock, MapPin, Search, Store, TriangleAlert, UserRound } from 'lucide-react';
+import type { ApplicantStatus, Branch, DashboardApplicant, Project, ServiceZone, TeamSupervisor } from '@/types';
+import { hasPermission } from '@/lib/staff/permissions';
+import type { StaffClientInfo } from '@/lib/staff/session';
+import { staffErrorMessage } from '@/lib/staff/client';
 import { cn, timeAgo } from '@/lib/utils';
 import { PIPELINE_ORDER, STATUS_META, VEHICLE_META } from '@/lib/constants';
 import { DURATION, EASE_OUT, springSnappy } from '@/lib/motion';
@@ -46,10 +49,12 @@ interface Filters {
 interface Props {
   initialApplicants: DashboardApplicant[];
   zones: ServiceZone[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
   projects: Project[];
   branches: Branch[];
   vendorSlug: string;
+  /** The signed-in member. Final-stage columns are locked without applicants.decide (the API refuses too). */
+  staff: StaffClientInfo;
   initialFilters: Filters;
 }
 
@@ -73,7 +78,10 @@ function matchesDocs(filter: DocsFilter, summary: DocumentsSummary): boolean {
   }
 }
 
-export function KanbanBoard({ initialApplicants, zones, supervisors, projects, branches, vendorSlug, initialFilters }: Props) {
+const DECISION_STAGES: ApplicantStatus[] = ['activated', 'rejected'];
+
+export function KanbanBoard({ initialApplicants, zones, supervisors, projects, branches, vendorSlug, staff, initialFilters }: Props) {
+  const canDecide = hasPermission(staff.permissions, 'applicants.decide');
   const toast = useToast();
   const today = useMemo(() => cairoToday(), []);
   const [applicants, setApplicants] = useState(initialApplicants);
@@ -154,6 +162,10 @@ export function KanbanBoard({ initialApplicants, zones, supervisors, projects, b
       const snapshot = applicants;
       const target = snapshot.find((a) => a.id === id);
       if (!target || target.status === status) return;
+      if (!canDecide && (DECISION_STAGES.includes(status) || DECISION_STAGES.includes(target.status))) {
+        toast.error('التفعيل والرفض من صلاحية مسؤول التفعيلات', 'يمكنك تحريك المتقدم بين المراحل الأخرى فقط.');
+        return;
+      }
 
       setApplicants((prev) =>
         prev.map((a) => (a.id === id ? { ...a, status, updated_at: new Date().toISOString() } : a))
@@ -164,7 +176,12 @@ export function KanbanBoard({ initialApplicants, zones, supervisors, projects, b
           headers: jsonHeaders,
           body: JSON.stringify({ status }),
         });
-        if (!res.ok) throw new Error('status update failed');
+        if (!res.ok) {
+          const problem = await staffErrorMessage(res, 'تعذر تحديث الحالة');
+          setApplicants(snapshot);
+          if (problem) toast.error(problem, 'تمت إعادة البطاقة لمكانها.');
+          return;
+        }
         const updated: DashboardApplicant = await res.json();
         setApplicants((prev) => prev.map((a) => (a.id === id ? updated : a)));
         const summary = summaries.get(id);
@@ -181,7 +198,7 @@ export function KanbanBoard({ initialApplicants, zones, supervisors, projects, b
         toast.error('تعذر تحديث الحالة', 'تمت إعادة البطاقة لمكانها. حاول مرة أخرى.');
       }
     },
-    [applicants, summaries, toast]
+    [applicants, summaries, toast, canDecide]
   );
 
   const assignSupervisor = useCallback(
@@ -194,7 +211,12 @@ export function KanbanBoard({ initialApplicants, zones, supervisors, projects, b
           headers: jsonHeaders,
           body: JSON.stringify({ supervisorId }),
         });
-        if (!res.ok) throw new Error('assign failed');
+        if (!res.ok) {
+          const problem = await staffErrorMessage(res, 'تعذر تعيين المشرف');
+          setApplicants(snapshot);
+          if (problem) toast.error(problem);
+          return;
+        }
         const updated: DashboardApplicant = await res.json();
         setApplicants((prev) => prev.map((a) => (a.id === id ? updated : a)));
         const name = supervisors.find((s) => s.id === supervisorId)?.name;
@@ -359,6 +381,7 @@ export function KanbanBoard({ initialApplicants, zones, supervisors, projects, b
                     supervisors={supervisors}
                     onOpen={openApplicant}
                     draggingId={activeId}
+                    locked={!canDecide && DECISION_STAGES.includes(status)}
                   />
                 ))}
               </div>
@@ -403,6 +426,7 @@ export function KanbanBoard({ initialApplicants, zones, supervisors, projects, b
         applicant={selected}
         zones={zones}
         supervisors={supervisors}
+        staff={staff}
         projects={projects}
         branches={branches}
         vendorSlug={vendorSlug}
@@ -482,16 +506,19 @@ function Column({
   supervisors,
   onOpen,
   draggingId,
+  locked = false,
 }: {
   status: ApplicantStatus;
   applicants: DashboardApplicant[];
   summaries: Map<string, DocumentsSummary>;
   zones: ServiceZone[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
   onOpen: (id: string) => void;
   draggingId: string | null;
+  /** Not a drop target for this member (final stages without applicants.decide). */
+  locked?: boolean;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const { setNodeRef, isOver } = useDroppable({ id: status, disabled: locked });
   const meta = STATUS_META[status];
 
   return (
@@ -500,13 +527,15 @@ function Column({
       aria-label={`${meta.label} (${applicants.length})`}
       className={cn(
         'w-[280px] shrink-0 snap-start rounded-md bg-muted p-2 flex flex-col transition-[box-shadow,background-color] duration-200 ease-out',
-        isOver && 'bg-primary-soft shadow-ring'
+        isOver && 'bg-primary-soft shadow-ring',
+        locked && draggingId !== null && 'opacity-50'
       )}
     >
       <header className="flex items-center justify-between px-2 py-2 mb-1">
-        <h3 className="inline-flex items-center gap-2 text-small font-bold">
+        <h3 className="inline-flex items-center gap-2 text-small font-bold" title={locked ? 'التفعيل والرفض من صلاحية مسؤول التفعيلات' : undefined}>
           <StatusDot status={status} />
           {meta.label}
+          {locked && <Lock size={12} aria-label="مقفول لدورك" className="text-muted-foreground" />}
         </h3>
         <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-card px-2 text-caption tabular-nums shadow-xs">
           {applicants.length}
@@ -524,6 +553,7 @@ function Column({
               supervisors={supervisors}
               onOpen={onOpen}
               dimmed={draggingId === a.id}
+              fixed={locked}
             />
           ))}
         </AnimatePresence>
@@ -552,15 +582,18 @@ function DraggableCard({
   supervisors,
   onOpen,
   dimmed,
+  fixed = false,
 }: {
   applicant: DashboardApplicant;
   summary: DocumentsSummary | undefined;
   zones: ServiceZone[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
   onOpen: (id: string) => void;
   dimmed: boolean;
+  /** Leaving a final stage is a decision this member may not take: the card opens but does not drag. */
+  fixed?: boolean;
 }) {
-  const { attributes, listeners, setNodeRef } = useDraggable({ id: applicant.id });
+  const { attributes, listeners, setNodeRef } = useDraggable({ id: applicant.id, disabled: fixed });
 
   return (
     <motion.div
@@ -579,7 +612,10 @@ function DraggableCard({
         onKeyDown={(e) => {
           if (e.key === 'Enter') onOpen(applicant.id);
         }}
-        className="cursor-grab active:cursor-grabbing rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(
+          'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          fixed ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'
+        )}
       >
         <ApplicantCard applicant={applicant} summary={summary} zones={zones} supervisors={supervisors} />
       </div>
@@ -600,7 +636,7 @@ export function ApplicantCard({
   applicant: DashboardApplicant;
   summary: DocumentsSummary | undefined;
   zones: ServiceZone[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
   dragging?: boolean;
 }) {
   const zone = zones.find((z) => z.id === applicant.zone_id);
@@ -663,7 +699,7 @@ function ListView({
   applicants: DashboardApplicant[];
   summaries: Map<string, DocumentsSummary>;
   zones: ServiceZone[];
-  supervisors: Supervisor[];
+  supervisors: TeamSupervisor[];
   onOpen: (id: string) => void;
   onChangeStatus: (id: string, status: ApplicantStatus) => void;
 }) {

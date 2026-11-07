@@ -122,12 +122,44 @@ export const mockZones: ServiceZone[] = [
   { id: 'z-004', vendor_id: VENDOR_ID, zone_name: 'مصر الجديدة', is_active: true, created_at: new Date().toISOString() },
 ];
 
+// ============================================================
+// Demo team accounts (dashboard login at /dashboard/login)
+// ------------------------------------------------------------
+// Every account below signs in with DEMO_STAFF_PASSWORD. One hash is shared by all seeded rows
+// to keep startup fast (scrypt is deliberately slow); real accounts always get their own salt.
+// ============================================================
+
+export const DEMO_STAFF_PASSWORD = 'demo1234';
+const demoStaffHash = hashPassword(DEMO_STAFF_PASSWORD);
+
+function seedSupervisor(id: string, name: string, email: string, phone: string, role: Supervisor['role'], isOwner = false): Supervisor {
+  return {
+    id,
+    vendor_id: VENDOR_ID,
+    name,
+    email,
+    phone,
+    role,
+    is_active: true,
+    is_owner: isOwner,
+    password_hash: demoStaffHash,
+    must_change_password: false,
+    last_login_at: null,
+    created_at: new Date().toISOString(),
+  };
+}
+
 export const mockSupervisors: Supervisor[] = [
-  { id: 's-001', vendor_id: VENDOR_ID, name: 'محمود عبد الرازق', email: 'mahmoud@fastdelivery.eg', phone: '01098765432', created_at: new Date().toISOString() },
-  { id: 's-002', vendor_id: VENDOR_ID, name: 'سارة حسني', email: 'sara@fastdelivery.eg', phone: '01087654321', created_at: new Date().toISOString() },
-  { id: 's-003', vendor_id: VENDOR_ID, name: 'عمر خالد', email: 'omar@fastdelivery.eg', phone: '01076543210', created_at: new Date().toISOString() },
-  { id: 's-004', vendor_id: VENDOR_ID, name: 'هدى إبراهيم', email: 'hoda@fastdelivery.eg', phone: '01065432109', created_at: new Date().toISOString() },
+  // The company owner: full access, cannot be deactivated or removed.
+  seedSupervisor('s-000', mockVendor.owner_name, mockVendor.email, mockVendor.phone, 'supervisor_full', true),
+  seedSupervisor('s-001', 'محمود عبد الرازق', 'mahmoud@fastdelivery.eg', '01098765432', 'activations'),
+  seedSupervisor('s-002', 'سارة حسني', 'sara@fastdelivery.eg', '01087654321', 'recruiter'),
+  seedSupervisor('s-003', 'عمر خالد', 'omar@fastdelivery.eg', '01076543210', 'accounts'),
+  seedSupervisor('s-004', 'هدى إبراهيم', 'hoda@fastdelivery.eg', '01065432109', 'supervisor_full'),
 ];
+
+/** The seeded team as shown on the login page in demo mode (no hashes, just who signs in as what). */
+export const DEMO_STAFF_ACCOUNTS = mockSupervisors.map((s) => ({ email: s.email as string, name: s.name, role: s.role, is_owner: s.is_owner }));
 
 const firstNames = ['محمد', 'أحمد', 'علي', 'عمر', 'مصطفى', 'إبراهيم', 'يوسف', 'كريم', 'حسن', 'خالد', 'طارق', 'سيد', 'وائل', 'رامي', 'شريف', 'عادل', 'باسم', 'هشام', 'نادر', 'فادي'];
 const lastNames = ['السيد', 'عبد الله', 'محمود', 'فتحي', 'سليمان', 'النجار', 'الدسوقي', 'شعبان', 'الديب', 'عثمان'];
@@ -314,7 +346,7 @@ function makeApplicant(index: number, plan: SeedPlan): Applicant {
     governorate_code: parsed.id.governorateCode,
     vehicle_type: vehicle,
     zone_id: zone.id,
-    assigned_supervisor_id: plan.status !== 'new' ? randomPick(mockSupervisors).id : null,
+    assigned_supervisor_id: plan.status !== 'new' ? randomPick(mockSupervisors.filter((s) => !s.is_owner)).id : null,
     status: plan.status,
     documents: seedDocuments(plan, vehicle, createdAt),
     project_id: branch ? branch.project_id : null,

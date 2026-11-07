@@ -1,11 +1,10 @@
-import { notFound } from 'next/navigation';
-import { getVendorById } from '@/lib/repository';
-import { DEMO_VENDOR_ID } from '@/lib/constants';
+import { requireStaffPage } from '@/lib/staff/session';
 import { cairoToday } from '@/lib/egypt/national-id';
 import { weekStartOf } from '@/lib/payroll/engine';
 import { readWeekStart } from '@/lib/payroll/rules';
 import { loadWeek } from '@/lib/payroll/service';
 import { PayrollView } from '@/components/payroll/PayrollView';
+import { ForbiddenPage } from '@/components/dashboard/ForbiddenPage';
 
 export const metadata = { title: 'المرتبات' };
 
@@ -13,8 +12,9 @@ export const metadata = { title: 'المرتبات' };
 export const dynamic = 'force-dynamic';
 
 export default async function PayrollPage({ searchParams }: { searchParams: { week?: string; open?: string } }) {
-  const vendor = await getVendorById(DEMO_VENDOR_ID);
-  if (!vendor) notFound();
+  const session = await requireStaffPage('/dashboard/payroll');
+  if (!session.permissions.has('payroll.read')) return <ForbiddenPage />;
+  const { vendor } = session;
 
   const currentWeek = weekStartOf(cairoToday());
   // Any Sunday up to this week; anything else (missing, invalid, future) falls back to this week.
@@ -22,5 +22,12 @@ export default async function PayrollPage({ searchParams }: { searchParams: { we
   const weekStart = requested.ok && requested.value <= currentWeek ? requested.value : currentWeek;
   const data = await loadWeek(vendor.id, weekStart);
 
-  return <PayrollView vendorId={vendor.id} currentWeek={currentWeek} initialData={data} openApplicantId={searchParams.open} />;
+  return (
+    <PayrollView
+      currentWeek={currentWeek}
+      initialData={data}
+      openApplicantId={searchParams.open}
+      canWrite={session.permissions.has('payroll.write')}
+    />
+  );
 }

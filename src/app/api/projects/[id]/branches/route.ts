@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createBranch, getBranchesByVendor, getProjectById, getZonesByVendor } from '@/lib/repository';
 import { readBranchInput } from '@/lib/payroll/rules';
 import { fieldError, notFound, readJson } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
 
-/** POST /api/projects/[id]/branches { name, zone_id, terms_override } */
+/** POST /api/projects/[id]/branches { name, zone_id, terms_override } (vendor.settings) */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireStaff(req, 'vendor.settings');
+  if (!auth.ok) return auth.response;
   const project = await getProjectById(params.id);
-  if (!project) return notFound('المشروع غير موجود');
+  if (!project || project.vendor_id !== auth.session.vendor.id) return notFound('المشروع غير موجود');
   const read = readBranchInput(await readJson(req));
   if (!read.ok) return fieldError(read.error);
   if (read.value.zone_id) {

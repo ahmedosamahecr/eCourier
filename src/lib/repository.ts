@@ -30,6 +30,8 @@ import {
 import type {
   Vendor,
   Supervisor,
+  SupervisorRole,
+  TeamSupervisor,
   ServiceZone,
   Applicant,
   ApplicantDocument,
@@ -71,8 +73,8 @@ interface Store {
 // Kept on globalThis so every page and route handler of the process shares one copy, even when the
 // bundler evaluates this module more than once (dev reloads, separate route bundles).
 // Bump the key when the stored shape changes.
-const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV3?: Store };
-const db: Store = (globalStore.__deliveryflowDbV3 ??= {
+const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV4?: Store };
+const db: Store = (globalStore.__deliveryflowDbV4 ??= {
   vendors: [...mockVendors],
   zones: [...mockZones],
   supervisors: [...mockSupervisors],
@@ -134,6 +136,10 @@ export async function addZone(vendorId: string, zoneName: string): Promise<Servi
   return delay(zone);
 }
 
+export async function getZoneById(id: string): Promise<ServiceZone | null> {
+  return delay(db.zones.find((z) => z.id === id) ?? null);
+}
+
 export async function removeZone(id: string): Promise<void> {
   db.zones = db.zones.filter((z) => z.id !== id);
   // Same as ON DELETE SET NULL in the schema.
@@ -141,28 +147,84 @@ export async function removeZone(id: string): Promise<void> {
   return delay(undefined);
 }
 
-// ---------------- Supervisors ----------------
+// ---------------- Supervisors (the hiring company's team) ----------------
+
+/** What the team's browser may see about a colleague: never the password hash. */
+export function withoutStaffCredentials({ password_hash: _password, ...supervisor }: Supervisor): TeamSupervisor {
+  return supervisor;
+}
 
 export async function getSupervisorsByVendor(vendorId: string): Promise<Supervisor[]> {
   return delay(db.supervisors.filter((s) => s.vendor_id === vendorId));
 }
 
-export async function addSupervisor(
-  vendorId: string,
-  name: string,
-  phone: string,
-  email?: string
-): Promise<Supervisor> {
+export async function getSupervisorById(id: string): Promise<Supervisor | null> {
+  return delay(db.supervisors.find((s) => s.id === id) ?? null);
+}
+
+/** Login lookup across all companies; emails are compared case-insensitively (unique index on lower(email)). */
+export async function getSupervisorByEmail(email: string): Promise<Supervisor | null> {
+  const wanted = email.trim().toLowerCase();
+  if (!wanted) return delay(null);
+  return delay(db.supervisors.find((s) => s.email?.toLowerCase() === wanted) ?? null);
+}
+
+export async function isSupervisorEmailTaken(email: string, exceptId?: string): Promise<boolean> {
+  const wanted = email.trim().toLowerCase();
+  return delay(db.supervisors.some((s) => s.id !== exceptId && s.email?.toLowerCase() === wanted));
+}
+
+export interface NewSupervisorInput {
+  name: string;
+  phone: string;
+  email: string;
+  role: SupervisorRole;
+  /** Hash of the one-time password the owner hands over; the member must change it on first login. */
+  password_hash: string;
+}
+
+export async function addSupervisor(vendorId: string, input: NewSupervisorInput): Promise<Supervisor> {
   const supervisor: Supervisor = {
     id: uid('s'),
     vendor_id: vendorId,
-    name,
-    phone,
-    email: email ?? null,
+    name: input.name,
+    phone: input.phone,
+    email: input.email.trim().toLowerCase(),
+    role: input.role,
+    is_active: true,
+    is_owner: false,
+    password_hash: input.password_hash,
+    must_change_password: true,
+    last_login_at: null,
     created_at: new Date().toISOString(),
   };
   db.supervisors.push(supervisor);
   return delay(supervisor);
+}
+
+export type SupervisorPatch = Partial<Pick<Supervisor, 'name' | 'phone' | 'email' | 'role' | 'is_active'>>;
+
+/** Profile and access changes. Owner and self-lockout rules are enforced by the route, not here. */
+export async function updateSupervisor(id: string, patch: SupervisorPatch): Promise<Supervisor | null> {
+  const idx = db.supervisors.findIndex((s) => s.id === id);
+  if (idx === -1) return delay(null);
+  const email = patch.email === undefined ? undefined : patch.email?.trim().toLowerCase() ?? null;
+  db.supervisors[idx] = { ...db.supervisors[idx], ...patch, ...(email === undefined ? {} : { email }) };
+  return delay(db.supervisors[idx]);
+}
+
+/** New hash; a changed hash invalidates every session token signed with the old one. */
+export async function setSupervisorPassword(id: string, passwordHash: string, mustChange: boolean): Promise<Supervisor | null> {
+  const idx = db.supervisors.findIndex((s) => s.id === id);
+  if (idx === -1) return delay(null);
+  db.supervisors[idx] = { ...db.supervisors[idx], password_hash: passwordHash, must_change_password: mustChange };
+  return delay(db.supervisors[idx]);
+}
+
+export async function recordStaffLogin(id: string): Promise<void> {
+  const idx = db.supervisors.findIndex((s) => s.id === id);
+  if (idx !== -1) db.supervisors[idx] = { ...db.supervisors[idx], last_login_at: new Date().toISOString() };
+  return delay(undefined);
 }
 
 export async function removeSupervisor(id: string): Promise<void> {
@@ -179,6 +241,15 @@ export async function removeSupervisor(id: string): Promise<void> {
 /** What the dashboard (and any response to it) may carry: never a password. */
 export function withoutCredentials({ password_hash: _password, portal_password_hash: _portal, ...applicant }: Applicant): DashboardApplicant {
   return applicant;
+}
+
+/**
+ * For screens that never need identity data (payroll) and for roles without `applicants.documents`:
+ * the national id keeps its last four digits only and the documents map is empty. Birth date,
+ * gender and governorate stay (they are shown on cards and are not the id itself).
+ */
+export function withoutIdentity<T extends DashboardApplicant>(applicant: T): T {
+  return { ...applicant, national_id: applicant.national_id.replace(/^\d+(?=\d{4}$)/, (digits) => '*'.repeat(digits.length)), documents: {} };
 }
 
 export async function getApplicantsByVendor(vendorId: string): Promise<Applicant[]> {

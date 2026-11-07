@@ -54,7 +54,7 @@
 
 ## الموجة B — هوية الفريق والصلاحيات (RBAC)
 
-- [ ] B1. النموذج والصلاحيات والتوقيع (2.1–2.3)
+- [x] B1. النموذج والصلاحيات والتوقيع (2.1–2.3)
   - `src/types/index.ts`: `SupervisorRole`, حقول `Supervisor` الجديدة، `TeamSupervisor`.
   - `src/lib/staff/permissions.ts` (نقي) + `src/lib/staff/__tests__/permissions.test.ts` + glob في `test:payroll`.
   - `src/lib/security/signing.ts`: `createStaffToken`/`staffTokenSubject`/`verifyStaffToken` بنطاق `staff`؛ اختبارات في `src/lib/security/__tests__/` (توكن البورتال ≠ توكن الفريق).
@@ -63,7 +63,7 @@
   - `src/lib/http/json.ts`: `unauthorized()`, `forbidden()`.
   - _Requirements: B1_
 
-- [ ] B2. الجلسة وصفحات الدخول (2.2، 2.6)
+- [x] B2. الجلسة وصفحات الدخول (2.2، 2.6)
   - `src/lib/staff/session.ts`: `requireStaff` (same-origin لغير GET → جلسة → صلاحية)، `requireStaffPage`, cookies, `hasPermission`.
   - `src/app/api/staff/{login,logout,password}/route.ts` مع محدّدات الفشل ورسالة فشل واحدة.
   - نقل محتوى `src/app/dashboard/` إلى `src/app/dashboard/(app)/` (layout, template, loading, page, pipeline, payroll, settings) — الـ URLs لا تتغير؛ `(app)/layout.tsx` يستدعي `requireStaffPage()`.
@@ -71,26 +71,26 @@
   - تحقق: بلا كوكي `/dashboard` → login؛ دخول `demo1234` بكل حساب؛ `next` خارجي يُرفض؛ تغيير كلمة المرور يُسقط جلسة تبويب آخر.
   - _Requirements: B2_
 
-- [ ] B3. حراسة كل Route Handler وعزل المستأجر (2.4–2.5)
+- [x] B3. حراسة كل Route Handler وعزل المستأجر (2.4–2.5)
   - تطبيق الجدول 2.4 على كل ملف في `src/app/api/` (بما فيها مسارات الموجة A إن سبقت)، تجاهل `vendorId` من body/query، مقارنة `vendor_id` → 404، منطق `applicants.decide` في `status/route.ts`، `author_*` للملاحظات من الجلسة.
   - `PayrollView.tsx` وأي `fetch` يرسل `vendorId`: حذفه.
   - `scripts/smoke-rbac.mjs`: 401/403/2xx لكل صف، رفض `subscription_status`، تجاهل `vendorId`، سقوط جلسة المعطَّل، غياب `password_hash` من كل رد. تشغيله ضد `npm run dev` مع `Origin: http://localhost:3000`.
   - _Requirements: B3_
 
-- [ ] B4. إدارة الفريق (2.7)
+- [x] B4. إدارة الفريق (2.7)
   - `POST /api/supervisors` (بريد+دور إجباريان، 409 للمكرّر، `initial_password` مرة واحدة)، `PATCH/DELETE /api/supervisors/[id]` بقواعد المالك/الذات، `POST /api/supervisors/[id]/password`.
   - `SupervisorsManager` في `SettingsPanels.tsx`: شارات الدور/المالك/معطَّل، تبديل التفعيل، تعديل، إعادة تعيين كلمة المرور (Alert + نسخ)، نموذج إنشاء بـ `select` دور بلا افتراضي.
   - تحقق: تعطيل مشرف ثم طلب من جلسته → 401؛ محاولة تعطيل المالك/الذات → 400.
   - _Requirements: B1, B4_
 
-- [ ] B5. إخفاء الواجهة بحسب الصلاحية — UX فقط (2.8)
+- [x] B5. إخفاء الواجهة بحسب الصلاحية — UX فقط (2.8)
   - `DashboardSidebar`/`DashboardMobileNav`: عناصر التنقل بالصلاحية، اسم المشرف وشارة الدور، تسجيل الخروج.
   - `(app)/page.tsx`, `payroll/page.tsx`, `pipeline/page.tsx`, `settings/page.tsx`: استبدال `DEMO_VENDOR_ID` بـ `session.vendor.id`، فحص الصلاحية لكل صفحة، `ForbiddenPage.tsx`، تبويبات الإعدادات المسموحة.
   - `KanbanBoard` (سحب/أهداف الإسقاط) و`ApplicantDetailDrawer` (نماذج ومستندات) بحسب `permissions`؛ `src/lib/staff/client.ts` → `handleStaffResponse` في كل `fetch`.
   - تحقق يدوي بكل دور (RTL، موبايل/سطح مكتب) ومطابقة المصفوفة 2.3.
   - _Requirements: B5_
 
-- [ ] B6. Migration وتوثيق الموجة B (2.9)
+- [x] B6. Migration وتوثيق الموجة B (2.9)
   - `supabase/migrations/0005_supervisor_roles.sql`.
   - `.kiro/steering/product.md` (الحسابات التجريبية للفريق)، `.kiro/steering/security.md` (قاعدة `requireStaff` في كل Route Handler + `withoutStaffCredentials`)، `.kiro/steering/structure.md` (`lib/staff/`, `(app)/(auth)`), `README.md`.
   - commit: `feat(rbac): supervisor login, roles and per-route permission checks`.

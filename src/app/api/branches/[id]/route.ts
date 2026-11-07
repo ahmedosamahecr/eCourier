@@ -2,17 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBranchById, getBranchesByVendor, getProjectById, getZonesByVendor, updateBranch } from '@/lib/repository';
 import { readBranchInput } from '@/lib/payroll/rules';
 import { badRequest, fieldError, notFound, readJson } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
 
 /**
- * PATCH /api/branches/[id]
+ * PATCH /api/branches/[id] (vendor.settings)
  *  { name, zone_id, terms_override }  → edit (terms_override null = follow the project)
  *  { is_active: false }               → archive
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireStaff(req, 'vendor.settings');
+  if (!auth.ok) return auth.response;
   const branch = await getBranchById(params.id);
   if (!branch) return notFound('الفرع غير موجود');
   const project = await getProjectById(branch.project_id);
-  if (!project) return notFound('المشروع غير موجود');
+  // A branch belongs to the company through its project; other companies' branches do not exist here.
+  if (!project || project.vendor_id !== auth.session.vendor.id) return notFound('الفرع غير موجود');
   const body = await readJson(req);
   if (typeof body !== 'object' || body === null) return badRequest('طلب غير صالح');
   const record = body as Record<string, unknown>;

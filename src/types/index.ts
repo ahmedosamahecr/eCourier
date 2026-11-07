@@ -50,14 +50,34 @@ export interface Vendor {
   created_at: string;
 }
 
+/**
+ * What a team member may do. Each role maps to a fixed set of permissions in
+ * src/lib/staff/permissions.ts; API routes check permissions, never role names.
+ */
+export type SupervisorRole = 'accounts' | 'activations' | 'recruiter' | 'supervisor_full';
+
+/** A member of the hiring company's team, including the owner (is_owner, always supervisor_full). */
 export interface Supervisor {
   id: string;
   vendor_id: string;
   name: string;
+  /** Login identifier, unique across all companies (case-insensitive). Null only on legacy rows that cannot sign in. */
   email?: string | null;
   phone: string;
+  role: SupervisorRole;
+  /** False = cannot sign in; existing sessions stop working on the next request. */
+  is_active: boolean;
+  /** One per company. Cannot be deactivated, deleted or demoted. */
+  is_owner: boolean;
+  /** scrypt hash (src/lib/security/password.ts); null until the account gets a password. */
+  password_hash?: string | null;
+  must_change_password: boolean;
+  last_login_at?: string | null;
   created_at: string;
 }
+
+/** Supervisor shape sent to the team's browser: everything except the password hash. */
+export type TeamSupervisor = Omit<Supervisor, 'password_hash'>;
 
 export interface ServiceZone {
   id: string;

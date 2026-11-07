@@ -90,3 +90,28 @@ export function verifyPortalToken(token: string | null | undefined, applicantId:
   if (Number(exp) <= nowSeconds(now)) return false;
   return sameSignature(sig, mac(`portal\u0000${applicantId}.${exp}\u0000${passwordHash}`));
 }
+
+// ---------------- Team (dashboard) sessions ----------------
+export const STAFF_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * `<supervisorId>.<exp>.<sig>` in an HttpOnly cookie for 7 days; same construction as the portal
+ * token under its own scope word, so one can never be replayed as the other. The token carries the
+ * id only: vendor, role and active flag are read from the repository on every request, so a
+ * deactivated or demoted team member is stopped at once. Covering the password hash signs every
+ * other device out on a password change.
+ */
+export function createStaffToken(supervisorId: string, passwordHash: string, now = Date.now()): string {
+  const payload = `${supervisorId}.${nowSeconds(now) + STAFF_SESSION_TTL_SECONDS}`;
+  return `${payload}.${mac(`staff\u0000${payload}\u0000${passwordHash}`)}`;
+}
+/** The supervisor id a staff token claims, before verification (to load the account it belongs to). */
+export function staffTokenSubject(token: string | null | undefined): string | null {
+  return portalTokenSubject(token);
+}
+/** True when the token is unexpired and was signed for this supervisor with this password hash. */
+export function verifyStaffToken(token: string | null | undefined, supervisorId: string, passwordHash: string | null | undefined, now = Date.now()): boolean {
+  if (!token || !passwordHash || staffTokenSubject(token) !== supervisorId) return false;
+  const [, exp, sig] = token.split('.');
+  if (Number(exp) <= nowSeconds(now)) return false;
+  return sameSignature(sig, mac(`staff\u0000${supervisorId}.${exp}\u0000${passwordHash}`));
+}

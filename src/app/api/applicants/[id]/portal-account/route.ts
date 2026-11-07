@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { addNote, getApplicantById, isPortalUsernameTaken, setPortalAccount, withoutCredentials } from '@/lib/repository';
+import { addNote, isPortalUsernameTaken, setPortalAccount, withoutCredentials } from '@/lib/repository';
 import { generateInitialPassword, hashPassword, normalizeUsername, usernameError } from '@/lib/security/password';
 import { badRequest, conflict, fieldError, notFound, readJson } from '@/lib/http/json';
+import { requireStaffApplicant } from '@/lib/staff/session';
 
 /**
  * POST /api/applicants/[id]/portal-account { username } — creates the courier's portal account, or
  * resets its password when one exists (the username may change at the same time). Returns the
  * one-time password exactly once; it is never stored in clear and never shown again.
+ * Giving a courier portal access is part of activating them: applicants.decide.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const applicant = await getApplicantById(params.id);
-  if (!applicant) return notFound('المتقدم غير موجود');
+  const auth = await requireStaffApplicant(req, 'applicants.decide', params.id);
+  if (!auth.ok) return auth.response;
+  const { applicant } = auth;
+  const author = auth.session.supervisor;
   if (applicant.status === 'rejected') return conflict('لا يمكن إنشاء حساب لمتقدم مرفوض');
 
   const body = await readJson(req);
@@ -34,9 +38,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   await addNote(
     applicant.id,
-    'vendor',
-    applicant.vendor_id,
-    'فريق التوظيف',
+    author.is_owner ? 'vendor' : 'supervisor',
+    author.id,
+    author.name,
     existed ? `تمت إعادة تعيين كلمة مرور بورتال المندوب (اسم المستخدم: ${username}).` : `تم إنشاء حساب بورتال المندوب (اسم المستخدم: ${username}).`,
     false
   );

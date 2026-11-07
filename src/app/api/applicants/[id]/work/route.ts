@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   addNote,
-  getApplicantById,
   getBranchById,
   getProjectById,
   getZonesByVendor,
@@ -11,15 +10,19 @@ import {
 } from '@/lib/repository';
 import { PAYOUT_METHOD_META, readPayoutInput } from '@/lib/payroll/rules';
 import { badRequest, fieldError, notFound, readJson } from '@/lib/http/json';
+import { requireStaffApplicant } from '@/lib/staff/session';
 
 /**
  * PATCH /api/applicants/[id]/work — the team changes a courier's zone, project/branch or payout
- * details from the applicant's file. Each change leaves an internal note so the history stays.
+ * details from the applicant's file (applicants.manage). Each change leaves an internal note,
+ * signed by the member who made it, so the history stays.
  * Body (all optional): { zone_id, branch_id, payout_method, payout_account }
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const applicant = await getApplicantById(params.id);
-  if (!applicant) return notFound('المتقدم غير موجود');
+  const auth = await requireStaffApplicant(req, 'applicants.manage', params.id);
+  if (!auth.ok) return auth.response;
+  const { applicant } = auth;
+  const author = auth.session.supervisor;
   const body = await readJson(req);
   if (typeof body !== 'object' || body === null) return badRequest('طلب غير صالح');
   const record = body as Record<string, unknown>;
@@ -77,7 +80,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const updated = await updateApplicantWork(applicant.id, patch);
   if (!updated) return notFound('المتقدم غير موجود');
   for (const message of notes) {
-    await addNote(applicant.id, 'vendor', applicant.vendor_id, 'فريق التوظيف', message, false);
+    await addNote(applicant.id, author.is_owner ? 'vendor' : 'supervisor', author.id, author.name, message, false);
   }
   return NextResponse.json(withoutCredentials(updated));
 }

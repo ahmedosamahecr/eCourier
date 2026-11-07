@@ -1,19 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { addSupervisor } from '@/lib/repository';
-import { normalizeEgyptianMobile } from '@/lib/egypt/mobile';
+import { addSupervisor, getSupervisorsByVendor, isSupervisorEmailTaken, withoutStaffCredentials } from '@/lib/repository';
+import { generateInitialPassword, hashPassword } from '@/lib/security/password';
+import { fieldError, readJson } from '@/lib/http/json';
+import { requireStaff } from '@/lib/staff/session';
+import { readNewMember } from '@/lib/staff/team-rules';
 
+/** GET /api/supervisors → the signed-in member's team (team.manage). Never includes password hashes. */
+export async function GET(req: NextRequest) {
+  const auth = await requireStaff(req, 'team.manage');
+  if (!auth.ok) return auth.response;
+  const team = await getSupervisorsByVendor(auth.session.vendor.id);
+  return NextResponse.json({ supervisors: team.map(withoutStaffCredentials) });
+}
+
+/**
+ * POST /api/supervisors { name, phone, email, role } (team.manage) → creates a team member for the
+ * caller's own company (any vendorId in the body is ignored) with a one-time password that is
+ * returned exactly once and must be changed on first login.
+ */
 export async function POST(req: NextRequest) {
-  let body: { vendorId?: string; name?: string; phone?: string; email?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 });
-  }
-  const name = (body.name ?? '').trim().replace(/\s+/g, ' ');
-  const phone = normalizeEgyptianMobile(body.phone ?? '');
-  if (!body.vendorId || name.length < 3) return NextResponse.json({ error: 'اكتب اسم المشرف' }, { status: 400 });
-  if (!phone) return NextResponse.json({ error: 'رقم موبايل مصري غير صحيح' }, { status: 400 });
+  const auth = await requireStaff(req, 'team.manage');
+  if (!auth.ok) return auth.response;
 
-  const supervisor = await addSupervisor(body.vendorId, name, phone, body.email);
-  return NextResponse.json(supervisor, { status: 201 });
+  const read = readNewMember(await readJson(req));
+  if (!read.ok) return fieldError(read.error);
+  if (await isSupervisorEmailTaken(read.value.email)) return fieldError({ field: 'email', message: 'هذا البريد مستخدم لحساب آخر' });
+
+  const password = generateInitialPassword();
+  const supervisor = await addSupervisor(auth.session.vendor.id, { ...read.value, password_hash: hashPassword(password) });
+  return NextResponse.json({ supervisor: withoutStaffCredentials(supervisor), initial_password: password }, { status: 201 });
 }
