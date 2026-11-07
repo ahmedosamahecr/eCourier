@@ -5,6 +5,7 @@ import { getAdminSession, safeAdminNextPath } from '@/lib/platform/session';
 import { BOOTSTRAP_EMAIL_VAR, BOOTSTRAP_PASSWORD_VAR, bootstrapState } from '@/lib/platform/bootstrap';
 import { Alert } from '@/components/ui/Alert';
 import { AdminLoginForm } from '@/components/admin/AdminAuthForms';
+import { Wordmark } from '@/components/brand/Wordmark';
 
 export const metadata: Metadata = { title: 'دخول إدارة المنصة | eCourier' };
 export const dynamic = 'force-dynamic';
@@ -20,10 +21,13 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: {
 
   return (
     <div className="rounded-lg border bg-card shadow-lg p-6 sm:p-8">
-      <div className="size-12 rounded-md flex items-center justify-center mb-6 bg-navy text-white">
-        <ShieldCheck size={22} />
+      <div className="flex items-center justify-between gap-3 mb-8">
+        <Wordmark />
+        <span className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-navy text-white text-caption">
+          <ShieldCheck size={14} aria-hidden /> إدارة المنصة
+        </span>
       </div>
-      <h1 className="text-h2 font-bold mb-2">إدارة المنصة</h1>
+      <h1 className="text-h2 font-bold mb-2">دخول فريق المنصة</h1>
       <p className="text-small text-muted-foreground mb-6">لفريق تشغيل eCourier فقط. فرق شركات التوصيل تدخل من لوحة الشركة.</p>
       {state.kind === 'missing' && (
         <Alert tone="warning" title="لم يُعَدّ حساب المشغّل الأول بعد" className="mb-6">

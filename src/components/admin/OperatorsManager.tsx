@@ -135,7 +135,7 @@ export function OperatorsManager({ selfId, initialOperators }: { selfId: string;
         <div className="p-6 pb-4">
           <SectionHeading title="فريق المنصة" description={`${operators.length} مشغّل · ${operators.filter((o) => o.is_active).length} نشط`} className="mb-0" />
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-small min-w-[640px]">
             <thead>
               <tr className="text-caption text-muted-foreground bg-subtle border-y">
@@ -156,9 +156,9 @@ export function OperatorsManager({ selfId, initialOperators }: { selfId: string;
                       <p className="font-bold">
                         {o.name} {self && <span className="text-caption font-normal text-muted-foreground">(أنت)</span>}
                       </p>
-                      <bdi className="block text-caption font-normal text-muted-foreground" dir="ltr">
-                        {o.email}
-                      </bdi>
+                      <p className="text-caption font-normal text-muted-foreground">
+                        <bdi dir="ltr">{o.email}</bdi>
+                      </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {!o.is_active && <span className="inline-flex h-5 items-center rounded-full bg-danger-soft px-2 text-caption text-danger-strong">معطَّل</span>}
                         {o.must_change_password && o.is_active && <span className="inline-flex h-5 items-center rounded-full border px-2 text-caption text-muted-foreground">كلمة مرور مؤقتة</span>}
