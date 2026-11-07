@@ -146,6 +146,24 @@ export async function getVendorById(id: string): Promise<Vendor | null> {
   return delay(db.vendors.find((v) => v.id === id) ?? null);
 }
 
+export async function isSlugTaken(slug: string, exceptVendorId?: string): Promise<boolean> {
+  return delay(db.vendors.some((v) => v.id !== exceptVendorId && v.slug === slug));
+}
+
+export async function isVendorEmailTaken(email: string, exceptVendorId?: string): Promise<boolean> {
+  const wanted = email.trim().toLowerCase();
+  return delay(db.vendors.some((v) => v.id !== exceptVendorId && v.email.toLowerCase() === wanted));
+}
+
+export type NewVendorInput = Omit<Vendor, 'id' | 'created_at'>;
+
+/** Platform provisioning only (src/lib/platform/service.ts provisionTenant). */
+export async function createVendor(input: NewVendorInput): Promise<Vendor> {
+  const vendor: Vendor = { ...input, id: uid('v'), created_at: new Date().toISOString() };
+  db.vendors.push(vendor);
+  return delay(vendor);
+}
+
 export async function updateVendor(id: string, patch: Partial<Vendor>): Promise<Vendor | null> {
   const idx = db.vendors.findIndex((v) => v.id === id);
   if (idx === -1) return delay(null);
@@ -216,6 +234,8 @@ export interface NewSupervisorInput {
   role: SupervisorRole;
   /** Hash of the one-time password the owner hands over; the member must change it on first login. */
   password_hash: string;
+  /** Only the platform's tenant provisioning creates an owner row (one per tenant). */
+  is_owner?: boolean;
 }
 
 export async function addSupervisor(vendorId: string, input: NewSupervisorInput): Promise<Supervisor> {
@@ -225,9 +245,9 @@ export async function addSupervisor(vendorId: string, input: NewSupervisorInput)
     name: input.name,
     phone: input.phone,
     email: input.email.trim().toLowerCase(),
-    role: input.role,
+    role: input.is_owner ? 'supervisor_full' : input.role,
     is_active: true,
-    is_owner: false,
+    is_owner: input.is_owner === true,
     password_hash: input.password_hash,
     must_change_password: true,
     last_login_at: null,

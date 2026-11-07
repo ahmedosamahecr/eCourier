@@ -82,6 +82,8 @@ export interface Vendor {
   email: string;
   phone: string;
   logo_url?: string | null;
+  /** Storage id behind logo_url (src/lib/branding/logo.ts); served by the public GET /api/vendors/[id]/logo. */
+  logo_file_id?: string | null;
   slug: string;
   theme_color: string;
   font_family: string;
