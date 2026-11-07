@@ -1,0 +1,148 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { LayoutDashboard, LogOut, Settings, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { springSnappy } from '@/lib/motion';
+import { PLATFORM_ROLE_META, hasPlatformPermission, type PlatformPermission } from '@/lib/platform/permissions';
+import type { AdminClientInfo } from '@/lib/platform/session';
+import { signOutAdmin } from '@/lib/platform/client';
+import { Avatar } from '@/components/ui/Primitives';
+import { Wordmark } from '@/components/brand/Wordmark';
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Hiding is a courtesy: every page checks its own permission. */
+  permission: PlatformPermission;
+}
+
+// Sections are added here as their tasks land (tasks.md P3–P11).
+const NAV_ITEMS: NavItem[] = [
+  { href: '/admin', label: 'نظرة عامة', icon: LayoutDashboard, permission: 'platform.view' },
+  { href: '/admin/settings', label: 'الإعدادات', icon: Settings, permission: 'operators.manage' },
+];
+
+function useActive() {
+  const pathname = usePathname();
+  return (href: string) => (href === '/admin' ? pathname === href : pathname.startsWith(href));
+}
+
+function visibleNav(operator: AdminClientInfo): NavItem[] {
+  return NAV_ITEMS.filter((item) => hasPlatformPermission(operator.permissions, item.permission));
+}
+
+/** Platform console navigation. Same structure as the tenant dashboard sidebar, kept independent of it. */
+export function AdminSidebar({ operator, demo }: { operator: AdminClientInfo; demo: boolean }) {
+  const isActive = useActive();
+  const [leaving, setLeaving] = useState(false);
+  const items = visibleNav(operator);
+
+  return (
+    <>
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-navy text-white sticky top-0 h-screen">
+        <div className="px-6 pt-8 pb-8">
+          <Link href="/admin" className="inline-block rounded-sm">
+            <Wordmark surface="dark" />
+          </Link>
+          <p className="mt-3 text-caption text-slate-400">إدارة المنصة</p>
+        </div>
+
+        <nav className="px-3 flex flex-col gap-1" aria-label="أقسام لوحة المنصة">
+          {items.map((item) => {
+            const active = isActive(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'relative flex items-center gap-3 h-11 px-3 rounded-sm text-small font-semibold transition-colors duration-150',
+                  active ? 'text-white' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                )}
+              >
+                {active && (
+                  <motion.span layoutId="admin-sidebar-active" className="absolute inset-0 rounded-sm bg-white/10" transition={springSnappy}>
+                    <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" />
+                  </motion.span>
+                )}
+                <Icon size={18} className={cn('relative z-10', active && 'text-brand')} />
+                <span className="relative z-10">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto p-3 space-y-2">
+          <div className="rounded-md border border-white/10 bg-white/5 p-4">
+            <div className="flex items-center gap-3">
+              <Avatar name={operator.name} size="md" />
+              <div className="min-w-0">
+                <p className="text-small font-bold truncate">{operator.name}</p>
+                <bdi className="block text-caption font-normal text-slate-400 truncate" dir="ltr">
+                  {operator.email}
+                </bdi>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center h-6 px-2 rounded-full bg-white/10 text-caption text-slate-200">
+                {PLATFORM_ROLE_META[operator.role].label}
+              </span>
+              {demo && <span className="inline-flex items-center h-6 px-2 rounded-full bg-warning/20 text-caption text-warning">بيانات تجريبية</span>}
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={() => {
+              setLeaving(true);
+              void signOutAdmin();
+            }}
+            className="w-full flex items-center gap-2 h-11 px-3 rounded-sm text-small font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors duration-150 disabled:opacity-60"
+          >
+            <LogOut size={16} />
+            {leaving ? 'جارٍ الخروج…' : 'تسجيل الخروج'}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile: top bar with the sections as a scrollable row. */}
+      <header className="lg:hidden sticky top-0 z-40 bg-navy text-white">
+        <div className="h-14 px-4 flex items-center justify-between gap-4">
+          <Link href="/admin" className="rounded-sm">
+            <Wordmark surface="dark" size="sm" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => void signOutAdmin()}
+            aria-label="تسجيل الخروج"
+            title={`${operator.name} · ${PLATFORM_ROLE_META[operator.role].label}`}
+            className="inline-flex size-11 items-center justify-center rounded-sm text-slate-300 hover:text-white hover:bg-white/5"
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+        <nav aria-label="أقسام لوحة المنصة" className="flex gap-1 overflow-x-auto px-3 pb-2">
+          {items.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn('shrink-0 inline-flex items-center h-9 px-3 rounded-full text-caption', active ? 'bg-white/15 text-white' : 'text-slate-300')}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </header>
+    </>
+  );
+}

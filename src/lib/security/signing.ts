@@ -115,3 +115,56 @@ export function verifyStaffToken(token: string | null | undefined, supervisorId:
   if (Number(exp) <= nowSeconds(now)) return false;
   return sameSignature(sig, mac(`staff\u0000${supervisorId}.${exp}\u0000${passwordHash}`));
 }
+
+// ---------------- Platform operator sessions (/admin) ----------------
+export const ADMIN_SESSION_TTL_SECONDS = 12 * 60 * 60;
+/**
+ * `<adminId>.<exp>.<sig>` under its own scope word, so it can never pass as a staff or portal token.
+ * Covers the operator's password hash: a password change signs every other device out.
+ */
+export function createAdminToken(adminId: string, passwordHash: string, now = Date.now()): string {
+  const payload = `${adminId}.${nowSeconds(now) + ADMIN_SESSION_TTL_SECONDS}`;
+  return `${payload}.${mac(`admin\u0000${payload}\u0000${passwordHash}`)}`;
+}
+/** The operator id an admin token claims, before verification. */
+export function adminTokenSubject(token: string | null | undefined): string | null {
+  return portalTokenSubject(token);
+}
+export function verifyAdminToken(token: string | null | undefined, adminId: string, passwordHash: string | null | undefined, now = Date.now()): boolean {
+  if (!token || !passwordHash || adminTokenSubject(token) !== adminId) return false;
+  const [, exp, sig] = token.split('.');
+  if (Number(exp) <= nowSeconds(now)) return false;
+  return sameSignature(sig, mac(`admin\u0000${adminId}.${exp}\u0000${passwordHash}`));
+}
+
+// ---------------- Platform support sessions (read-only view of one tenant's /dashboard) ----------------
+export const SUPPORT_SESSION_TTL_SECONDS = 30 * 60;
+const SUPPORT_ID = /^[A-Za-z0-9-]{1,80}$/;
+
+/** `<adminId>.<vendorId>.<exp>.<sig>`, signed with the operator's password hash and bound to one tenant. */
+export function createSupportToken(adminId: string, vendorId: string, passwordHash: string, now = Date.now()): string {
+  const payload = `${adminId}.${vendorId}.${nowSeconds(now) + SUPPORT_SESSION_TTL_SECONDS}`;
+  return `${payload}.${mac(`support\u0000${payload}\u0000${passwordHash}`)}`;
+}
+/** The operator, tenant and expiry a support token claims, before verification. */
+export function supportTokenClaims(token: string | null | undefined): { adminId: string; vendorId: string; exp: number } | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 4) return null;
+  const [adminId, vendorId, exp] = parts;
+  if (!SUPPORT_ID.test(adminId) || !SUPPORT_ID.test(vendorId) || !/^\d{1,12}$/.test(exp)) return null;
+  return { adminId, vendorId, exp: Number(exp) };
+}
+export function verifySupportToken(
+  token: string | null | undefined,
+  adminId: string,
+  vendorId: string,
+  passwordHash: string | null | undefined,
+  now = Date.now()
+): boolean {
+  const claims = supportTokenClaims(token);
+  if (!claims || !passwordHash || claims.adminId !== adminId || claims.vendorId !== vendorId) return false;
+  if (claims.exp <= nowSeconds(now)) return false;
+  const sig = (token as string).split('.')[3];
+  return sameSignature(sig, mac(`support\u0000${adminId}.${vendorId}.${claims.exp}\u0000${passwordHash}`));
+}

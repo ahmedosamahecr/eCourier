@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:payroll": "node --test \"src/lib/payroll/__tests__/*.test.ts\" \"src/lib/__tests__/*.test.ts\" \"src/lib/security/__tests__/*.test.ts\" \"src/lib/staff/__tests__/*.test.ts\""
+    "test:payroll": "node --test \"src/lib/payroll/__tests__/*.test.ts\" \"src/lib/__tests__/*.test.ts\" \"src/lib/security/__tests__/*.test.ts\" \"src/lib/staff/__tests__/*.test.ts\" \"src/lib/platform/__tests__/*.test.ts\""
   },
   "dependencies": {
     "next": "14.2.5",

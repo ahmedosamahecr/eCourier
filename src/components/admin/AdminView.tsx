@@ -13,7 +13,7 @@ import { SubscriptionBadge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Avatar, EmptyState, PageHeader, SegmentedControl } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Toast';
-import VendorActions from '@/app/admin/VendorActions';
+import { TenantStatusActions } from './TenantStatusActions';
 
 type Filter = SubscriptionStatus | 'all';
 
@@ -22,11 +22,17 @@ export function AdminView({
   payments,
   applicantsByVendor,
   totalApplicants,
+  canManage,
+  now,
 }: {
   vendors: Vendor[];
   payments: PaymentLog[];
   applicantsByVendor: Record<string, number>;
   totalApplicants: number;
+  /** tenants.manage: shows the status actions (the API refuses them otherwise). */
+  canManage: boolean;
+  /** Server time of the render, so the actions shown match what the server will accept. */
+  now: number;
 }) {
   const toast = useToast();
   const [query, setQuery] = useState('');
@@ -115,7 +121,7 @@ export function AdminView({
                   <th className="text-start px-4 py-3">الصفحة العامة</th>
                   <th className="text-start px-4 py-3">الاشتراك</th>
                   <th className="text-start px-4 py-3">الانتهاء</th>
-                  <th className="text-start px-6 py-3">تغيير الحالة</th>
+                  <th className="text-start px-6 py-3">الإجراءات</th>
                 </tr>
               </thead>
               <motion.tbody variants={staggerContainer(0.04)} initial="hidden" animate="show">
@@ -175,7 +181,7 @@ export function AdminView({
                         )}
                       </td>
                       <td className="px-6 py-4">
-                        <VendorActions vendorId={v.id} vendorName={v.company_name} currentStatus={v.subscription_status} />
+                        {canManage ? <TenantStatusActions vendor={v} now={now} /> : <span className="text-caption text-muted-foreground">للعرض فقط</span>}
                       </td>
                     </motion.tr>
                   );

@@ -32,6 +32,11 @@ import type {
   Supervisor,
   SupervisorRole,
   TeamSupervisor,
+  SuperAdmin,
+  PlatformOperator,
+  PlatformRole,
+  PlatformAuditEvent,
+  PlatformAuditAction,
   ServiceZone,
   Applicant,
   ApplicantDocument,
@@ -67,14 +72,20 @@ interface Store {
   services: OptionalService[];
   subscriptions: ServiceSubscription[];
   payslips: Payslip[];
+  /** Platform operators (/admin). Never seeded: the first one comes from env (src/lib/platform/bootstrap.ts). */
+  superAdmins: SuperAdmin[];
+  /** Platform audit log, append-only. */
+  auditEvents: PlatformAuditEvent[];
 }
 
 // In-memory mutable store (resets on server restart — fine for a demo/dev build).
 // Kept on globalThis so every page and route handler of the process shares one copy, even when the
 // bundler evaluates this module more than once (dev reloads, separate route bundles).
 // Bump the key when the stored shape changes.
-const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV4?: Store };
-const db: Store = (globalStore.__deliveryflowDbV4 ??= {
+const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV5?: Store };
+const db: Store = (globalStore.__deliveryflowDbV5 ??= {
+  superAdmins: [],
+  auditEvents: [],
   vendors: [...mockVendors],
   zones: [...mockZones],
   supervisors: [...mockSupervisors],
@@ -730,4 +741,110 @@ export async function deleteDraftPayslip(id: string): Promise<boolean> {
   if (idx === -1) return delay(false);
   db.payslips.splice(idx, 1);
   return delay(true);
+}
+
+// ============================================================
+// Platform (/admin): operators and the audit log
+// ------------------------------------------------------------
+// Writes go through src/lib/platform/service.ts, which pairs each one with its audit event.
+// ============================================================
+
+/** What a browser may see about an operator: never the password hash. */
+export function withoutAdminCredentials({ password_hash: _password, ...operator }: SuperAdmin): PlatformOperator {
+  return operator;
+}
+
+export async function getSuperAdmins(): Promise<SuperAdmin[]> {
+  return delay([...db.superAdmins]);
+}
+
+export async function getSuperAdminById(id: string): Promise<SuperAdmin | null> {
+  return delay(db.superAdmins.find((a) => a.id === id) ?? null);
+}
+
+/** Login lookup; emails are compared case-insensitively (unique index on lower(email)). */
+export async function getSuperAdminByEmail(email: string): Promise<SuperAdmin | null> {
+  const wanted = email.trim().toLowerCase();
+  if (!wanted) return delay(null);
+  return delay(db.superAdmins.find((a) => a.email.toLowerCase() === wanted) ?? null);
+}
+
+export interface NewSuperAdminInput {
+  email: string;
+  name: string;
+  role: PlatformRole;
+  password_hash: string;
+  must_change_password: boolean;
+}
+
+/** Refuses a duplicate email (returns null), so a racing bootstrap or double submit cannot create two rows. */
+export async function createSuperAdmin(input: NewSuperAdminInput): Promise<SuperAdmin | null> {
+  const email = input.email.trim().toLowerCase();
+  if (db.superAdmins.some((a) => a.email.toLowerCase() === email)) return delay(null);
+  const admin: SuperAdmin = {
+    id: uid('op'),
+    email,
+    name: input.name,
+    role: input.role,
+    is_active: true,
+    password_hash: input.password_hash,
+    must_change_password: input.must_change_password,
+    last_login_at: null,
+    created_at: new Date().toISOString(),
+  };
+  db.superAdmins.push(admin);
+  return delay(admin);
+}
+
+export type SuperAdminPatch = Partial<Pick<SuperAdmin, 'name' | 'role' | 'is_active'>>;
+
+export async function updateSuperAdmin(id: string, patch: SuperAdminPatch): Promise<SuperAdmin | null> {
+  const idx = db.superAdmins.findIndex((a) => a.id === id);
+  if (idx === -1) return delay(null);
+  db.superAdmins[idx] = { ...db.superAdmins[idx], ...patch };
+  return delay(db.superAdmins[idx]);
+}
+
+/** New hash; a changed hash invalidates every operator and support token signed with the old one. */
+export async function setSuperAdminPassword(id: string, passwordHash: string, mustChange: boolean): Promise<SuperAdmin | null> {
+  const idx = db.superAdmins.findIndex((a) => a.id === id);
+  if (idx === -1) return delay(null);
+  db.superAdmins[idx] = { ...db.superAdmins[idx], password_hash: passwordHash, must_change_password: mustChange };
+  return delay(db.superAdmins[idx]);
+}
+
+export async function recordAdminLogin(id: string): Promise<void> {
+  const idx = db.superAdmins.findIndex((a) => a.id === id);
+  if (idx !== -1) db.superAdmins[idx] = { ...db.superAdmins[idx], last_login_at: new Date().toISOString() };
+  return delay(undefined);
+}
+
+export type NewAuditEvent = Omit<PlatformAuditEvent, 'id' | 'at'>;
+
+/** Append-only: there is no update or delete for audit events anywhere in the repository. */
+export async function appendAuditEvent(event: NewAuditEvent): Promise<PlatformAuditEvent> {
+  const stored: PlatformAuditEvent = { ...event, id: uid('ae'), at: new Date().toISOString() };
+  db.auditEvents.push(stored);
+  return delay(stored);
+}
+
+export interface AuditQuery {
+  vendorId?: string;
+  actions?: readonly PlatformAuditAction[];
+  /** ISO time; returns events strictly older (paging). */
+  before?: string;
+  limit?: number;
+}
+
+/** Newest first. */
+export async function getAuditEvents(query: AuditQuery = {}): Promise<PlatformAuditEvent[]> {
+  const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
+  const before = query.before ? Date.parse(query.before) : Number.POSITIVE_INFINITY;
+  const rows = db.auditEvents
+    .filter((e) => (query.vendorId ? e.vendor_id === query.vendorId : true))
+    .filter((e) => (query.actions?.length ? query.actions.includes(e.action) : true))
+    .filter((e) => Date.parse(e.at) < before)
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+    .slice(0, limit);
+  return delay(rows);
 }

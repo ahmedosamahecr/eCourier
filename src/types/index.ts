@@ -5,8 +5,9 @@
 
 import type { DayInput, PayTerms, PayslipLine, PayslipResult, ServiceFee, WeeklyExtras } from '@/lib/payroll/engine';
 import type { PayoutMethod } from '@/lib/payroll/rules';
+import type { PlatformAuditAction } from '@/lib/platform/audit';
 
-export type { DayInput, PayTerms, PayslipLine, PayslipResult, ServiceFee, WeeklyExtras, PayoutMethod };
+export type { DayInput, PayTerms, PayslipLine, PayslipResult, ServiceFee, WeeklyExtras, PayoutMethod, PlatformAuditAction };
 
 export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'suspended';
 export type VehicleType = 'motorcycle' | 'scooter' | 'bicycle';
@@ -27,10 +28,48 @@ export interface CalculatorSettings {
   peak_hour_bonus: number;
 }
 
+/**
+ * Platform operator roles (the people who run the SaaS, not a tenant's team). Roles map to named
+ * permissions in src/lib/platform/permissions.ts; /api/admin routes check permissions, never roles.
+ */
+export type PlatformRole = 'super_admin' | 'support';
+
+/** A platform operator account (/admin). Unrelated to tenant staff (Supervisor). */
 export interface SuperAdmin {
   id: string;
+  /** Login identifier, unique case-insensitively, stored lowercase. */
   email: string;
+  name: string;
+  role: PlatformRole;
+  /** False = cannot sign in; open sessions (and support sessions) stop on the next request. */
+  is_active: boolean;
+  /** scrypt hash (src/lib/security/password.ts). Never sent to a browser. */
+  password_hash?: string | null;
+  must_change_password: boolean;
+  last_login_at?: string | null;
   created_at: string;
+}
+
+/** Operator shape sent to a browser: everything except the password hash. */
+export type PlatformOperator = Omit<SuperAdmin, 'password_hash'>;
+
+/** One append-only entry of the platform audit log (design.md §6.6, §10). */
+export interface PlatformAuditEvent {
+  id: string;
+  at: string;
+  actor_type: 'operator' | 'system';
+  actor_id: string | null;
+  /** The operator's email at the time, or «النظام». */
+  actor_label: string;
+  action: PlatformAuditAction;
+  vendor_id: string | null;
+  target_type: 'tenant' | 'plan' | 'coupon' | 'operator' | 'staff' | 'payment' | null;
+  target_id: string | null;
+  /** Readable Arabic sentence shown in the activity feeds. */
+  summary: string;
+  reason: string | null;
+  /** Before/after of the changed fields. Never passwords, hashes, tokens or national ids. */
+  details: Record<string, unknown>;
 }
 
 export interface Vendor {
