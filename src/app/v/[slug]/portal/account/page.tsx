@@ -1,3 +1,4 @@
+import { Bike, Building2, CalendarDays, MapPin, Phone, UserRound } from 'lucide-react';
 import { requirePortalPage, toPortalApplicant } from '@/lib/portal/session';
 import { portalAssignment } from '@/lib/portal/data';
 import { getSupervisorsByVendor, getZonesByVendor } from '@/lib/repository';
@@ -6,79 +7,81 @@ import { PORTAL_SESSION_TTL_SECONDS } from '@/lib/security/signing';
 import { VEHICLE_META } from '@/lib/constants';
 import { branchFullName } from '@/lib/payroll/format';
 import { formatDate } from '@/lib/utils';
-import { PortalHeading, PortalShell } from '@/components/portal/PortalShell';
-import { LogoutButton, PayoutMethodForm, PortalDocuments } from '@/components/portal/AccountSections';
-import { ChangePasswordForm } from '@/components/portal/ChangePasswordForm';
-import { Card, SectionHeading } from '@/components/ui/Card';
-import { Avatar } from '@/components/ui/Primitives';
-import { ApplicantStatusBadge } from '@/components/ui/Badge';
+import { PortalShell } from '@/components/portal/PortalShell';
+import { AccountSettings, ProfileFacts, ProfileHeader, type ProfileFact } from '@/components/portal/AccountProfile';
+import { LogoutButton } from '@/components/portal/AccountSections';
+import { Card } from '@/components/ui/Card';
 
 export const metadata = { title: 'حسابي' };
 
-export default async function AccountPage({ params }: { params: { slug: string } }) {
+/**
+ * The courier's profile: identity header, read-only work details, then settings as collapsible
+ * rows (payout method, documents, password), and sign-out last. `?open=payout` arrives from the
+ * home page alert and opens that row.
+ */
+export default async function AccountPage({ params, searchParams }: { params: { slug: string }; searchParams: { open?: string } }) {
   const { vendor, applicant } = await requirePortalPage(params.slug);
-  const [{ project, branch }, zones, supervisors] = await Promise.all([portalAssignment(applicant), getZonesByVendor(vendor.id), getSupervisorsByVendor(vendor.id)]);
+  const [{ project, branch }, zones, supervisors] = await Promise.all([
+    portalAssignment(applicant),
+    getZonesByVendor(vendor.id),
+    getSupervisorsByVendor(vendor.id),
+  ]);
   const zone = zones.find((z) => z.id === applicant.zone_id) ?? null;
   const supervisor = supervisors.find((s) => s.id === applicant.assigned_supervisor_id) ?? null;
   const portalApplicant = toPortalApplicant(applicant);
   // Document links are signed for the length of the portal session, so the page can sit open.
   const documents = documentViewsOf(applicant, PORTAL_SESSION_TTL_SECONDS);
+  const initialOpen = searchParams.open === 'payout' || searchParams.open === 'documents' || searchParams.open === 'password' ? searchParams.open : null;
 
-  // `ltr` marks Latin codes and numbers so they read left-to-right inside the Arabic layout.
-  const facts: { label: string; value: string; ltr?: boolean; wide?: boolean }[] = [
-    { label: 'كود التقديم', value: applicant.application_code, ltr: true },
-    { label: 'اسم المستخدم', value: applicant.portal_username ?? '—', ltr: true },
-    { label: 'الموبايل', value: applicant.phone, ltr: true },
-    { label: 'المركبة', value: VEHICLE_META[applicant.vehicle_type].label },
-    { label: 'المنطقة', value: zone?.zone_name ?? '—' },
-    { label: 'المشرف', value: supervisor?.name ?? '—' },
-    { label: 'المشروع والفرع', value: branchFullName(branch, project), wide: true },
-    { label: 'تاريخ التقديم', value: formatDate(applicant.created_at) },
+  const facts: ProfileFact[] = [
+    { label: 'الموبايل', value: applicant.phone, ltr: true, icon: <Phone size={15} /> },
+    { label: 'المركبة', value: VEHICLE_META[applicant.vehicle_type].label, icon: <Bike size={15} /> },
+    { label: 'المنطقة', value: zone?.zone_name ?? 'غير محددة', icon: <MapPin size={15} /> },
+    { label: 'المشروع والفرع', value: branchFullName(branch, project), icon: <Building2 size={15} /> },
+    { label: 'المشرف', value: supervisor?.name ?? 'لم يُعيَّن بعد', icon: <UserRound size={15} /> },
+    { label: 'تاريخ التقديم', value: formatDate(applicant.created_at), icon: <CalendarDays size={15} /> },
   ];
 
   return (
     <PortalShell vendor={vendor} applicant={portalApplicant}>
-      <PortalHeading title="حسابي" />
+      <div className="space-y-4">
+        <Card className="p-5">
+          <ProfileHeader
+            name={applicant.full_name}
+            status={applicant.status}
+            code={applicant.application_code}
+            username={applicant.portal_username}
+          />
+        </Card>
 
-      <Card className="p-5 mb-4">
-        <div className="flex items-center gap-4">
-          <Avatar name={applicant.full_name} size="lg" />
-          <div className="min-w-0">
-            <p className="text-body font-bold truncate">{applicant.full_name}</p>
-            <div className="mt-1">
-              <ApplicantStatusBadge status={applicant.status} size="sm" />
-            </div>
-          </div>
+        <section aria-labelledby="work-details">
+          <h2 id="work-details" className="px-1 mb-2 text-caption text-muted-foreground">
+            بيانات العمل
+          </h2>
+          <Card className="px-5 py-4">
+            <ProfileFacts facts={facts} />
+          </Card>
+          <p className="px-1 mt-2 text-caption font-normal text-muted-foreground">لتغيير بياناتك الشخصية أو منطقتك تواصل مع مشرفك.</p>
+        </section>
+
+        <section aria-labelledby="account-settings">
+          <h2 id="account-settings" className="px-1 mb-2 text-caption text-muted-foreground">
+            الإعدادات
+          </h2>
+          <AccountSettings
+            slug={vendor.slug}
+            applicant={portalApplicant}
+            vehicle={applicant.vehicle_type}
+            documents={documents}
+            canUpload={applicant.status !== 'rejected'}
+            initialOpen={initialOpen}
+          />
+        </section>
+
+        <div className="pt-2">
+          <LogoutButton slug={vendor.slug} />
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3">
-          {facts.map((fact) => (
-            <div key={fact.label} className={fact.wide ? 'col-span-2 min-w-0' : 'min-w-0'}>
-              <dt className="text-caption text-muted-foreground">{fact.label}</dt>
-              <dd className="text-small font-semibold break-words" dir={fact.ltr ? 'ltr' : undefined}>
-                {fact.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-4 text-caption font-normal text-muted-foreground">لتغيير بياناتك الشخصية أو منطقتك تواصل مع مشرفك.</p>
-      </Card>
-
-      <Card className="p-5 mb-4">
-        <SectionHeading title="طريقة القبض" description="المستحقات تُرسل بهذه الطريقة بعد نشر كل تقفيلة." />
-        <PayoutMethodForm slug={vendor.slug} applicant={portalApplicant} />
-      </Card>
-
-      <Card className="p-5 mb-4">
-        <SectionHeading title="مستنداتي" description="ارفع المستند المجدد من هنا عندما يقترب انتهاء صلاحيته." />
-        <PortalDocuments slug={vendor.slug} vehicle={applicant.vehicle_type} documents={documents} canUpload={applicant.status !== 'rejected'} />
-      </Card>
-
-      <Card className="p-5 mb-4">
-        <SectionHeading title="كلمة المرور" />
-        <ChangePasswordForm slug={vendor.slug} firstTime={false} />
-      </Card>
-
-      <LogoutButton slug={vendor.slug} />
+      </div>
     </PortalShell>
   );
 }

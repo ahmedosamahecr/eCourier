@@ -53,8 +53,8 @@ export default async function PortalHomePage({ params }: { params: { slug: strin
           title="أضف طريقة القبض"
           className="mb-6"
           action={
-            <Link href={portalPaths.account(slug)} className="text-small font-semibold text-warning-strong underline-offset-4 hover:underline min-h-11 inline-flex items-center">
-              حسابي
+            <Link href={`${portalPaths.account(slug)}?open=payout`} className="text-small font-semibold text-warning-strong underline-offset-4 hover:underline min-h-11 inline-flex items-center">
+              إضافة طريقة القبض
             </Link>
           }
         >
