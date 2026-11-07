@@ -152,7 +152,8 @@ export function DashboardSidebar({ vendor, staff }: Props) {
           )}
         </div>
 
-        <SignOutButton className="w-full" />
+        {/* During a platform support session the banner ends the session instead. */}
+        {!staff.support && <SignOutButton className="w-full" />}
 
         <Link
           href="/admin"
@@ -188,6 +189,7 @@ export function DashboardMobileNav({ vendor, staff }: Props) {
             </a>
             <button
               type="button"
+              hidden={Boolean(staff.support)}
               onClick={() => void signOutStaff()}
               aria-label="تسجيل الخروج"
               title={`${staff.name} · ${staff.is_owner ? 'المالك' : ROLE_META[staff.role].label}`}

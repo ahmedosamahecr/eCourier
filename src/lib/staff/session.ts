@@ -1,12 +1,21 @@
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { NextRequest, NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import type { Permission } from './permissions';
-import { permissionsOf } from './permissions';
+import { ALL_PERMISSIONS, permissionsOf } from './permissions';
 import type { Applicant, Supervisor, Vendor } from '@/types';
-import { getApplicantById, getSupervisorById, getVendorById } from '@/lib/repository';
-import { STAFF_SESSION_TTL_SECONDS, createStaffToken, staffTokenSubject, verifyStaffToken } from '@/lib/security/signing';
+import { getApplicantById, getSuperAdminById, getSupervisorById, getVendorById } from '@/lib/repository';
+import {
+  STAFF_SESSION_TTL_SECONDS,
+  createStaffToken,
+  staffTokenSubject,
+  supportTokenClaims,
+  verifyStaffToken,
+  verifySupportToken,
+} from '@/lib/security/signing';
+import { platformCan } from '@/lib/platform/permissions';
+import { SUPPORT_COOKIE } from '@/lib/platform/session';
 import { isSameOriginRequest } from '@/lib/http/request-guards';
 import { forbidden, notFound, unauthorized } from '@/lib/http/json';
 
@@ -25,11 +34,21 @@ export const STAFF_COOKIE = 'ecourier_staff';
 export const STAFF_LOGIN_PATH = '/dashboard/login';
 export const STAFF_CHANGE_PASSWORD_PATH = '/dashboard/change-password';
 
+/** A platform operator viewing this tenant's dashboard read-only (platform-admin-panel design §9). */
+export interface SupportInfo {
+  admin_id: string;
+  admin_email: string;
+  /** ISO time when the support session ends. */
+  expires_at: string;
+}
+
 export interface StaffSession {
   /** Full row, including the password hash: never pass it to the browser (use `staffForClient`). */
   supervisor: Supervisor;
   vendor: Vendor;
   permissions: ReadonlySet<Permission>;
+  /** Set during a read-only platform support session; every write is refused (requireStaff). */
+  support: SupportInfo | null;
 }
 
 /** What client components receive about the signed-in member. Serializable (array, not Set). */
@@ -39,10 +58,50 @@ export interface StaffClientInfo {
   role: Supervisor['role'];
   is_owner: boolean;
   permissions: Permission[];
+  support: { admin_email: string; expires_at: string } | null;
 }
 
-export function staffForClient({ supervisor, permissions }: StaffSession): StaffClientInfo {
-  return { id: supervisor.id, name: supervisor.name, role: supervisor.role, is_owner: supervisor.is_owner, permissions: [...permissions] };
+export function staffForClient({ supervisor, permissions, support }: StaffSession): StaffClientInfo {
+  return {
+    id: supervisor.id,
+    name: supervisor.name,
+    role: supervisor.role,
+    is_owner: supervisor.is_owner,
+    permissions: [...permissions],
+    support: support ? { admin_email: support.admin_email, expires_at: support.expires_at } : null,
+  };
+}
+
+/** Everything a support session may see: all permissions except identity documents (masked ids, no images). */
+const SUPPORT_PERMISSIONS: ReadonlySet<Permission> = new Set(ALL_PERMISSIONS.filter((p) => p !== 'applicants.documents'));
+
+/**
+ * The support session a cookie value belongs to: a valid token, an active operator who may still
+ * impersonate (their password hash unchanged), and an existing tenant. Otherwise null.
+ */
+async function supportSessionFromCookie(cookieValue: string | undefined): Promise<StaffSession | null> {
+  const claims = supportTokenClaims(cookieValue);
+  if (!claims) return null;
+  const admin = await getSuperAdminById(claims.adminId);
+  if (!admin || !admin.is_active || !platformCan(admin.role, 'tenants.impersonate')) return null;
+  if (!verifySupportToken(cookieValue, admin.id, claims.vendorId, admin.password_hash)) return null;
+  const vendor = await getVendorById(claims.vendorId);
+  if (!vendor) return null;
+  const supervisor: Supervisor = {
+    id: `support-${admin.id}`,
+    vendor_id: vendor.id,
+    name: 'دعم المنصة',
+    email: admin.email,
+    phone: '',
+    role: 'supervisor_full',
+    is_active: true,
+    is_owner: false,
+    password_hash: null,
+    must_change_password: false,
+    last_login_at: null,
+    created_at: admin.created_at,
+  };
+  return { supervisor, vendor, permissions: SUPPORT_PERMISSIONS, support: { admin_id: admin.id, admin_email: admin.email, expires_at: new Date(claims.exp * 1000).toISOString() } };
 }
 
 /** Can this member sign in at all right now? */
@@ -59,12 +118,17 @@ export async function supervisorFromCookie(cookieValue: string | undefined): Pro
   return verifyStaffToken(cookieValue, supervisor.id, supervisor.password_hash) ? supervisor : null;
 }
 
-async function sessionFromCookie(cookieValue: string | undefined): Promise<StaffSession | null> {
+/** A valid support cookie wins over the staff cookie; an invalid one falls back to the staff cookie. */
+async function sessionFromCookie(cookieValue: string | undefined, supportValue?: string): Promise<StaffSession | null> {
+  if (supportValue) {
+    const support = await supportSessionFromCookie(supportValue);
+    if (support) return support;
+  }
   const supervisor = await supervisorFromCookie(cookieValue);
   if (!supervisor) return null;
   const vendor = await getVendorById(supervisor.vendor_id);
   if (!vendor) return null;
-  return { supervisor, vendor, permissions: permissionsOf(supervisor.role) };
+  return { supervisor, vendor, permissions: permissionsOf(supervisor.role), support: null };
 }
 
 export type StaffAuth = { ok: true; session: StaffSession } | { ok: false; response: NextResponse };
@@ -83,8 +147,12 @@ export async function requireStaff(req: NextRequest, permission?: Permission, op
   if (req.method !== 'GET' && req.method !== 'HEAD' && !isSameOriginRequest(req)) {
     return { ok: false, response: forbidden('طلب غير مسموح') };
   }
-  const session = await sessionFromCookie(req.cookies.get(STAFF_COOKIE)?.value);
+  const session = await sessionFromCookie(req.cookies.get(STAFF_COOKIE)?.value, req.cookies.get(SUPPORT_COOKIE)?.value);
   if (!session) return { ok: false, response: unauthorized() };
+  // A platform support session can look at everything it may see, and change nothing.
+  if (session.support && req.method !== 'GET' && req.method !== 'HEAD') {
+    return { ok: false, response: NextResponse.json({ error: 'جلسة الدعم للعرض فقط', code: 'support_read_only' }, { status: 403 }) };
+  }
   if (session.supervisor.must_change_password && !options.allowPendingPassword) {
     return { ok: false, response: forbidden('غيّر كلمة المرور المؤقتة أولًا') };
   }
@@ -110,7 +178,9 @@ export async function requireStaffApplicant(req: NextRequest, permission: Permis
  * For Server Components: the current session or null. Cached per request, so the layout and the
  * page of one render share a single lookup.
  */
-export const getStaffSession = cache(async (): Promise<StaffSession | null> => sessionFromCookie(cookies().get(STAFF_COOKIE)?.value));
+export const getStaffSession = cache(async (): Promise<StaffSession | null> =>
+  sessionFromCookie(cookies().get(STAFF_COOKIE)?.value, cookies().get(SUPPORT_COOKIE)?.value)
+);
 
 /**
  * For pages under /dashboard: the session, or a redirect to the login page (with the page to return
