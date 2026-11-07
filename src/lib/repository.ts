@@ -37,6 +37,12 @@ import type {
   PlatformRole,
   PlatformAuditEvent,
   PlatformAuditAction,
+  Plan,
+  VendorSubscription,
+  EntitlementKey,
+  EntitlementOverride,
+  Coupon,
+  CouponRedemption,
   ServiceZone,
   Applicant,
   ApplicantDocument,
@@ -57,6 +63,14 @@ import type {
   WeeklyExtras,
   ServiceFee,
 } from '@/types';
+import {
+  mockAuditEvents,
+  mockCouponRedemptions,
+  mockCoupons,
+  mockEntitlementOverrides,
+  mockPlans,
+  mockVendorSubscriptions,
+} from './mockPlatformData';
 import { generateAppCode } from './calculator';
 import { calculatePayslip } from './payroll/engine';
 
@@ -76,16 +90,26 @@ interface Store {
   superAdmins: SuperAdmin[];
   /** Platform audit log, append-only. */
   auditEvents: PlatformAuditEvent[];
+  plans: Plan[];
+  vendorSubscriptions: VendorSubscription[];
+  entitlementOverrides: EntitlementOverride[];
+  coupons: Coupon[];
+  couponRedemptions: CouponRedemption[];
 }
 
 // In-memory mutable store (resets on server restart — fine for a demo/dev build).
 // Kept on globalThis so every page and route handler of the process shares one copy, even when the
 // bundler evaluates this module more than once (dev reloads, separate route bundles).
 // Bump the key when the stored shape changes.
-const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV5?: Store };
-const db: Store = (globalStore.__deliveryflowDbV5 ??= {
+const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV6?: Store };
+const db: Store = (globalStore.__deliveryflowDbV6 ??= {
   superAdmins: [],
-  auditEvents: [],
+  auditEvents: [...mockAuditEvents],
+  plans: mockPlans.map((p) => ({ ...p, entitlements: { ...p.entitlements } })),
+  vendorSubscriptions: [...mockVendorSubscriptions],
+  entitlementOverrides: [...mockEntitlementOverrides],
+  coupons: [...mockCoupons],
+  couponRedemptions: [...mockCouponRedemptions],
   vendors: [...mockVendors],
   zones: [...mockZones],
   supervisors: [...mockSupervisors],
@@ -834,6 +858,155 @@ export interface AuditQuery {
   /** ISO time; returns events strictly older (paging). */
   before?: string;
   limit?: number;
+}
+
+// ---------------- Plans ----------------
+
+export async function getPlans(): Promise<Plan[]> {
+  return delay([...db.plans].sort((a, b) => a.sort_order - b.sort_order));
+}
+
+export async function getPlanById(id: string): Promise<Plan | null> {
+  return delay(db.plans.find((p) => p.id === id) ?? null);
+}
+
+export type NewPlanInput = Omit<Plan, 'id' | 'created_at' | 'updated_at' | 'is_archived'>;
+
+/** Refuses a duplicate code (returns null). */
+export async function createPlan(input: NewPlanInput): Promise<Plan | null> {
+  if (db.plans.some((p) => p.code === input.code)) return delay(null);
+  const now = new Date().toISOString();
+  const plan: Plan = { ...input, id: uid('pl'), is_archived: false, created_at: now, updated_at: now };
+  db.plans.push(plan);
+  return delay(plan);
+}
+
+export type PlanPatch = Partial<Omit<Plan, 'id' | 'code' | 'currency' | 'created_at' | 'updated_at'>>;
+
+/** The code and currency never change after creation. */
+export async function updatePlan(id: string, patch: PlanPatch): Promise<Plan | null> {
+  const idx = db.plans.findIndex((p) => p.id === id);
+  if (idx === -1) return delay(null);
+  db.plans[idx] = { ...db.plans[idx], ...patch, updated_at: new Date().toISOString() };
+  return delay(db.plans[idx]);
+}
+
+/** Is the plan referenced by any subscription, payment, coupon or redemption? (design.md D9) */
+export async function isPlanReferenced(id: string): Promise<boolean> {
+  return delay(
+    db.vendorSubscriptions.some((s) => s.plan_id === id) ||
+      db.payments.some((p) => p.plan_id === id) ||
+      db.coupons.some((c) => c.plan_ids?.includes(id)) ||
+      db.couponRedemptions.some((r) => r.plan_id === id)
+  );
+}
+
+export async function deletePlan(id: string): Promise<boolean> {
+  const idx = db.plans.findIndex((p) => p.id === id);
+  if (idx === -1) return delay(false);
+  db.plans.splice(idx, 1);
+  return delay(true);
+}
+
+// ---------------- Tenant subscriptions (1:1 with vendors; status and dates stay on the vendor) ----------------
+
+export async function getVendorSubscriptions(): Promise<VendorSubscription[]> {
+  return delay([...db.vendorSubscriptions]);
+}
+
+export async function getVendorSubscription(vendorId: string): Promise<VendorSubscription | null> {
+  return delay(db.vendorSubscriptions.find((s) => s.vendor_id === vendorId) ?? null);
+}
+
+export async function saveVendorSubscription(sub: VendorSubscription): Promise<VendorSubscription> {
+  const stored = { ...sub, updated_at: new Date().toISOString() };
+  const idx = db.vendorSubscriptions.findIndex((s) => s.vendor_id === sub.vendor_id);
+  if (idx === -1) db.vendorSubscriptions.push(stored);
+  else db.vendorSubscriptions[idx] = stored;
+  return delay(stored);
+}
+
+// ---------------- Entitlement overrides ----------------
+
+export async function getEntitlementOverrides(vendorId: string): Promise<EntitlementOverride[]> {
+  return delay(db.entitlementOverrides.filter((o) => o.vendor_id === vendorId));
+}
+
+/** One override per tenant and key (the SQL primary key): setting replaces any previous one. */
+export async function setEntitlementOverride(override: EntitlementOverride): Promise<EntitlementOverride> {
+  db.entitlementOverrides = db.entitlementOverrides.filter((o) => !(o.vendor_id === override.vendor_id && o.key === override.key));
+  db.entitlementOverrides.push(override);
+  return delay(override);
+}
+
+export async function clearEntitlementOverride(vendorId: string, key: EntitlementKey): Promise<EntitlementOverride | null> {
+  const existing = db.entitlementOverrides.find((o) => o.vendor_id === vendorId && o.key === key) ?? null;
+  db.entitlementOverrides = db.entitlementOverrides.filter((o) => !(o.vendor_id === vendorId && o.key === key));
+  return delay(existing);
+}
+
+// ---------------- Coupons ----------------
+
+export async function getCoupons(): Promise<Coupon[]> {
+  return delay([...db.coupons]);
+}
+
+export async function getCouponById(id: string): Promise<Coupon | null> {
+  return delay(db.coupons.find((c) => c.id === id) ?? null);
+}
+
+/** Codes are unique case-insensitively (stored uppercase). */
+export async function getCouponByCode(code: string): Promise<Coupon | null> {
+  const wanted = code.trim().toUpperCase();
+  return delay(db.coupons.find((c) => c.code.toUpperCase() === wanted) ?? null);
+}
+
+export type NewCouponInput = Omit<Coupon, 'id' | 'created_at' | 'updated_at'>;
+
+/** Refuses a duplicate code (returns null). */
+export async function createCoupon(input: NewCouponInput): Promise<Coupon | null> {
+  if (db.coupons.some((c) => c.code.toUpperCase() === input.code.toUpperCase())) return delay(null);
+  const now = new Date().toISOString();
+  const coupon: Coupon = { ...input, code: input.code.toUpperCase(), id: uid('cp'), created_at: now, updated_at: now };
+  db.coupons.push(coupon);
+  return delay(coupon);
+}
+
+export async function updateCoupon(id: string, patch: Partial<Omit<Coupon, 'id' | 'code' | 'created_by' | 'created_at' | 'updated_at'>>): Promise<Coupon | null> {
+  const idx = db.coupons.findIndex((c) => c.id === id);
+  if (idx === -1) return delay(null);
+  db.coupons[idx] = { ...db.coupons[idx], ...patch, updated_at: new Date().toISOString() };
+  return delay(db.coupons[idx]);
+}
+
+export async function getCouponRedemptions(filter: { couponId?: string; vendorId?: string } = {}): Promise<CouponRedemption[]> {
+  return delay(
+    db.couponRedemptions.filter((r) => (filter.couponId ? r.coupon_id === filter.couponId : true) && (filter.vendorId ? r.vendor_id === filter.vendorId : true))
+  );
+}
+
+export async function addCouponRedemption(input: Omit<CouponRedemption, 'id' | 'redeemed_at'>): Promise<CouponRedemption> {
+  const redemption: CouponRedemption = { ...input, id: uid('cr'), redeemed_at: new Date().toISOString() };
+  db.couponRedemptions.push(redemption);
+  return delay(redemption);
+}
+
+// ---------------- Platform payments ----------------
+
+export type NewPaymentInput = Omit<PaymentLog, 'id' | 'created_at'>;
+
+/** Refuses a replayed gateway transaction (same source and external id): returns null. */
+export async function addPayment(input: NewPaymentInput): Promise<PaymentLog | null> {
+  if (input.external_id && db.payments.some((p) => p.source === input.source && p.external_id === input.external_id)) return delay(null);
+  const payment: PaymentLog = { ...input, id: uid('p'), created_at: new Date().toISOString() };
+  db.payments.push(payment);
+  return delay(payment);
+}
+
+// ---------------- Tenant staff across all tenants (Req 10, read-only directory) ----------------
+
+export async function getAllSupervisors(): Promise<Supervisor[]> {
+  return delay([...db.supervisors]);
 }
 
 /** Newest first. */

@@ -6,8 +6,11 @@
 import type { DayInput, PayTerms, PayslipLine, PayslipResult, ServiceFee, WeeklyExtras } from '@/lib/payroll/engine';
 import type { PayoutMethod } from '@/lib/payroll/rules';
 import type { PlatformAuditAction } from '@/lib/platform/audit';
+import type { EntitlementKey, EntitlementOverride, EntitlementValue, EntitlementValues } from '@/lib/platform/entitlements';
+import type { BillingInterval, CouponDiscount } from '@/lib/platform/coupons';
 
 export type { DayInput, PayTerms, PayslipLine, PayslipResult, ServiceFee, WeeklyExtras, PayoutMethod, PlatformAuditAction };
+export type { EntitlementKey, EntitlementOverride, EntitlementValue, EntitlementValues, BillingInterval, CouponDiscount };
 
 export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'suspended';
 export type VehicleType = 'motorcycle' | 'scooter' | 'bicycle';
@@ -238,13 +241,112 @@ export interface ApplicantNote {
   created_at: string;
 }
 
+export type PaymentSource = 'manual' | 'gateway';
+
+/** A platform billing payment or failure for one tenant (design.md §6.5). Money in integer piasters. */
 export interface PaymentLog {
   id: string;
   vendor_id: string;
-  amount: number;
+  /** Integer piasters (100 = 1 EGP). Replaces the old pounds `amount`. */
+  amount_piasters: number;
+  /** vodafone_cash | instapay | card | bank_transfer | cash (labels in PAYMENT_METHOD_LABELS). */
   payment_method: string;
   status: PaymentStatus;
+  /** Payment time, or the attempt time for a failure. */
   paid_at: string;
+  plan_id: string | null;
+  billing_interval: BillingInterval | null;
+  /** The period this payment covers. */
+  period_start: string | null;
+  period_end: string | null;
+  /** Transfer or wallet reference. */
+  reference: string | null;
+  /** Failure reason and other remarks. */
+  note: string | null;
+  /** 'manual' today; 'gateway' for a future webhook, which calls the same applyPayment(). */
+  source: PaymentSource;
+  /** Gateway transaction id (unique per source, so a replayed webhook is refused). */
+  external_id: string | null;
+  /** Operator id for manual entries. */
+  recorded_by: string | null;
+  created_at: string;
+}
+
+// ============================================================
+// Platform plans, subscriptions, entitlements and coupons (supabase/migrations/0006_platform_admin.sql)
+// ============================================================
+
+export interface Plan {
+  id: string;
+  /** /^[a-z0-9-]{2,32}$/, unique and immutable. */
+  code: string;
+  name: string;
+  description: string;
+  currency: 'EGP';
+  monthly_price_piasters: number;
+  /** For 12 months paid at once. */
+  annual_price_piasters: number;
+  /** Default trial length when subscribing (0–90). */
+  trial_days: number;
+  entitlements: EntitlementValues;
+  is_archived: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * A tenant's commercial terms, 1:1 with the vendor. Status, trial end and period end stay on the
+ * Vendor as the single source (design.md D1); this record never reaches the tenant's browser.
+ */
+export interface VendorSubscription {
+  vendor_id: string;
+  plan_id: string;
+  billing_interval: BillingInterval;
+  /** The plan's price for the interval when subscribing, locked until the plan or interval changes. */
+  list_price_piasters: number;
+  discount_piasters: number;
+  /** list − discount: the cost of each period. */
+  price_piasters: number;
+  coupon_redemption_id: string | null;
+  started_at: string;
+  /** Null during a trial. */
+  current_period_start: string | null;
+  external_provider: string | null;
+  external_subscription_id: string | null;
+  updated_at: string;
+}
+
+export interface Coupon {
+  id: string;
+  /** Stored uppercase, unique. */
+  code: string;
+  description: string;
+  discount: CouponDiscount;
+  /** Null = every plan. */
+  plan_ids: string[] | null;
+  /** Null = any interval; 'annual' = annual subscriptions only. */
+  interval: BillingInterval | null;
+  starts_at: string;
+  ends_at: string | null;
+  max_redemptions: number | null;
+  once_per_tenant: boolean;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CouponRedemption {
+  id: string;
+  coupon_id: string;
+  vendor_id: string;
+  plan_id: string;
+  billing_interval: BillingInterval;
+  discount_piasters: number;
+  /** Operator id. */
+  redeemed_by: string;
+  redeemed_at: string;
 }
 
 // ============================================================

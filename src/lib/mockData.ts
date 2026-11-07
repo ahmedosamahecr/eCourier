@@ -480,12 +480,33 @@ export const mockPayslips: Payslip[] = mockApplicants
   .filter((a) => a.status === 'activated' && a.branch_id)
   .flatMap((a, index) => [seedPayslip(a, twoWeeksAgo, 'paid', index + 1), seedPayslip(a, lastWeek, 'published', index + 5)]);
 
+// Platform billing history, coherent with the subscriptions in mockPlatformData.ts (integer piasters).
+const paymentAt = (offsetDays: number) => new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000).toISOString();
+const seedPayment = (payment: Pick<PaymentLog, 'id' | 'vendor_id' | 'amount_piasters' | 'payment_method' | 'status' | 'plan_id' | 'billing_interval'> & { paidDays: number; periodDays?: [number, number]; note?: string }): PaymentLog => ({
+  id: payment.id,
+  vendor_id: payment.vendor_id,
+  amount_piasters: payment.amount_piasters,
+  payment_method: payment.payment_method,
+  status: payment.status,
+  paid_at: paymentAt(payment.paidDays),
+  plan_id: payment.plan_id,
+  billing_interval: payment.billing_interval,
+  period_start: payment.periodDays ? paymentAt(payment.periodDays[0]) : null,
+  period_end: payment.periodDays ? paymentAt(payment.periodDays[1]) : null,
+  reference: null,
+  note: payment.note ?? null,
+  source: 'manual',
+  external_id: null,
+  recorded_by: null,
+  created_at: paymentAt(payment.paidDays),
+});
+
 export const mockPayments: PaymentLog[] = [
-  { id: 'p-001', vendor_id: 'v-001', amount: 200, payment_method: 'vodafone_cash', status: 'completed', paid_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() },
-  { id: 'p-002', vendor_id: 'v-002', amount: 200, payment_method: 'vodafone_cash', status: 'completed', paid_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() },
-  { id: 'p-003', vendor_id: 'v-002', amount: 200, payment_method: 'instapay', status: 'completed', paid_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() },
-  { id: 'p-004', vendor_id: 'v-003', amount: 200, payment_method: 'vodafone_cash', status: 'failed', paid_at: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString() },
-  { id: 'p-005', vendor_id: 'v-004', amount: 200, payment_method: 'vodafone_cash', status: 'completed', paid_at: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString() },
+  seedPayment({ id: 'p-001', vendor_id: 'v-002', amount_piasters: 79_920, payment_method: 'vodafone_cash', status: 'completed', plan_id: 'pl-growth', billing_interval: 'monthly', paidDays: -26, periodDays: [-26, 4] }),
+  seedPayment({ id: 'p-002', vendor_id: 'v-002', amount_piasters: 79_920, payment_method: 'instapay', status: 'completed', plan_id: 'pl-growth', billing_interval: 'monthly', paidDays: -56, periodDays: [-56, -26] }),
+  seedPayment({ id: 'p-003', vendor_id: 'v-003', amount_piasters: 49_900, payment_method: 'vodafone_cash', status: 'completed', plan_id: 'pl-basic', billing_interval: 'monthly', paidDays: -33, periodDays: [-33, -3] }),
+  seedPayment({ id: 'p-004', vendor_id: 'v-003', amount_piasters: 49_900, payment_method: 'vodafone_cash', status: 'failed', plan_id: 'pl-basic', billing_interval: 'monthly', paidDays: -2, note: 'رصيد المحفظة غير كافٍ' }),
+  seedPayment({ id: 'p-005', vendor_id: 'v-004', amount_piasters: 20_000, payment_method: 'vodafone_cash', status: 'completed', plan_id: 'pl-basic', billing_interval: 'annual', paidDays: -40 }),
 ];
 
 // Display labels and colors for statuses/vehicles live in src/lib/constants.ts.

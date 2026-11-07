@@ -4,8 +4,9 @@ import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Building2, Copy, CreditCard, ExternalLink, Search, TrendingUp, Users } from 'lucide-react';
 import type { PaymentLog, SubscriptionStatus, Vendor } from '@/types';
-import { cn, daysUntil, formatCurrency, formatDate } from '@/lib/utils';
+import { cn, daysUntil, formatDate } from '@/lib/utils';
 import { PAYMENT_METHOD_LABELS } from '@/lib/constants';
+import { formatPiasters } from '@/lib/money';
 import { fadeUp, staggerContainer } from '@/lib/motion';
 import { Card, SectionHeading } from '@/components/ui/Card';
 import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
@@ -40,7 +41,7 @@ export function AdminView({
 
   const activeSubs = vendors.filter((v) => v.subscription_status === 'active').length;
   const trialSubs = vendors.filter((v) => v.subscription_status === 'trial').length;
-  const revenue = payments.filter((p) => p.status === 'completed').reduce((sum, p) => sum + p.amount, 0);
+  const revenue = payments.filter((p) => p.status === 'completed').reduce((sum, p) => sum + p.amount_piasters, 0);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,7 +74,7 @@ export function AdminView({
         <KpiCard label="الشركات المسجلة" value={vendors.length} icon={<Building2 size={18} />} tone="navy" hint={`${trialSubs} في الفترة التجريبية`} />
         <KpiCard label="إجمالي المتقدمين" value={totalApplicants} icon={<Users size={18} />} tone="info" hint="عبر كل الشركات" />
         <KpiCard label="اشتراكات نشطة" value={activeSubs} icon={<TrendingUp size={18} />} tone="success" hint={`من ${vendors.length} شركة`} />
-        <KpiCard label="إجمالي المدفوعات" value={revenue} format={formatCurrency} icon={<CreditCard size={18} />} tone="brand" hint="المعاملات المكتملة فقط" />
+        <KpiCard label="إجمالي المدفوعات" value={revenue} format={formatPiasters} icon={<CreditCard size={18} />} tone="brand" hint="المعاملات المكتملة فقط" />
       </KpiGrid>
 
       <Card className="mb-6 overflow-hidden">
@@ -215,7 +216,7 @@ export function AdminView({
                   return (
                     <tr key={p.id} className="border-b last:border-0 hover:bg-accent/50 transition-colors duration-150">
                       <td className="px-6 py-4 font-semibold">{vendor?.company_name ?? '—'}</td>
-                      <td className="px-4 py-4 tabular-nums font-semibold">{formatCurrency(p.amount)}</td>
+                      <td className="px-4 py-4 tabular-nums font-semibold">{formatPiasters(p.amount_piasters)}</td>
                       <td className="px-4 py-4 text-muted-foreground">{PAYMENT_METHOD_LABELS[p.payment_method] ?? p.payment_method}</td>
                       <td className="px-4 py-4">
                         <PaymentStatus status={p.status} />

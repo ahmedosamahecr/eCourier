@@ -67,7 +67,9 @@
   - commit: `feat(admin): platform operator login, roles, audit log; fix tenant status change`
   - _Requirements: 1, 3.3 (suspension)_
 
-- [ ] P2. Data model and pure logic (§6, §8, §11)
+- [x] P2. Data model and pure logic (§6, §8, §11)
+  - Done: unit tests 94/94, both smoke tests pass, tsc and lint clean. `queries.ts` moved to P3,
+    where the lists that use it are built.
   - **Types** in `src/types/index.ts`: `BillingInterval`, `Plan`, `VendorSubscription`, `Coupon`,
     `CouponDiscount`, `CouponRedemption`, and the extended `PaymentLog` (`amount_piasters` instead of `amount`).
   - **Pure modules** in `src/lib/platform/`, each with tests:
@@ -85,6 +87,8 @@
   - _Requirements: 5, 6, 7, 8 (model)_
 
 - [ ] P3. Tenants list and detail (§5.3, §7.2, §7.3, D13, D14, D18)
+  - **Queries:** `src/lib/platform/queries.ts` (moved from P2) with tests: parsing, filtering,
+    sorting and paging of the tenant, staff and payment lists, and `attentionQueue`.
   - **Table kit:** `src/components/admin/table/` (`AdminTable`, `SortHeader`, `TableToolbar`, `BulkBar`,
     `Pagination`). `TenantsTable` replaces the `AdminView` table.
   - **`/admin/tenants`:**

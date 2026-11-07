@@ -124,6 +124,8 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   vodafone_cash: 'فودافون كاش',
   instapay: 'إنستاباي',
   card: 'بطاقة بنكية',
+  bank_transfer: 'تحويل بنكي',
+  cash: 'نقدًا',
 };
 
 /**
