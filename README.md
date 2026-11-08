@@ -132,9 +132,12 @@ node scripts/smoke-site.mjs   # Website and editor smoke test against npm run de
 
 ### Deployment and database changes
 
-The repository is linked to the Vercel project `e-courier/ecourier`. Once its private GitHub
-repository is connected, a push to `main` creates a production deployment and a push to any other
-branch creates a preview deployment. Before any push:
+The private GitHub repository is `aohijazi/eCourier`. Because the Vercel GitHub App cannot access
+this private repository from the new Vercel team, `.github/workflows/deploy.yml` performs the same
+flow through the Vercel CLI: every push first runs TypeScript, ESLint and the unit tests; `main`
+builds a production deployment, verifies its root URL, then promotes it to the production domain;
+other branches create verified preview deployments. Failed checks are never promoted. Before any
+push:
 
 ```bash
 npm run verify                # TypeScript, ESLint, unit tests; do not push if this fails
