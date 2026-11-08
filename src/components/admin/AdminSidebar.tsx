@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Building2, History, Layers, LayoutDashboard, LogOut, Receipt, Settings, TicketPercent, Users, type LucideIcon } from 'lucide-react';
+import { Building2, Globe, History, Layers, LayoutDashboard, LogOut, Receipt, Settings, TicketPercent, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { springSnappy } from '@/lib/motion';
 import { PLATFORM_ROLE_META, hasPlatformPermission, type PlatformPermission } from '@/lib/platform/permissions';
@@ -28,6 +28,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/coupons', label: 'الكوبونات', icon: TicketPercent, permission: 'platform.view' },
   { href: '/admin/billing', label: 'الفوترة', icon: Receipt, permission: 'platform.view' },
   { href: '/admin/staff', label: 'فرق الشركات', icon: Users, permission: 'platform.view' },
+  { href: '/admin/website', label: 'الموقع', icon: Globe, permission: 'platform.view' },
   { href: '/admin/activity', label: 'السجل', icon: History, permission: 'platform.view' },
   { href: '/admin/settings', label: 'الإعدادات', icon: Settings, permission: 'operators.manage' },
 ];

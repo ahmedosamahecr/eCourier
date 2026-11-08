@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { SiteDocument } from './types';
 import { hasUnpublishedChanges } from './service';
+import { changedParts } from './operations';
 
 /** What the editor keeps in sync after every write: the draft, its revision, and the publish state. */
 export function editorState(document: SiteDocument) {
@@ -12,6 +13,8 @@ export function editorState(document: SiteDocument) {
     published_at: document.published_at,
     published_by: document.published_by,
     has_changes: hasUnpublishedChanges(document),
+    /** Page titles (and the settings) that differ from the live site. */
+    changed_parts: hasUnpublishedChanges(document) ? changedParts(document.published, document.draft) : [],
     versions: document.versions.map((version) => ({ id: version.id, note: version.note, published_at: version.published_at, published_by: version.published_by })),
   };
 }
