@@ -11,6 +11,8 @@ out
 .env.local
 .env.*.local
 
+# Local data written by the dev server in mock mode (website content, uploaded images, leads)
+.data/
 # Logs and OS files
 *.log
 .DS_Store

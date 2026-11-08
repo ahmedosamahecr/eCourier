@@ -26,7 +26,9 @@ export type PlatformPermission =
   /** Emergency edit of a tenant's landing content. */
   | 'content.override'
   /** Platform operators (Settings). */
-  | 'operators.manage';
+  | 'operators.manage'
+  /** The platform website: edit the draft, upload images, publish, handle contact requests. */
+  | 'site.manage';
 
 export const ALL_PLATFORM_PERMISSIONS: readonly PlatformPermission[] = [
   'platform.view',
@@ -38,6 +40,7 @@ export const ALL_PLATFORM_PERMISSIONS: readonly PlatformPermission[] = [
   'staff.emergency',
   'content.override',
   'operators.manage',
+  'site.manage',
 ];
 
 export const PLATFORM_ROLES: readonly PlatformRole[] = ['super_admin', 'support'];
@@ -71,7 +74,7 @@ export function hasPlatformPermission(
 export const PLATFORM_ROLE_META: Record<PlatformRole, { label: string; description: string }> = {
   super_admin: {
     label: 'مدير المنصة',
-    description: 'كل شيء: الشركات والباقات والكوبونات والفوترة والمزايا والمشغّلين.',
+    description: 'كل شيء: الشركات والباقات والكوبونات والفوترة والمزايا والموقع والمشغّلين.',
   },
   support: {
     label: 'الدعم',

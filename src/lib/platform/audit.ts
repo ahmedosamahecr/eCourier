@@ -38,15 +38,19 @@ export const PLATFORM_AUDIT_ACTIONS = [
   'coupon.created',
   'coupon.updated',
   'coupon.deactivated',
+  'site.published',
+  'site.draft_discarded',
+  'site.version_restored',
+  'site.lead_updated',
 ] as const;
 
 export type PlatformAuditAction = (typeof PLATFORM_AUDIT_ACTIONS)[number];
 
-export type AuditGroup = 'operator' | 'tenant' | 'staff' | 'billing' | 'catalog';
+export type AuditGroup = 'operator' | 'tenant' | 'staff' | 'billing' | 'catalog' | 'site';
 
 export function auditGroupOf(action: PlatformAuditAction): AuditGroup {
   const prefix = action.split('.')[0];
-  if (prefix === 'operator' || prefix === 'tenant' || prefix === 'staff') return prefix;
+  if (prefix === 'operator' || prefix === 'tenant' || prefix === 'staff' || prefix === 'site') return prefix;
   if (prefix === 'payment' || action === 'coupon.redeemed') return 'billing';
   return 'catalog';
 }
@@ -89,4 +93,8 @@ export const AUDIT_ACTION_LABELS: Record<PlatformAuditAction, string> = {
   'coupon.created': 'إنشاء كوبون',
   'coupon.updated': 'تعديل كوبون',
   'coupon.deactivated': 'إيقاف كوبون',
+  'site.published': 'نشر الموقع',
+  'site.draft_discarded': 'تجاهل تعديلات الموقع',
+  'site.version_restored': 'استرجاع نسخة من الموقع',
+  'site.lead_updated': 'تحديث طلب تواصل',
 };

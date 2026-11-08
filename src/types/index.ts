@@ -66,7 +66,7 @@ export interface PlatformAuditEvent {
   actor_label: string;
   action: PlatformAuditAction;
   vendor_id: string | null;
-  target_type: 'tenant' | 'plan' | 'coupon' | 'operator' | 'staff' | 'payment' | null;
+  target_type: 'tenant' | 'plan' | 'coupon' | 'operator' | 'staff' | 'payment' | 'site' | 'lead' | null;
   target_id: string | null;
   /** Readable Arabic sentence shown in the activity feeds. */
   summary: string;

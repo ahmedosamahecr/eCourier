@@ -12,7 +12,7 @@ import { ListFilters } from '@/components/admin/ListFilters';
 export const metadata = { title: 'السجل | إدارة المنصة' };
 export const dynamic = 'force-dynamic';
 
-const GROUP_LABELS: Record<AuditGroup, string> = { tenant: 'الشركات', billing: 'الفوترة', catalog: 'الباقات والكوبونات', staff: 'فرق الشركات', operator: 'المشغّلون' };
+const GROUP_LABELS: Record<AuditGroup, string> = { tenant: 'الشركات', billing: 'الفوترة', catalog: 'الباقات والكوبونات', staff: 'فرق الشركات', site: 'الموقع', operator: 'المشغّلون' };
 const PAGE = 100;
 
 /** The full platform audit log, newest first, filtered by group and tenant, paged by time. */
