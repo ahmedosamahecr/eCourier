@@ -13,7 +13,7 @@
  * entitlement overrides, profile and slug edits, bulk actions, plans and coupons, staff emergency
  * actions, the read-only support session, audit events, cookie isolation from the tenant
  * dashboard, and that no response carries a password hash. Exit code 1 on any failure.
- * The in-memory mock store keeps what a run creates until the dev server restarts.
+ * Supabase runs leave fake smoke rows behind; take a backup and restore/clean trial data afterward.
  */
 
 import { createRequire } from 'node:module';
@@ -67,6 +67,12 @@ const cookieFrom = (setCookie, name) => {
 };
 const hasSecret = (text) => /password_hash|scrypt\$/.test(text);
 const randomPassword = () => `Smoke-${Math.random().toString(36).slice(2, 10)}-${Date.now() % 100000}`;
+const piastersText = (value) => {
+  const amount = Math.abs(Math.trunc(value));
+  const pounds = Math.floor(amount / 100).toLocaleString('en-US');
+  const rest = amount % 100;
+  return `${value < 0 ? '-' : ''}${pounds}${rest ? `.${String(rest).padStart(2, '0')}` : ''} ج.م`;
+};
 
 async function adminLogin(email, password) {
   const res = await request('POST', '/api/admin/login', { body: { email, password } });
@@ -364,10 +370,18 @@ async function main() {
   ok(onArchived.status === 400 && onArchived.json?.field === 'plan_id', 'an archived plan is not offered to new tenants', String(onArchived.status));
   // D8: a list-price change leaves existing subscriptions alone; an entitlement change applies at once.
   const growth = (await request('GET', '/api/admin/plans', { cookie: root.cookie })).json?.plans?.find((p) => p.id === 'pl-growth');
-  const growthPrice = await request('PATCH', '/api/admin/plans/pl-growth', { cookie: root.cookie, body: { monthly_price_piasters: 109_900 } });
+  const originalGrowthPrice = growth?.monthly_price_piasters ?? 99_900;
+  const changedGrowthPrice = originalGrowthPrice + 10_000;
+  const growthPrice = await request('PATCH', '/api/admin/plans/pl-growth', { cookie: root.cookie, body: { monthly_price_piasters: changedGrowthPrice } });
   const listAfterPrice = await request('GET', `/admin/tenants?q=smoke-${run}-renamed`, { cookie: root.cookie });
-  ok(growthPrice.status === 200 && listAfterPrice.text.includes('999 ج.م') && !listAfterPrice.text.includes('1,099 ج.م'), "a plan price change does not reprice a subscribed tenant's MRR");
-  await request('PATCH', '/api/admin/plans/pl-growth', { cookie: root.cookie, body: { monthly_price_piasters: growth?.monthly_price_piasters ?? 99_900 } });
+  const lockedPrice = piastersText(originalGrowthPrice);
+  const changedPrice = piastersText(changedGrowthPrice);
+  ok(
+    growthPrice.status === 200 && listAfterPrice.text.includes(lockedPrice) && !listAfterPrice.text.includes(changedPrice),
+    "a plan price change does not reprice a subscribed tenant's MRR",
+    `${lockedPrice} / ${changedPrice}`
+  );
+  await request('PATCH', '/api/admin/plans/pl-growth', { cookie: root.cookie, body: { monthly_price_piasters: originalGrowthPrice } });
   const moreCouriers = { ...(growth?.entitlements ?? {}), max_active_couriers: 120 };
   const entitlementNoReason = await request('PATCH', '/api/admin/plans/pl-growth', { cookie: root.cookie, body: { entitlements: moreCouriers } });
   ok(entitlementNoReason.status === 400, 'changing the entitlements of a plan in use needs a reason', String(entitlementNoReason.status));
@@ -388,7 +402,13 @@ async function main() {
   const couponId = coupon.json?.coupon?.id;
   ok(coupon.status === 201 && coupon.json?.coupon?.code === couponCode, 'super_admin creates a coupon', `${coupon.status} ${coupon.text.slice(0, 120)}`);
   const preview = await request('POST', '/api/admin/coupons/preview', { cookie: root.cookie, body: { code: couponCode.toLowerCase(), plan_id: 'pl-growth', interval: 'monthly' } });
-  ok(preview.json?.ok === true && preview.json?.discount_piasters === 9_990 && preview.json?.net_piasters === 89_910, 'preview: 10% of 999 EGP is 99.90 EGP, in integer piasters', preview.text.slice(0, 120));
+  const expectedDiscount = Math.floor((originalGrowthPrice * 10) / 100);
+  const expectedNet = originalGrowthPrice - expectedDiscount;
+  ok(
+    preview.json?.ok === true && preview.json?.list_piasters === originalGrowthPrice && preview.json?.discount_piasters === expectedDiscount && preview.json?.net_piasters === expectedNet,
+    'preview: 10% follows the current plan price using integer piasters',
+    preview.text.slice(0, 120)
+  );
   const lockedDiscount = await request('PATCH', `/api/admin/coupons/${couponId}`, { cookie: root.cookie, body: { percent: 50 } });
   ok(lockedDiscount.status === 400 && lockedDiscount.json?.field === 'percent', 'the discount cannot change after creation');
   const couponOff = await request('PATCH', `/api/admin/coupons/${couponId}`, { cookie: root.cookie, body: { is_active: false } });
