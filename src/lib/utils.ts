@@ -32,13 +32,20 @@ export function formatCurrency(value: number): string {
 }
 
 // ---------------- Dates ----------------
+/** Arabic counted noun: 1 → the noun, 2 → the dual, 3–10 → the plural, 11+ → the singular after the number. */
+function counted(n: number, one: string, two: string, few: string): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  return `${n} ${n <= 10 ? few : one}`;
+}
+
 export function timeAgo(dateString: string): string {
   const diffMs = Date.now() - new Date(dateString).getTime();
   const minutes = Math.floor(diffMs / 60000);
   if (minutes < 1) return 'الآن';
-  if (minutes < 60) return `منذ ${minutes} دقيقة`;
+  if (minutes < 60) return `منذ ${counted(minutes, 'دقيقة', 'دقيقتين', 'دقائق')}`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return hours === 1 ? 'منذ ساعة' : `منذ ${hours} ساعات`;
+  if (hours < 24) return `منذ ${counted(hours, 'ساعة', 'ساعتين', 'ساعات')}`;
   const days = Math.floor(hours / 24);
   if (days === 1) return 'منذ يوم';
   if (days === 2) return 'منذ يومين';
