@@ -125,6 +125,26 @@ async function main() {
   const supportRead = await request('GET', '/api/admin/site', { cookie: support });
   ok(supportRead.status === 200 && supportRead.json?.draft_revision === revision, 'support reads the editor state');
 
+  console.log('\neditor pages and preview');
+  const liveHome = await request('GET', '/');
+  ok(liveHome.status === 200 && !liveHome.text.includes(newTitle), 'the live home page does not show a draft edit', String(liveHome.status));
+  for (const path of ['/admin/website', '/admin/website/leads', '/admin/website/preview']) {
+    const anon = await request('GET', path);
+    ok(anon.status >= 300 && anon.status < 400 && (anon.headers.get('location') ?? '').includes('/admin/login'), `${path} sends anonymous visitors to the operator login`, `${anon.status} ${anon.headers.get('location')}`);
+    for (const [who, cookie] of [['super_admin', root.cookie], ['support', support]]) {
+      const page = await request('GET', path, { cookie });
+      ok(page.status === 200 && !/Application error|Unhandled Runtime Error/.test(page.text), `${path} renders for ${who}`, String(page.status));
+    }
+  }
+  const draftPreview = await request('GET', '/admin/website/preview', { cookie: root.cookie });
+  ok(draftPreview.text.includes(newTitle), 'the preview shows the draft');
+  const editorAsRoot = await request('GET', '/admin/website', { cookie: root.cookie });
+  const editorAsSupport = await request('GET', '/admin/website', { cookie: support });
+  ok(
+    editorAsRoot.text.includes('تجاهل التعديلات') && !editorAsSupport.text.includes('تجاهل التعديلات') && editorAsSupport.text.includes('التعديل والنشر لمدير المنصة'),
+    'support gets the editor without its write controls'
+  );
+
   console.log('\nsections and pages');
   const added = await request('POST', `/api/admin/site/pages/${home?.id}/sections`, { cookie: root.cookie, body: { type: 'faq', revision } });
   const addedId = added.json?.section_id;
@@ -194,6 +214,7 @@ async function main() {
   const published = await request('POST', '/api/admin/site/publish', { cookie: root.cookie, body: { note: `اختبار دخاني ${run}`, revision } });
   ok(published.status === 200 && published.json?.has_changes === false && published.json?.versions?.[0]?.note === `اختبار دخاني ${run}`, 'publishing makes the draft live and records a version', `${published.status} ${published.text.slice(0, 120)}`);
   revision = published.json?.draft_revision ?? revision;
+  ok((await request('GET', '/')).text.includes(newTitle), 'the live home page shows the edit after publishing');
   const nothing = await request('POST', '/api/admin/site/publish', { cookie: root.cookie, body: { revision } });
   ok(nothing.status === 409, 'publishing with no changes is refused', String(nothing.status));
   const pageAfterPublish = await request('PATCH', `/api/admin/site/pages/${customId}`, { cookie: root.cookie, body: { title: 'تعديل سيتم تجاهله', revision } });
@@ -201,6 +222,30 @@ async function main() {
   const discarded = await request('POST', '/api/admin/site/discard', { cookie: root.cookie, body: { revision } });
   ok(discarded.status === 200 && discarded.json?.has_changes === false && discarded.json?.draft?.pages?.find((p) => p.id === customId)?.title === 'صفحة اختبار معدلة', 'discard returns the draft to the published content');
   revision = discarded.json?.draft_revision ?? revision;
+
+  console.log('\npublic pages');
+  for (const path of ['/', '/features', '/pricing', '/customers', '/about', '/faq', '/contact', '/terms', '/privacy']) {
+    const page = await request('GET', path);
+    ok(page.status === 200 && !/Application error|Unhandled Runtime Error/.test(page.text), `${path} renders`, String(page.status));
+  }
+  ok((await request('GET', '/no-such-page')).status === 404, 'an unknown page answers 404');
+  ok((await request('GET', `/${slug}`)).status === 200, 'a published custom page is public');
+  ok((await request('GET', '/')).text.includes(`href="/${slug}"`), 'and linked from the menu');
+  let sitemap = await request('GET', '/sitemap.xml');
+  ok(sitemap.status === 200 && sitemap.text.includes(`/${slug}</loc>`), 'and listed in the sitemap');
+  const robots = await request('GET', '/robots.txt');
+  ok(robots.status === 200 && /Disallow: \/admin/.test(robots.text) && /Disallow: \/api\//.test(robots.text), 'robots.txt keeps crawlers out of the console and the API');
+  const hideCustom = await request('PATCH', `/api/admin/site/pages/${customId}`, { cookie: root.cookie, body: { visible: false, revision } });
+  revision = hideCustom.json?.draft_revision ?? revision;
+  ok(hideCustom.status === 200 && (await request('GET', `/${slug}`)).status === 200, 'hiding a page in the draft leaves it live until publishing');
+  const publishHidden = await request('POST', '/api/admin/site/publish', { cookie: root.cookie, body: { note: `إخفاء صفحة الاختبار ${run}`, revision } });
+  revision = publishHidden.json?.draft_revision ?? revision;
+  const hiddenLive = await request('GET', `/${slug}`);
+  ok(publishHidden.status === 200 && hiddenLive.status === 404, 'once published, a hidden page answers 404', `${publishHidden.status} ${hiddenLive.status}`);
+  sitemap = await request('GET', '/sitemap.xml');
+  ok(!sitemap.text.includes(`/${slug}</loc>`) && !(await request('GET', '/')).text.includes(`href="/${slug}"`), 'and leaves the sitemap and the menu');
+  const hiddenPreview = await request('GET', `/admin/website/preview/${slug}`, { cookie: root.cookie });
+  ok(hiddenPreview.status === 200, 'the preview still opens a hidden page', String(hiddenPreview.status));
   const events = await request('GET', '/api/admin/audit?action=site.published&action=site.draft_discarded&limit=10', { cookie: root.cookie });
   const kinds = new Set((events.json?.events ?? []).map((e) => e.action));
   ok(kinds.has('site.published') && kinds.has('site.draft_discarded'), 'publish and discard are audited');

@@ -183,7 +183,7 @@ async function main() {
   ok((events.json?.events ?? []).every((e) => e.reason && e.actor_label === ROOT_EMAIL.toLowerCase()), 'events carry the reason and the operator');
 
   console.log('\nconsole pages');
-  for (const path of ['/admin/tenants', '/admin/tenants/new', '/admin/tenants/v-001', '/admin/tenants/v-001/entitlements', '/admin/plans', '/admin/coupons', '/admin/billing', '/admin/staff', '/admin/activity']) {
+  for (const path of ['/admin/tenants', '/admin/tenants/new', '/admin/tenants/v-001', '/admin/tenants/v-001/entitlements', '/admin/plans', '/admin/coupons', '/admin/billing', '/admin/staff', '/admin/activity', '/admin/website', '/admin/website/leads']) {
     const page = await request('GET', path, { cookie: root.cookie });
     ok(page.status === 200 && !hasSecret(page.text) && !/Application error|Unhandled Runtime Error/.test(page.text), `${path} renders for super_admin`, String(page.status));
   }
