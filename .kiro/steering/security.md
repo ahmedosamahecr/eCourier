@@ -65,6 +65,27 @@ inclusion: always
 - Money in `/api/admin` is integer piasters only (`isPiasters` in `src/lib/platform/rules.ts`).
 - `scripts/smoke-admin.mjs` checks all of the above against a running dev server.
 
+## 3-d. Platform website CMS (`/api/admin/site`, `/api/site`, `/admin/website`)
+- Every `/api/admin/site` route calls `requireAdmin` itself: writes need `site.manage`
+  (super_admin), reads `platform.view`. The editor and the draft preview pages call
+  `requireAdminPage()`; the preview is `noindex` and never public.
+- Content is data, never markup: every field renders as text (no `dangerouslySetInnerHTML`);
+  `rich_text` uses the tiny markup in `src/lib/site/markup.ts`. The server validates every write
+  against the section schema (`validateFields`): keys the schema does not declare are dropped and
+  unknown section types are refused.
+- Links (`linkProblem` in `src/lib/site/links.ts`) allow `/path`, `#anchor`, `http(s)://`,
+  `mailto:` and `tel:` only; `javascript:`, `data:`, protocol-relative `//host` and backslash paths
+  are refused. External links open in a new tab with `rel="noreferrer"` (which implies noopener).
+- Website images are **public by design**: `POST /api/admin/site/media` runs `processUploadedFile`
+  (magic-byte sniffing, metadata stripping), accepts JPEG, PNG and WebP up to 5 MB (no SVG), and
+  stores them under a random `m-<16 hex>` id; `GET /api/site/media/[id]` checks the id pattern and
+  answers with `nosniff`. Never route identity documents or other private files through it.
+- Contact requests (`POST /api/site/leads`) hold personal data (name, phone, e-mail): same-origin
+  only, 5 per IP per hour (every attempt counts), body capped at 8 KB, Egyptian mobile validated,
+  honeypot field `website` answered 201 without storing. Only operators read them.
+- Publish, discard, restore and request status changes are audited; draft saves are not.
+- `scripts/smoke-site.mjs` checks all of the above against a running dev server.
+
 ## 4. الرقم القومي ورقم التحقق (الرقم 14)
 خوارزمية التحقق النهائية (mod-11) **غير منشورة رسميًا من الحكومة المصرية** — أي كود
 يستخدمها يجب أن يعاملها كـ "تحذير فقط" وليس رفضًا قاطعًا للطلب.

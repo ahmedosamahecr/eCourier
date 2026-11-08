@@ -19,7 +19,7 @@ npm run dev
 
 | الصفحة | الوصف |
 |---|---|
-| `/` | صفحة رئيسية بها روابط لكل الموديولات |
+| `/` | The platform website: home, features, pricing, customers, about, FAQ, contact, terms, privacy (edited from `/admin/website`; see below) |
 | `/admin` | Platform console for the SaaS owners (sign-in required; see "Platform console" below) |
 | `/dashboard` | لوحة تحكم الشركة — نظرة عامة |
 | `/dashboard/pipeline` | لوحة Kanban لإدارة المتقدمين (Drag & Drop) |
@@ -90,6 +90,44 @@ itself (`requireAdmin` in `src/lib/platform/session.ts`), and every write is aud
 
 ```bash
 node scripts/smoke-admin.mjs  # Console smoke test against npm run dev on :3000; reads the bootstrap pair from .env
+```
+
+### Platform website and its editor (`/` and `/admin/website`)
+
+The public website at `/` and `/<page>` is rendered from published content; none of its text is in
+code. Operators edit it at `/admin/website`:
+
+- **Pages:** the home page, built-in pages (they can be hidden; their address is fixed) and custom
+  pages (create, rename, change the address, delete). Reorder them with the arrows and choose which
+  ones appear in the menu.
+- **Sections:** 14 types (hero, page header, client logos, features, steps, product showcase,
+  numbers, pricing, testimonials, FAQ, call to action, contact form, long text, image and text). Add
+  them from the library; edit every text, button and link; hide, move, duplicate or delete them. List
+  items (logos, cards, questions…) are added, reordered and removed the same way.
+- **Images:** JPEG, PNG or WebP up to 5 MB (no SVG): client logos, the site logo, section images.
+- **Settings:** brand, header buttons, announcement bar, footer columns, contact details, social
+  links, default SEO.
+- **Draft, preview, publish:** every edit lands in a draft. The preview shows it inside the editor
+  at desktop, tablet and phone widths, or in its own tab. Publishing makes it live and keeps the last
+  20 versions; restoring copies a version into the draft, and discard drops unpublished edits.
+- **Requests:** the contact form's submissions arrive at `/admin/website/leads` (new, contacted,
+  closed). Same-origin only, 5 per IP per hour, with a honeypot field. No e-mail notification yet.
+
+Prices come from the live plans in `/admin/plans`, and the hero numbers are counted from the
+platform; only their labels are content. `super_admin` edits and publishes (`site.manage`);
+`support` reads everything. Publish, discard, restore and request status changes are audited.
+
+In mock mode the content, the requests and the images live in `.data/site/` (`content.json`,
+`leads.json`, `media/`): it survives restarts and is git-ignored. To start over from the seed,
+stop the server and delete `.data/site`. The Supabase tables and bucket are drafted in
+`supabase/migrations/0007_site_cms.sql`, not wired yet. Set `NEXT_PUBLIC_SITE_URL` to the public
+address so the sitemap and canonical links use it (default `http://localhost:3000`).
+
+The seed content (testimonials, numbers, contact details, terms and privacy) is sample text to
+replace before going live.
+
+```bash
+node scripts/smoke-site.mjs   # Website and editor smoke test against npm run dev on :3000; republishes the starting content at the end
 ```
 
 ---
@@ -193,9 +231,12 @@ PWA: manifest لكل شركة بلونها (`/v/[slug]/portal/manifest.webmanife
 ```
 src/
 ├── app/                    # Next.js App Router
+│   ├── (site)/             # Platform website: / and /[slug], rendered from published content
+│   ├── sitemap.ts robots.ts # Visible website pages; crawlers kept out of /admin, /dashboard, /api
 │   ├── admin/              # Module 1: Platform console (operator session required)
 │   │   ├── (auth)/         # login, change-password (no sidebar, no session)
-│   │   └── (console)/      # overview, tenants (+ new, [id], [id]/entitlements), plans, coupons, billing, staff, activity, settings
+│   │   ├── (console)/      # overview, tenants (+ new, [id], [id]/entitlements), plans, coupons, billing, staff, activity, settings, website (+ leads)
+│   │   └── (preview)/      # website/preview/[[...slug]]: the website draft, without the console chrome
 │   ├── dashboard/          # Module 2: Vendor Dashboard + Kanban CRM (team session required)
 │   │   ├── (auth)/         # login, change-password (no sidebar, no session)
 │   │   └── (app)/          # overview, pipeline, payroll (Module 5), settings — layout calls requireStaffPage()
@@ -203,7 +244,8 @@ src/
 │   │   ├── track/          # Module 4: Applicant Tracking Portal
 │   │   └── portal/         # Module 6: Courier Portal (PWA): login, home, earnings, services, account
 │   └── api/                # Route handlers (thin wrappers over repository.ts)
-│       ├── admin/          # Platform console: operators, tenants, subscriptions, payments, entitlements, plans, coupons, support sessions
+│       ├── admin/          # Platform console: operators, tenants, subscriptions, payments, entitlements, plans, coupons, support sessions, site (editor)
+│       ├── site/           # Public: website images (GET media/[id]) and contact requests (POST leads)
 │       ├── staff/          # Team login/logout/password (signed cookie session)
 │       ├── supervisors/    # Team members: create (one-time password), edit, roles, deactivate, reset password
 │       ├── projects/ branches/ services/   # Projects, branches, optional services (team)
@@ -211,6 +253,8 @@ src/
 │       └── portal/         # Courier login/logout/password, subscriptions, payout method
 ├── components/
 │   ├── admin/              # Platform console: table kit, tenants table, tenant sections, onboarding wizard, attention queue, editors
+│   │   └── site/           # Website editor: pages, sections, schema-driven fields, settings, preview frame, versions, leads
+│   ├── site/               # Website renderers: one per section type, header, footer, pricing, contact form
 │   ├── brand/              # Wordmark (the eCourier logo, pure type)
 │   ├── ui/                 # Design-system primitives (Button, Card, Badge, Alert, Input, Pattern…)
 │   ├── dashboard/          # Kanban board, applicant drawer, settings panels, projects/services managers
@@ -227,6 +271,7 @@ src/
 │   ├── portal/             # Courier session (cookie), paths, data readers, subscription rules
 │   ├── staff/              # Team session (requireStaff / requireStaffPage), roles → permissions, team validation
 │   ├── platform/           # Console: operator session (requireAdmin), audited services, pure billing/entitlement/coupon/onboarding rules
+│   ├── site/               # Website CMS: types, section schemas, validator, link rules, operations, seed (pure); store, media, service (server)
 │   ├── branding/           # Tenant logo storage (served by GET /api/vendors/[id]/logo)
 │   ├── egypt/              # national-id.ts (parse + live preview), mobile.ts, digits.ts
 │   ├── applicant-rules.ts  # Validation messages shared by the form and the API
@@ -250,11 +295,15 @@ supabase/
     ├── 0002_identity_documents.sql   # Derived identity columns, uniqueness, governorates, document index
     ├── 0003_projects_payroll.sql     # Projects, branches, pay terms, payslips, services, subscriptions, portal accounts
     ├── 0005_supervisor_roles.sql     # Team roles, is_active/is_owner, dashboard passwords, unique login email
-    └── 0006_platform_admin.sql       # Operators, audit log, plans, subscriptions, overrides, coupons, payments in piasters
+    ├── 0006_platform_admin.sql       # Operators, audit log, plans, subscriptions, overrides, coupons, payments in piasters
+    └── 0007_site_cms.sql             # Website content (draft, published, versions), leads, public media bucket (not wired yet)
 
 scripts/
 ├── smoke-rbac.mjs                    # Permission smoke test against a running dev server
-└── smoke-admin.mjs                   # Platform console smoke test against a running dev server
+├── smoke-admin.mjs                   # Platform console smoke test against a running dev server
+└── smoke-site.mjs                    # Website and editor smoke test against a running dev server
+
+.data/                                # Git-ignored mock storage that survives restarts (site/: content, leads, media)
 ```
 
 ### طبقة الوصول للبيانات (Repository Pattern)

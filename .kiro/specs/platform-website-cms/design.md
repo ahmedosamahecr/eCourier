@@ -129,3 +129,42 @@ path (`sections.2.items.0.title`) and `errors` as a path → message map for the
   upload and serving; unsafe link refused; lead submission and rate limit; audit events.
 - Headless Edge: the editor end to end (edit a section, reorder, hide, upload an image, publish) and
   the public pages at 1440 and 390 px, RTL, no horizontal overflow.
+
+## 8. Implementation notes (as built)
+
+- **Modules:** there is no `leads.ts`; requests are stored by `store.ts` (`readLeads`, `saveLeads`)
+  and handled by `service.ts` (`addLead`, `updateLeadStatus`). `public.ts` exports
+  `getPublishedContent()`, `getDraftContent()`, `renderContextFor()`, `pageMetadata()`,
+  `getPublicPlans()` and `getLiveData()`. Two more pure modules serve the renderers: `read.ts`
+  (typed field readers) and `render.ts` (`SiteRenderContext`, `resolveSiteHref`).
+- **Renderers** (`src/components/site/`): `sections.tsx` (`SitePageView`, one renderer per type; each
+  section is wrapped in `div id={section.id}` so `#anchor` links can target it), `SiteFrame.tsx`
+  (announcement bar, header, footer), `SiteHeader.tsx` (menu and phone menu), `PricingPlans.tsx`,
+  `ContactForm.tsx`, `ProductPreview.tsx`, `primitives.tsx`.
+- **Editor** (`src/components/admin/site/`): `SiteEditor.tsx` (status bar, pages panel, publish,
+  discard, versions, new page, stale-revision alert), `PageEditor.tsx` (section list and library,
+  section sheet, page settings, `PreviewFrame`), `FieldsEditor.tsx` (every field kind, including
+  image, icon and list), `SettingsEditor.tsx`, `LeadsTable.tsx`, `PreviewBanner.tsx`, `api.ts`.
+- **Preview route group:** the preview lives in `app/admin/(preview)/`, outside `(console)`, so it
+  shows the public frame without the console sidebar. The editor frames it with `?embed=1`, and
+  `PreviewBanner` hides itself when framed. Links to the website's own pages are rewritten under
+  `/admin/website/preview` (`resolveSiteHref`), so browsing the preview never reaches the live site.
+- **Device widths:** the frame renders at the device's real width (desktop 1280, tablet 820, phone
+  390 px) and a CSS transform scales it to the editor column, so "desktop" shows the desktop layout.
+- **Ordering:** pages, sections and list items move with up and down arrows; there is no drag and
+  drop.
+- **What changed:** `editorState` adds `changed_parts` (`changedParts()` in `operations.ts`): the
+  titles of the pages whose draft differs from the live content, «الإعدادات العامة», deleted pages,
+  or «ترتيب الصفحات». The status bar and the publish dialog list them.
+- **URL state:** `?page=<pageId>|__settings&tab=sections|settings|preview`, written with
+  `window.history.replaceState` (synced with `useSearchParams` since Next 14.1), so switching pages
+  and tabs needs no server render.
+- **Phone layout:** below `lg` a page picker replaces the pages panel at the top, the panel moves
+  under the editor, and a section row's actions wrap under its title.
+- **Restore:** the live version has no restore button; discard covers it. Restore is a reversible
+  confirmation (primary tone); deleting a section or a page warns that only a discard brings it back.
+- **Times:** relative times in server-rendered client components go through `ClientTime`, which
+  fills them in after mount; the server's clock and time zone differ from the browser's.
+- **Verification:** unit 142/142, `smoke-site` 84/84, `smoke-admin` 146/146, `smoke-rbac` 104/104,
+  a headless Edge pass of the editor (73 checks at 1440, 1100 and 390 px, including support's
+  read-only view) and of the public site, and an isolated production build.
