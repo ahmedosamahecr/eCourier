@@ -25,10 +25,10 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Use Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -76,14 +76,16 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == "main" ]]; then
             vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
             vercel build --prod --token="$VERCEL_TOKEN"
-            url="$(vercel deploy --prebuilt --prod --skip-domain --yes --token="$VERCEL_TOKEN")"
+            url="$(vercel deploy --prebuilt --prod --skip-domain --no-wait --yes --token="$VERCEL_TOKEN")"
+            vercel inspect "$url" --wait --timeout 10m --token="$VERCEL_TOKEN"
             verify_url "$url"
             vercel promote "$url" --yes --token="$VERCEL_TOKEN"
             environment="production"
           else
             vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
             vercel build --token="$VERCEL_TOKEN"
-            url="$(vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN")"
+            url="$(vercel deploy --prebuilt --no-wait --yes --token="$VERCEL_TOKEN")"
+            vercel inspect "$url" --wait --timeout 10m --token="$VERCEL_TOKEN"
             verify_url "$url"
             environment="preview"
           fi
