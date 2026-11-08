@@ -1,18 +1,29 @@
 # Dependencies
-node_modules
+node_modules/
 
 # Next.js build output and caches
-.next
-out
+.next/
+out/
 *.tsbuildinfo
 
-# Secrets — keep .env.example as the documented template
+# Secrets. Keep only the value-free template in git.
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
 
-# Local data written by the dev server in mock mode (website content, uploaded images, leads)
+# Local platform and database CLI state
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# Local data and backup exports
 .data/
+backups/
+*.dump
+
 # Logs and OS files
 *.log
 .DS_Store

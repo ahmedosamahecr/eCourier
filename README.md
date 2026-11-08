@@ -130,6 +130,36 @@ replace before going live.
 node scripts/smoke-site.mjs   # Website and editor smoke test against npm run dev on :3000; republishes the starting content at the end
 ```
 
+### Deployment and database changes
+
+The repository is linked to the Vercel project `e-courier/ecourier`. Once its private GitHub
+repository is connected, a push to `main` creates a production deployment and a push to any other
+branch creates a preview deployment. Before any push:
+
+```bash
+npm run verify                # TypeScript, ESLint, unit tests; do not push if this fails
+```
+
+Database migrations are intentionally separate from a Git push. This checkout is linked to the
+Supabase project `rxfsihfddvjyzzmbjupg`; the wrapper refuses to run if the local link points anywhere
+else. Before pushing code that depends on a new file under `supabase/migrations/`:
+
+```bash
+npm run db:push:dry           # Show pending migrations without changing the database
+npm run db:push               # Apply them to the linked eCourier database
+```
+
+The local Supabase link lives under the ignored `supabase/.temp/`. On a new checkout, authenticate
+with the eCourier Supabase account and run:
+
+```bash
+supabase link --project-ref rxfsihfddvjyzzmbjupg
+```
+
+Never commit `.env*`, `.vercel/`, Supabase CLI state, database dumps or backup exports. The
+service-role key is named `SUPABASE_SERVICE_ROLE_KEY` and is server-only; it must never use a
+`NEXT_PUBLIC_` prefix.
+
 ---
 
 ## 🪪 الرقم القومي والمستندات
