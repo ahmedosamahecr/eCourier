@@ -10,6 +10,7 @@ import { processUploadedFile, UploadRejected } from '@/lib/uploads/process';
 import { UPLOAD_ERROR_MESSAGES } from '@/lib/uploads/limits';
 import { MEDIA_ID_PATTERN } from './validate';
 import { SITE_MEDIA_DIR } from './store';
+import { getSupabaseServerClient, usesSupabaseDataSource } from '../supabaseServer.ts';
 
 export const SITE_MEDIA_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -34,8 +35,15 @@ export async function storeSiteMedia(file: FormDataEntryValue | null): Promise<M
   if (processed.bytes.byteLength > SITE_MEDIA_MAX_BYTES) return { ok: false, status: 413, error: 'حجم الصورة أكبر من 5 ميجابايت' };
   const type = processed.mimeType as ImageType;
   const id = `m-${randomBytes(8).toString('hex')}`;
-  await fs.mkdir(SITE_MEDIA_DIR, { recursive: true });
-  await fs.writeFile(path.join(SITE_MEDIA_DIR, `${id}.${EXTENSIONS[type]}`), processed.bytes);
+  if (usesSupabaseDataSource()) {
+    const stored = await getSupabaseServerClient()
+      .storage.from('site-media')
+      .upload(`${id}.${EXTENSIONS[type]}`, processed.bytes, { contentType: type, cacheControl: '31536000', upsert: false });
+    if (stored.error) return { ok: false, status: 400, error: UPLOAD_ERROR_MESSAGES.failed };
+  } else {
+    await fs.mkdir(SITE_MEDIA_DIR, { recursive: true });
+    await fs.writeFile(path.join(SITE_MEDIA_DIR, `${id}.${EXTENSIONS[type]}`), processed.bytes);
+  }
   return { ok: true, id, url: siteMediaUrl(id), mime_type: type, bytes: processed.bytes.byteLength };
 }
 
@@ -43,6 +51,11 @@ export async function storeSiteMedia(file: FormDataEntryValue | null): Promise<M
 export async function readSiteMedia(id: string): Promise<{ bytes: Buffer; mimeType: ImageType } | null> {
   if (!MEDIA_ID_PATTERN.test(id)) return null;
   for (const [mimeType, extension] of Object.entries(EXTENSIONS) as [ImageType, string][]) {
+    if (usesSupabaseDataSource()) {
+      const downloaded = await getSupabaseServerClient().storage.from('site-media').download(`${id}.${extension}`);
+      if (!downloaded.error && downloaded.data) return { bytes: Buffer.from(await downloaded.data.arrayBuffer()), mimeType };
+      continue;
+    }
     try {
       return { bytes: await fs.readFile(path.join(SITE_MEDIA_DIR, `${id}.${extension}`)), mimeType };
     } catch {

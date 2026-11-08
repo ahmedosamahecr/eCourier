@@ -88,7 +88,7 @@ export async function uploadApplicantDocument(
 
   let fileId: string;
   try {
-    fileId = putFile(processed.bytes, processed.mimeType);
+    fileId = await putFile(processed.bytes, processed.mimeType);
   } catch (error) {
     if (error instanceof StorageFull) return { ok: false, status: 507, error: UPLOAD_ERROR_MESSAGES.storageFull };
     throw error;
@@ -97,9 +97,9 @@ export async function uploadApplicantDocument(
   const record = documentRecord(processed, fileId, uploadedBy, datesFor(type, date));
   const result = await setApplicantDocument(applicant.id, type, record);
   if (!result) {
-    deleteFile(fileId);
+    await deleteFile(fileId);
     return { ok: false, status: 404, error: 'المتقدم غير موجود' };
   }
-  deleteFile(result.replaced?.file_id);
+  await deleteFile(result.replaced?.file_id);
   return { ok: true, applicant: result.applicant, view: toDocumentView(type, record, ttlSeconds) };
 }

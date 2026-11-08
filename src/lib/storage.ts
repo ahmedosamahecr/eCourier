@@ -1,15 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { getSupabaseServerClient, usesSupabaseDataSource } from './supabaseServer.ts';
 
 /**
- * Private file storage for courier documents.
- *
- * Today the bytes live in process memory, on the same lifecycle as the in-memory repository
- * (both reset on restart), so a document never outlives its applicant record. To move to a
- * private Supabase Storage bucket, re-implement these four functions; nothing else changes.
- * Files are never reachable by a public URL: only /api/files/[fileId] serves them, behind a
- * signed, short-lived link (src/lib/security/signing.ts).
+ * Private storage for identity documents and tenant logos. Production objects live in the private
+ * `private-files` Supabase bucket and are returned only through signed application routes.
  */
-
 export class StorageFull extends Error {
   constructor() {
     super('document storage is full');
@@ -22,7 +17,7 @@ export interface StoredFile {
   createdAt: number;
 }
 
-/** A guard against a demo server running out of memory. */
+/** A guard against a local demo server running out of memory. */
 const MAX_TOTAL_BYTES = 256 * 1024 * 1024;
 
 interface FileStore {
@@ -34,23 +29,39 @@ const globalStore = globalThis as typeof globalThis & { __deliveryflowFilesV1?: 
 const store: FileStore = (globalStore.__deliveryflowFilesV1 ??= { files: new Map(), totalBytes: 0 });
 
 export function hasRoomFor(bytes: number): boolean {
+  if (usesSupabaseDataSource()) return bytes <= MAX_TOTAL_BYTES;
   return store.totalBytes + bytes <= MAX_TOTAL_BYTES;
 }
 
-export function putFile(bytes: Uint8Array, mimeType: string): string {
+export async function putFile(bytes: Uint8Array, mimeType: string): Promise<string> {
   if (!hasRoomFor(bytes.byteLength)) throw new StorageFull();
   const id = randomUUID();
+  if (usesSupabaseDataSource()) {
+    const result = await getSupabaseServerClient().storage.from('private-files').upload(id, bytes, { contentType: mimeType, upsert: false });
+    if (result.error) throw new StorageFull();
+    return id;
+  }
   store.files.set(id, { bytes, mimeType, createdAt: Date.now() });
   store.totalBytes += bytes.byteLength;
   return id;
 }
 
-export function getFile(id: string): StoredFile | null {
+export async function getFile(id: string): Promise<StoredFile | null> {
+  if (usesSupabaseDataSource()) {
+    const result = await getSupabaseServerClient().storage.from('private-files').download(id);
+    if (result.error || !result.data) return null;
+    return { bytes: new Uint8Array(await result.data.arrayBuffer()), mimeType: result.data.type || 'application/octet-stream', createdAt: Date.now() };
+  }
   return store.files.get(id) ?? null;
 }
 
-export function deleteFile(id: string | null | undefined): void {
+export async function deleteFile(id: string | null | undefined): Promise<void> {
   if (!id) return;
+  if (usesSupabaseDataSource()) {
+    const result = await getSupabaseServerClient().storage.from('private-files').remove([id]);
+    if (result.error) throw new Error('Could not delete a private stored file.');
+    return;
+  }
   const file = store.files.get(id);
   if (!file) return;
   store.files.delete(id);

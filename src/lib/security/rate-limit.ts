@@ -1,8 +1,7 @@
-/**
- * A small in-memory failure counter (the Couriers System locks accounts after repeated failed
- * logins; this is the single-process equivalent for the tracking portal). Resets with the process.
- */
+import { createHmac } from 'node:crypto';
+import { getSupabaseServerClient, usesSupabaseDataSource } from '../supabaseServer.ts';
 
+/** Shared failure counters in Supabase; process-local counters remain for mock development/tests. */
 interface Entry {
   count: number;
   windowStart: number;
@@ -24,16 +23,40 @@ export function createFailureLimiter(name: string, maxFailures: number, windowMs
     return entry;
   }
 
+  async function remote(action: 'check' | 'failure' | 'reset', key: string, now: number): Promise<number> {
+    const secret = process.env['APP_SECRET'] ?? '';
+    if (secret.length < 32) throw new Error('APP_SECRET is required for shared rate limits.');
+    const digest = createHmac('sha256', secret).update(`${name}\u0000${key}`, 'utf8').digest('hex');
+    const { data, error } = await getSupabaseServerClient().rpc('rate_limit_apply', {
+      p_scope: name,
+      p_key_hash: digest,
+      p_window_ms: windowMs,
+      p_action: action,
+      p_now: new Date(now).toISOString(),
+    });
+    if (error) throw new Error(`Shared rate limit failed (${error.code ?? 'unknown'}).`);
+    return Number(data ?? 0);
+  }
+
   return {
-    isBlocked(key: string, now = Date.now()): boolean {
+    async isBlocked(key: string, now = Date.now()): Promise<boolean> {
+      if (usesSupabaseDataSource()) return (await remote('check', key, now)) >= maxFailures;
       return (current(key, now)?.count ?? 0) >= maxFailures;
     },
-    recordFailure(key: string, now = Date.now()) {
+    async recordFailure(key: string, now = Date.now()): Promise<void> {
+      if (usesSupabaseDataSource()) {
+        await remote('failure', key, now);
+        return;
+      }
       const entry = current(key, now);
       if (entry) entry.count += 1;
       else entries.set(keyOf(key), { count: 1, windowStart: now });
     },
-    reset(key: string) {
+    async reset(key: string): Promise<void> {
+      if (usesSupabaseDataSource()) {
+        await remote('reset', key, Date.now());
+        return;
+      }
       entries.delete(keyOf(key));
     },
   };

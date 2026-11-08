@@ -3,7 +3,7 @@
  * preview), the live plans for the pricing section, and the live numbers and pipeline preview the
  * hero can show. Cached per request. Server only.
  */
-import { cache } from 'react';
+import { unstable_noStore as noStore } from 'next/cache';
 import { getAllApplicants, getPlans, getVendors } from '@/lib/repository';
 import { annualSavingsPercent } from '@/lib/platform/billing';
 import { ENTITLEMENTS } from '@/lib/platform/entitlements';
@@ -57,11 +57,19 @@ export function pageMetadata(content: SiteContent, page: SitePage) {
   };
 }
 
-export const getPublishedContent = cache(async (): Promise<SiteContent> => (await readSiteDocument()).published);
-export const getDraftContent = cache(async (): Promise<SiteContent> => (await readSiteDocument()).draft);
+export async function getPublishedContent(): Promise<SiteContent> {
+  noStore();
+  return (await readSiteDocument()).published;
+}
+
+export async function getDraftContent(): Promise<SiteContent> {
+  noStore();
+  return (await readSiteDocument()).draft;
+}
 
 /** Non-archived plans in catalogue order, with their entitlements resolved for display. */
-export const getPublicPlans = cache(async (): Promise<PublicPlan[]> => {
+export async function getPublicPlans(): Promise<PublicPlan[]> {
+  noStore();
   const plans = (await getPlans()).filter((p) => !p.is_archived).sort((a, b) => a.sort_order - b.sort_order || a.monthly_price_piasters - b.monthly_price_piasters);
   return plans.map((plan) => {
     const values = planEntitlementValues(plan.entitlements);
@@ -80,12 +88,13 @@ export const getPublicPlans = cache(async (): Promise<PublicPlan[]> => {
       }),
     };
   });
-});
+}
 
 const PREVIEW_STAGES: ApplicantStatus[] = ['new', 'screening', 'activated'];
 
 /** The numbers and the demo company's pipeline the hero shows when "live" is on. */
-export const getLiveData = cache(async (): Promise<LiveData> => {
+export async function getLiveData(): Promise<LiveData> {
+  noStore();
   const [vendors, applicants] = await Promise.all([getVendors(), getAllApplicants()]);
   const demo = vendors[0];
   const own = applicants.filter((a) => a.vendor_id === demo?.id);
@@ -97,4 +106,4 @@ export const getLiveData = cache(async (): Promise<LiveData> => {
       return { status, total: inStage.length, names: inStage.slice(0, 3).map((a) => a.full_name) };
     }),
   };
-});
+}

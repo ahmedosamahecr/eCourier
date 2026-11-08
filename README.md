@@ -117,11 +117,12 @@ Prices come from the live plans in `/admin/plans`, and the hero numbers are coun
 platform; only their labels are content. `super_admin` edits and publishes (`site.manage`);
 `support` reads everything. Publish, discard, restore and request status changes are audited.
 
-In mock mode the content, the requests and the images live in `.data/site/` (`content.json`,
-`leads.json`, `media/`): it survives restarts and is git-ignored. To start over from the seed,
-stop the server and delete `.data/site`. The Supabase tables and bucket are drafted in
-`supabase/migrations/0007_site_cms.sql`, not wired yet. Set `NEXT_PUBLIC_SITE_URL` to the public
-address so the sitemap and canonical links use it (default `http://localhost:3000`).
+In local mock mode the content, requests and images live in `.data/site/` (`content.json`,
+`leads.json`, `media/`). With `NEXT_PUBLIC_DATA_SOURCE=supabase`, the editor uses
+`site_documents`, `site_versions`, `site_leads` and the public `site-media` bucket. Published
+content, catalogue plans and live numbers bypass Next's persistent cache, so a saved price or
+publish is visible on the following request. Set `NEXT_PUBLIC_SITE_URL` to the public address so
+sitemap, canonical and share links use it.
 
 The seed content (testimonials, numbers, contact details, terms and privacy) is sample text to
 replace before going live.
@@ -162,6 +163,17 @@ supabase link --project-ref rxfsihfddvjyzzmbjupg
 Never commit `.env*`, `.vercel/`, Supabase CLI state, database dumps or backup exports. The
 service-role key is named `SUPABASE_SERVICE_ROLE_KEY` and is server-only; it must never use a
 `NEXT_PUBLIC_` prefix.
+
+The Supabase Free plan has no backups. Export every application table and every object in both
+Storage buckets before a migration or periodically while the trial runs:
+
+```bash
+npm run db:backup             # writes a timestamped, sensitive, git-ignored folder under backups/
+```
+
+`GET https://ecourier.vercel.app/api/health` performs a real database query without returning any
+row or configuration. `.github/workflows/keepalive.yml` calls it every three days so the Free
+project remains active; the endpoint is also suitable for an external uptime monitor.
 
 ---
 
@@ -329,9 +341,18 @@ supabase/
     ├── 0003_projects_payroll.sql     # Projects, branches, pay terms, payslips, services, subscriptions, portal accounts
     ├── 0005_supervisor_roles.sql     # Team roles, is_active/is_owner, dashboard passwords, unique login email
     ├── 0006_platform_admin.sql       # Operators, audit log, plans, subscriptions, overrides, coupons, payments in piasters
-    └── 0007_site_cms.sql             # Website content (draft, published, versions), leads, public media bucket (not wired yet)
+    ├── 0007_site_cms.sql             # Website content, versions, leads and public marketing media
+    ├── 0008_server_only_rls.sql       # Server-only RLS and the private identity/logo bucket
+    ├── 0009_audit_vendor_id_text.sql # Current prefixed tenant IDs plus future UUID strings
+    ├── 0010_repository_state.sql      # Versioned, optimistic-CAS persistence for the repository contract
+    ├── 0011_rate_limits.sql           # Shared HMAC-keyed login and lead limits
+    ├── 0012_atomic_rate_limit.sql     # Atomic increments under concurrent failures
+    ├── 0013_site_document_initializer.sql # Primary-consistent first CMS read
+    └── 0014_repository_state_initializer.sql # Primary-consistent first repository read
 
 scripts/
+├── backup-supabase.mjs               # Sensitive local export of all tables and Storage objects
+├── db-push.mjs                       # Refuses every project ref except eCourier
 ├── smoke-rbac.mjs                    # Permission smoke test against a running dev server
 ├── smoke-admin.mjs                   # Platform console smoke test against a running dev server
 └── smoke-site.mjs                    # Website and editor smoke test against a running dev server
@@ -341,21 +362,27 @@ scripts/
 
 ### طبقة الوصول للبيانات (Repository Pattern)
 
-كل الصفحات تقرأ وتكتب البيانات عبر `src/lib/repository.ts` فقط — لا يوجد استدعاء مباشر
-لـ Supabase أو بيانات تجريبية من داخل المكونات. هذا يسمح بتشغيل المشروع بالكامل بدون أي
-إعداد خارجي (البيانات تعيش في الذاكرة طوال مدة تشغيل السيرفر).
+Every page reads and writes through `src/lib/repository.ts`. In `mock` mode it uses the original
+process-local demo data. In `supabase` mode every operation uses `repository_state`, a versioned
+JSONB document; writes use compare-and-swap so one Vercel Function cannot silently overwrite
+another Function's change. Platform operators, the audit trail and the website CMS use dedicated
+tables, and files use Supabase Storage. This is appropriate for the current production trial;
+splitting `repository_state` into the normalized tables is the next scaling step, not a requirement
+for durable data today.
 
-### ربط Supabase الحقيقي
+### Supabase connection
 
-1. أنشئ مشروع في [supabase.com](https://supabase.com)
-2. نفّذ الملف `supabase/migrations/0001_init.sql` في SQL Editor
-3. انسخ `.env.example` إلى `.env.local` وضع القيم الحقيقية:
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=...
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-   ```
-4. افتح `src/lib/repository.ts` واستبدل جسم كل دالة باستدعاء `supabase.from('table')...`
-   المعادل — توقيعات الدوال لن تتغير، فلا حاجة لتعديل أي صفحة أو مكوّن.
+The current project is `rxfsihfddvjyzzmbjupg` in Frankfurt. On a new checkout:
+
+```bash
+supabase login
+supabase link --project-ref rxfsihfddvjyzzmbjupg
+npm run db:push:dry
+npm run db:push
+```
+
+Browser roles have no table policies and the privileges of `anon` and `authenticated` are revoked.
+Only server Route Handlers use `SUPABASE_SERVICE_ROLE_KEY`.
 
 ---
 

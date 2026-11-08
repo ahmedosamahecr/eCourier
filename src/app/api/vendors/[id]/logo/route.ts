@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const vendor = await getVendorById(params.id);
-  const file = vendor?.logo_file_id ? getFile(vendor.logo_file_id) : null;
+  const file = vendor?.logo_file_id ? await getFile(vendor.logo_file_id) : null;
   if (!file || !file.mimeType.startsWith('image/')) {
     return new Response('Not found.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } });
   }

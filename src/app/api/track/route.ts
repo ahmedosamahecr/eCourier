@@ -5,6 +5,7 @@ import { toWesternDigits } from '@/lib/egypt/digits';
 import { documentViewsOf } from '@/lib/documents-server';
 import { APPLICANT_SESSION_TTL_SECONDS, createApplicantToken } from '@/lib/security/signing';
 import { createFailureLimiter } from '@/lib/security/rate-limit';
+import { verifyPassword } from '@/lib/security/password';
 import { clientIp } from '@/lib/http/request-guards';
 import type { TrackedApplicant } from '@/types';
 
@@ -40,20 +41,19 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = clientIp(req);
-  if (perCode.isBlocked(code) || perIp.isBlocked(ip)) {
+  if ((await perCode.isBlocked(code)) || (await perIp.isBlocked(ip))) {
     return NextResponse.json({ error: 'محاولات كثيرة غير صحيحة. حاول مرة أخرى بعد ربع ساعة.' }, { status: 429 });
   }
 
   const applicant = await getApplicantByCode(code);
-  if (!applicant || !phone || applicant.phone !== phone || applicant.password_hash !== password) {
-    perCode.recordFailure(code);
-    perIp.recordFailure(ip);
+  if (!applicant || !phone || applicant.phone !== phone || !verifyPassword(password, applicant.password_hash)) {
+    await Promise.all([perCode.recordFailure(code), perIp.recordFailure(ip)]);
     return NextResponse.json(
       { error: 'البيانات غير متطابقة. تأكد من الكود ورقم الهاتف وكلمة المرور.' },
       { status: 401 }
     );
   }
-  perCode.reset(code);
+  await perCode.reset(code);
 
   const supervisors = await getSupervisorsByVendor(applicant.vendor_id);
   const supervisor = supervisors.find((s) => s.id === applicant.assigned_supervisor_id) ?? null;

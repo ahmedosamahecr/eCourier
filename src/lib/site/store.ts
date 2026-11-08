@@ -1,15 +1,14 @@
 /**
- * Website storage while the app runs on mock data (design.md D6): JSON files under .data/site/
- * (gitignored), so content, images and leads survive a dev-server restart. Writes are atomic
- * (temp file, then rename) and serialized by an in-process lock; reads come from a cache kept on
- * globalThis, which survives hot reload. Supabase replaces this later (0007_site_cms.sql).
- * Server only.
+ * Website persistence. Local mock mode uses atomic JSON files under .data/site/. Supabase mode uses
+ * the server-only site_documents, site_versions and site_leads tables; public reads never write to
+ * Vercel's deployment filesystem.
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import type { SiteDocument, SiteLead } from './types';
 import { defaultSiteContent } from './seed';
+import { getSupabaseServerClient, usesSupabaseDataSource } from '../supabaseServer.ts';
 
 export const SITE_DATA_DIR = path.join(process.cwd(), '.data', 'site');
 export const SITE_MEDIA_DIR = path.join(SITE_DATA_DIR, 'media');
@@ -75,7 +74,48 @@ function initialDocument(): SiteDocument {
   };
 }
 
+function siteDocumentRow(document: SiteDocument) {
+  return {
+    id: 'main',
+    draft: document.draft,
+    draft_revision: document.draft_revision,
+    draft_updated_at: document.draft_updated_at,
+    draft_updated_by: document.draft_updated_by,
+    published: document.published,
+    published_at: document.published_at,
+    published_by: document.published_by,
+  };
+}
+
+async function readSupabaseDocument(): Promise<SiteDocument> {
+  const client = getSupabaseServerClient();
+  const [documentResult, versionsResult] = await Promise.all([
+    client.from('site_documents').select('*').eq('id', 'main').maybeSingle(),
+    client.from('site_versions').select('*').order('published_at', { ascending: false }).limit(20),
+  ]);
+  if (documentResult.error) throw new Error(`Could not read website document (${documentResult.error.code ?? 'unknown'}).`);
+  if (versionsResult.error) throw new Error(`Could not read website versions (${versionsResult.error.code ?? 'unknown'}).`);
+  if (documentResult.data && (versionsResult.data ?? []).length > 0) {
+    const { id: _id, ...row } = documentResult.data;
+    return { ...(row as Omit<SiteDocument, 'versions'>), versions: versionsResult.data as SiteDocument['versions'] };
+  }
+
+  // Create and read on the primary in one transaction. This also handles a brief replica lag after
+  // another Function wins the first insert, and repairs a document with no initial version.
+  const initial = initialDocument();
+  const initialized = await client.rpc('site_document_get_or_create', {
+    p_document: siteDocumentRow(initial),
+    p_version: initial.versions[0],
+  });
+  if (initialized.error || !initialized.data) {
+    throw new Error(`Could not initialize website document (${initialized.error?.code ?? 'unknown'}).`);
+  }
+  const { id: _id, versions, ...row } = initialized.data as Record<string, unknown>;
+  return { ...(row as Omit<SiteDocument, 'versions'>), versions: (versions ?? []) as SiteDocument['versions'] };
+}
+
 export async function readSiteDocument(): Promise<SiteDocument> {
+  if (usesSupabaseDataSource()) return readSupabaseDocument();
   if (state.document) return state.document;
   const stored = await readJsonFile<SiteDocument>(CONTENT_FILE);
   if (stored && stored.draft && stored.published && Array.isArray(stored.versions)) {
@@ -89,12 +129,43 @@ export async function readSiteDocument(): Promise<SiteDocument> {
   return state.document;
 }
 
-export async function saveSiteDocument(document: SiteDocument): Promise<void> {
+/** Returns false when another server changed the draft revision first. */
+export async function saveSiteDocument(document: SiteDocument, expectedRevision = document.draft_revision): Promise<boolean> {
+  if (usesSupabaseDataSource()) {
+    const client = getSupabaseServerClient();
+    const saved = await client
+      .from('site_documents')
+      .update(siteDocumentRow(document))
+      .eq('id', 'main')
+      .eq('draft_revision', expectedRevision)
+      .select('id')
+      .maybeSingle();
+    if (saved.error) throw new Error(`Could not save website document (${saved.error.code ?? 'unknown'}).`);
+    if (!saved.data) return false;
+
+    const versions = await client.from('site_versions').upsert(document.versions, { onConflict: 'id' });
+    if (versions.error) throw new Error(`Could not save website versions (${versions.error.code ?? 'unknown'}).`);
+    const current = await client.from('site_versions').select('id').order('published_at', { ascending: false });
+    if (current.error) throw new Error(`Could not trim website versions (${current.error.code ?? 'unknown'}).`);
+    const keep = new Set(document.versions.map((version) => version.id));
+    const remove = (current.data ?? []).map((version) => version.id as string).filter((id) => !keep.has(id));
+    if (remove.length > 0) {
+      const removed = await client.from('site_versions').delete().in('id', remove);
+      if (removed.error) throw new Error(`Could not trim website versions (${removed.error.code ?? 'unknown'}).`);
+    }
+    return true;
+  }
   await writeAtomic(CONTENT_FILE, JSON.stringify(document));
   state.document = document;
+  return true;
 }
 
 export async function readLeads(): Promise<SiteLead[]> {
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient().from('site_leads').select('*').order('created_at', { ascending: false }).limit(MAX_LEADS);
+    if (error) throw new Error(`Could not read website leads (${error.code ?? 'unknown'}).`);
+    return (data ?? []) as SiteLead[];
+  }
   if (state.leads) return state.leads;
   state.leads = (await readJsonFile<SiteLead[]>(LEADS_FILE)) ?? [];
   return state.leads;
@@ -102,11 +173,26 @@ export async function readLeads(): Promise<SiteLead[]> {
 
 export async function saveLeads(leads: SiteLead[]): Promise<void> {
   const capped = leads.slice(0, MAX_LEADS);
+  if (usesSupabaseDataSource()) {
+    const client = getSupabaseServerClient();
+    if (capped.length > 0) {
+      const saved = await client.from('site_leads').upsert(capped, { onConflict: 'id' });
+      if (saved.error) throw new Error(`Could not save website leads (${saved.error.code ?? 'unknown'}).`);
+    }
+    const overflow = await client.from('site_leads').select('id').order('created_at', { ascending: false }).range(MAX_LEADS, MAX_LEADS + 999);
+    if (overflow.error) throw new Error(`Could not trim website leads (${overflow.error.code ?? 'unknown'}).`);
+    const ids = (overflow.data ?? []).map((lead) => lead.id as string);
+    if (ids.length > 0) {
+      const removed = await client.from('site_leads').delete().in('id', ids);
+      if (removed.error) throw new Error(`Could not trim website leads (${removed.error.code ?? 'unknown'}).`);
+    }
+    return;
+  }
   await writeAtomic(LEADS_FILE, JSON.stringify(capped));
   state.leads = capped;
 }
 
-/** Runs read-modify-write cycles one at a time within this process. */
+/** Runs read-modify-write cycles one at a time within this process; DB revision checks cover others. */
 export function withSiteLock<T>(task: () => Promise<T>): Promise<T> {
   const run = state.queue.then(task, task);
   state.queue = run.catch(() => undefined);

@@ -29,17 +29,16 @@ export async function POST(req: NextRequest) {
 
   const ip = clientIp(req);
   const accountKey = `${vendor.id}:${username}`;
-  if (perAccount.isBlocked(accountKey) || perIp.isBlocked(ip)) {
+  if ((await perAccount.isBlocked(accountKey)) || (await perIp.isBlocked(ip))) {
     return NextResponse.json({ error: 'محاولات كثيرة غير صحيحة. حاول مرة أخرى بعد ربع ساعة.' }, { status: 429 });
   }
 
   const applicant = await getApplicantByPortalUsername(vendor.id, username);
   if (!applicant || !canUsePortal(applicant) || !verifyPassword(password, applicant.portal_password_hash)) {
-    perAccount.recordFailure(accountKey);
-    perIp.recordFailure(ip);
+    await Promise.all([perAccount.recordFailure(accountKey), perIp.recordFailure(ip)]);
     return NextResponse.json({ error: WRONG }, { status: 401 });
   }
-  perAccount.reset(accountKey);
+  await perAccount.reset(accountKey);
   await recordPortalLogin(applicant.id);
 
   const res = NextResponse.json({ ok: true, must_change_password: applicant.portal_must_change_password });

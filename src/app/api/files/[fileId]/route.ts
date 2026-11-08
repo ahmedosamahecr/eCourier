@@ -33,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: { fileId: stri
   if (!verifyFileSignature(params.fileId, searchParams.get('exp'), searchParams.get('sig'))) {
     return refuse(403, 'This link has expired or is not valid. Reopen the document to get a new one.');
   }
-  const file = getFile(params.fileId);
+  const file = await getFile(params.fileId);
   if (!file) return refuse(404, 'Not found.');
 
   const extension = EXTENSIONS[file.mimeType] ?? 'bin';

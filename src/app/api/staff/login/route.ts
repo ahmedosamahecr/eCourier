@@ -25,17 +25,16 @@ export async function POST(req: NextRequest) {
   if (!email || !password) return badRequest('اكتب البريد الإلكتروني وكلمة المرور');
 
   const ip = clientIp(req);
-  if (perAccount.isBlocked(email) || perIp.isBlocked(ip)) {
+  if ((await perAccount.isBlocked(email)) || (await perIp.isBlocked(ip))) {
     return NextResponse.json({ error: 'محاولات كثيرة غير صحيحة. حاول مرة أخرى بعد ربع ساعة.' }, { status: 429 });
   }
 
   const supervisor = await getSupervisorByEmail(email);
   if (!supervisor || !canSignIn(supervisor) || !verifyPassword(password, supervisor.password_hash)) {
-    perAccount.recordFailure(email);
-    perIp.recordFailure(ip);
+    await Promise.all([perAccount.recordFailure(email), perIp.recordFailure(ip)]);
     return NextResponse.json({ error: WRONG }, { status: 401 });
   }
-  perAccount.reset(email);
+  await perAccount.reset(email);
   await recordStaffLogin(supervisor.id);
 
   const res = NextResponse.json({ ok: true, must_change_password: supervisor.must_change_password });

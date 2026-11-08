@@ -29,7 +29,7 @@ export async function editDraft(actor: AuditActor, revision: unknown, edit: (dra
     const result = edit(document.draft);
     if (!result.ok) return result;
     const next: SiteDocument = { ...document, draft: result.value, draft_revision: document.draft_revision + 1, draft_updated_at: new Date().toISOString(), draft_updated_by: actor.label };
-    await saveSiteDocument(next);
+    if (!(await saveSiteDocument(next, document.draft_revision))) return STALE_REVISION;
     return { ok: true, value: next };
   });
 }
@@ -50,7 +50,7 @@ export async function publishDraft(actor: AuditActor, revision: unknown, rawNote
       published_by: actor.label,
       versions: [version, ...document.versions].slice(0, MAX_SITE_VERSIONS),
     };
-    await saveSiteDocument(next);
+    if (!(await saveSiteDocument(next, document.draft_revision))) return STALE_REVISION;
     return { ok: true, value: { document: next, parts } };
   });
   if (!outcome.ok) return outcome;
@@ -71,7 +71,7 @@ export async function discardDraft(actor: AuditActor, revision: unknown): Promis
     if (revision !== document.draft_revision) return STALE_REVISION;
     if (!hasUnpublishedChanges(document)) return { ok: false, status: 409, error: 'لا توجد تعديلات غير منشورة' };
     const next: SiteDocument = { ...document, draft: structuredClone(document.published), draft_revision: document.draft_revision + 1, draft_updated_at: new Date().toISOString(), draft_updated_by: actor.label };
-    await saveSiteDocument(next);
+    if (!(await saveSiteDocument(next, document.draft_revision))) return STALE_REVISION;
     return { ok: true, value: next };
   });
   if (outcome.ok) await audit(actor, 'site.draft_discarded', { targetType: 'site', targetId: 'draft', summary: 'تجاهل تعديلات الموقع غير المنشورة والعودة للنسخة المنشورة' });
@@ -87,7 +87,7 @@ export async function restoreVersion(actor: AuditActor, revision: unknown, versi
     if (!version) return { ok: false, status: 404, error: 'النسخة غير موجودة' };
     restoredAt = version.published_at;
     const next: SiteDocument = { ...document, draft: structuredClone(version.content), draft_revision: document.draft_revision + 1, draft_updated_at: new Date().toISOString(), draft_updated_by: actor.label };
-    await saveSiteDocument(next);
+    if (!(await saveSiteDocument(next, document.draft_revision))) return STALE_REVISION;
     return { ok: true, value: next };
   });
   if (outcome.ok) {

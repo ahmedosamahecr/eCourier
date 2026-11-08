@@ -29,20 +29,20 @@ export async function storeVendorLogo(vendor: Vendor, file: FormDataEntryValue |
   if (processed.mimeType === 'application/pdf') return { ok: false, status: 400, error: 'الشعار صورة فقط: JPEG أو PNG أو WebP' };
   if (processed.bytes.byteLength > MAX_LOGO_BYTES) return { ok: false, status: 413, error: 'حجم الشعار أكبر من 2 ميجابايت' };
   if (!hasRoomFor(processed.bytes.byteLength)) return { ok: false, status: 503, error: UPLOAD_ERROR_MESSAGES.storageFull };
-  const fileId = putFile(processed.bytes, processed.mimeType);
+  const fileId = await putFile(processed.bytes, processed.mimeType);
   const previous = vendor.logo_file_id;
   const updated = await updateVendor(vendor.id, { logo_file_id: fileId, logo_url: logoUrlFor(vendor.id, fileId) });
   if (!updated) {
-    deleteFile(fileId);
+    await deleteFile(fileId);
     return { ok: false, status: 404, error: 'الشركة غير موجودة' };
   }
-  deleteFile(previous);
+  await deleteFile(previous);
   return { ok: true, vendor: updated };
 }
 
 export async function removeVendorLogo(vendor: Vendor): Promise<LogoResult> {
   const updated = await updateVendor(vendor.id, { logo_file_id: null, logo_url: null });
   if (!updated) return { ok: false, status: 404, error: 'الشركة غير موجودة' };
-  deleteFile(vendor.logo_file_id);
+  await deleteFile(vendor.logo_file_id);
   return { ok: true, vendor: updated };
 }

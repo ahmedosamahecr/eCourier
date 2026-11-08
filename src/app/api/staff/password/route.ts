@@ -26,14 +26,14 @@ export async function POST(req: NextRequest) {
   if (problem) return badRequest(problem, { field: 'new_password' });
   if (next === current) return badRequest('اختر كلمة مرور مختلفة عن الحالية', { field: 'new_password' });
 
-  if (perAccount.isBlocked(supervisor.id)) {
+  if (await perAccount.isBlocked(supervisor.id)) {
     return NextResponse.json({ error: 'محاولات كثيرة غير صحيحة. حاول مرة أخرى بعد ربع ساعة.' }, { status: 429 });
   }
   if (!verifyPassword(current, supervisor.password_hash)) {
-    perAccount.recordFailure(supervisor.id);
+    await perAccount.recordFailure(supervisor.id);
     return badRequest('كلمة المرور الحالية غير صحيحة', { field: 'current_password' });
   }
-  perAccount.reset(supervisor.id);
+  await perAccount.reset(supervisor.id);
 
   const updated = await setSupervisorPassword(supervisor.id, hashPassword(next), false);
   if (!updated) return notFound('الحساب غير موجود');

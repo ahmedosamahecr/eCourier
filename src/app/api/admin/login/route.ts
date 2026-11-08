@@ -27,18 +27,17 @@ export async function POST(req: NextRequest) {
   if (!email || !password) return badRequest('اكتب البريد الإلكتروني وكلمة المرور');
 
   const ip = clientIp(req);
-  if (perAccount.isBlocked(email) || perIp.isBlocked(ip)) {
+  if ((await perAccount.isBlocked(email)) || (await perIp.isBlocked(ip))) {
     return NextResponse.json({ error: 'محاولات كثيرة غير صحيحة. حاول مرة أخرى بعد ربع ساعة.' }, { status: 429 });
   }
 
   await ensureBootstrapAdmin();
   const admin = await getSuperAdminByEmail(email);
   if (!admin || !canAdminSignIn(admin) || !verifyPassword(password, admin.password_hash)) {
-    perAccount.recordFailure(email);
-    perIp.recordFailure(ip);
+    await Promise.all([perAccount.recordFailure(email), perIp.recordFailure(ip)]);
     return NextResponse.json({ error: WRONG }, { status: 401 });
   }
-  perAccount.reset(email);
+  await perAccount.reset(email);
   await recordAdminLogin(admin.id);
   await recordOperatorSignIn(admin);
 

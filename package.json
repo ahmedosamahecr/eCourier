@@ -12,7 +12,8 @@
     "test:payroll": "node --test \"src/lib/payroll/__tests__/*.test.ts\" \"src/lib/__tests__/*.test.ts\" \"src/lib/security/__tests__/*.test.ts\" \"src/lib/staff/__tests__/*.test.ts\" \"src/lib/platform/__tests__/*.test.ts\" \"src/lib/site/__tests__/*.test.ts\"",
     "verify": "npm run typecheck && npm run lint && npm test",
     "db:push": "node scripts/db-push.mjs",
-    "db:push:dry": "node scripts/db-push.mjs --dry-run"
+    "db:push:dry": "node scripts/db-push.mjs --dry-run",
+    "db:backup": "node scripts/backup-supabase.mjs"
   },
   "dependencies": {
     "next": "14.2.5",

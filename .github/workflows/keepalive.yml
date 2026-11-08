@@ -1,0 +1,17 @@
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: '17 7 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query application and database health
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 10 https://ecourier.vercel.app/api/health > /dev/null

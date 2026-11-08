@@ -14,8 +14,8 @@ const limiter = createFailureLimiter('site-leads', 5, 60 * 60 * 1000);
 export async function POST(req: Request) {
   if (!isSameOriginRequest(req)) return NextResponse.json({ error: 'طلب غير مسموح' }, { status: 403 });
   const ip = clientIp(req);
-  if (limiter.isBlocked(ip)) return NextResponse.json({ error: 'أرسلت طلبات كثيرة. حاول مرة أخرى بعد ساعة.' }, { status: 429 });
-  limiter.recordFailure(ip);
+  if (await limiter.isBlocked(ip)) return NextResponse.json({ error: 'أرسلت طلبات كثيرة. حاول مرة أخرى بعد ساعة.' }, { status: 429 });
+  await limiter.recordFailure(ip);
   let body: unknown;
   try {
     body = JSON.parse(new TextDecoder().decode(await readLimitedBody(req, 8 * 1024)));

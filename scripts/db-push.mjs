@@ -31,7 +31,7 @@ if (unsupported) {
   process.exit(2);
 }
 
-const supabaseArgs = ['db', 'push', '--linked', ...extraArgs];
+const supabaseArgs = ['db', 'push', '--linked', '--yes', ...extraArgs];
 const isWindows = process.platform === 'win32';
 const command = isWindows ? process.env.ComSpec || 'cmd.exe' : 'supabase';
 const args = isWindows ? ['/d', '/s', '/c', ['supabase', ...supabaseArgs].join(' ')] : supabaseArgs;

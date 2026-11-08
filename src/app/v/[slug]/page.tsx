@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { unstable_noStore as noStore } from 'next/cache';
 import { getApplicantsByVendor, getVendorBySlug, getZonesByVendor } from '@/lib/repository';
 import { vendorThemeStyle } from '@/lib/utils';
 import { EarningsCalculator } from '@/components/landing/EarningsCalculator';
@@ -17,6 +18,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  noStore();
   const vendor = await getVendorBySlug(params.slug);
   if (!vendor) return { title: 'الصفحة غير موجودة' };
   return {
@@ -26,6 +28,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function VendorLandingPage({ params }: { params: { slug: string } }) {
+  noStore();
   const vendor = await getVendorBySlug(params.slug);
   if (!vendor) notFound();
 

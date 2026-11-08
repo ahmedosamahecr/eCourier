@@ -131,6 +131,8 @@ export const mockZones: ServiceZone[] = [
 
 export const DEMO_STAFF_PASSWORD = 'demo1234';
 const demoStaffHash = hashPassword(DEMO_STAFF_PASSWORD);
+export const DEMO_TRACKING_PASSWORD = '1234';
+const demoTrackingHash = hashPassword(DEMO_TRACKING_PASSWORD);
 
 function seedSupervisor(id: string, name: string, email: string, phone: string, role: Supervisor['role'], isOwner = false): Supervisor {
   return {
@@ -339,7 +341,7 @@ function makeApplicant(index: number, plan: SeedPlan): Applicant {
     full_name: name,
     phone: `010${randomInt(10000000, 99999999)}`,
     // Demo only: plain text so seeded applicants can sign in to the tracking portal with "1234".
-    password_hash: '1234',
+    password_hash: demoTrackingHash,
     national_id: nationalId,
     birth_date: parsed.id.birthDate,
     gender: parsed.id.gender,

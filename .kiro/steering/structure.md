@@ -22,6 +22,7 @@ src/
 │   └── api/                   # Route handlers (أغلفة رفيعة فوق repository.ts؛ كل مسار داشبورد يبدأ بـ requireStaff)
 │       ├── admin/              # platform console routes; each starts with requireAdmin / requireAdminTenant (admin/site/: the website editor)
 │       ├── site/               # public: media/[id] (website images), leads (contact requests)
+│       ├── health/             # public GET: no-row Postgres liveness query, no-store
 │       ├── staff/              # login / logout / password لجلسة الفريق
 │       ├── supervisors/        # إدارة الفريق (team.manage)
 │       ├── projects/ branches/ services/
@@ -39,8 +40,10 @@ src/
 │   ├── egypt/national-id.ts     # تحقق الرقم القومي
 │   ├── documents.ts              # قواعد ملفات الهوية/الفيش الجنائي
 │   ├── money.ts                  # عمليات القرش integer (لا floating point)
-│   ├── storage.ts                # تخزين حالي في ذاكرة السيرفر → Supabase Storage لاحقًا
-│   ├── repository.ts              # طبقة الوصول للبيانات (mock أو Supabase)
+│   ├── storage.ts                # private-files Supabase bucket in production; process memory in mock mode
+│   ├── supabaseServer.ts         # server-only service-role client; never import from a Client Component
+│   ├── repositoryState.ts        # versioned JSONB snapshot + optimistic compare-and-swap across Functions
+│   ├── repository.ts             # one contract: mock memory or durable repository_state; operators/audit use dedicated tables
 │   ├── payroll/                   # محرك الحساب + الخدمة + الاختبارات
 │   │   ├── engine.ts               # حساب نقي بلا imports
 │   │   ├── rules.ts, format.ts, payout-sheet.ts, service.ts
@@ -61,21 +64,26 @@ src/
 │   ├── branding/logo.ts           # tenant logo storage, served by GET /api/vendors/[id]/logo
 │   ├── site/                      # platform website CMS
 │   │   ├── types.ts, schema.ts, validate.ts, links.ts, markup.ts, operations.ts, seed.ts, read.ts, render.ts  # pure (browser and server)
-│   │   ├── store.ts, media.ts      # .data/site/ file store (lock + globalThis cache), website images
+│   │   ├── store.ts, media.ts      # Supabase CMS tables/site-media in production; .data/site in mock mode
 │   │   ├── service.ts, http.ts, public.ts  # revision checks, publish/discard/restore, leads; editor answers; published/draft readers
 │   │   └── __tests__/
 │   └── security/
 │       ├── password.ts             # scrypt من node:crypto
 │       ├── password-rules.ts
-│       ├── rate-limit.ts
-│       └── signing.ts              # توقيع الروابط المؤقتة، مفتاحه APP_SECRET
+│       ├── rate-limit.ts           # HMAC-keyed Supabase counters in production; process map in mock mode
+│       ├── runtime.ts              # production-mode and Secure-cookie decisions
+│       └── signing.ts              # temporary links and sessions; APP_SECRET fails closed in production
 └── types/index.ts                 # كل الأنواع المشتركة (Applicant, Project, Payslip...)
 
-supabase/migrations/               # 0001_init, 0002_identity_documents, 0003_projects_payroll, 0005_supervisor_roles, 0006_platform_admin, 0007_site_cms
+supabase/migrations/               # 0001-0014: schema, CMS, server-only RLS, repository state, shared rate limits
+scripts/backup-supabase.mjs        # export every app table and Storage object to ignored backups/
+scripts/db-push.mjs                # migration guard pinned to the eCourier project ref
 scripts/smoke-rbac.mjs             # اختبار دخاني للصلاحيات ضد السيرفر المحلي
 scripts/smoke-admin.mjs            # platform console smoke test against the local server
 scripts/smoke-site.mjs             # website and editor smoke test against the local server
-.data/                             # git-ignored mock storage kept across restarts (site/: content.json, leads.json, media/)
+.github/workflows/deploy.yml       # verify, prebuilt deploy, explicit HTTP checks, then production promotion
+.github/workflows/keepalive.yml    # database health query every three days for the Free plan
+.data/                             # mock mode only; git-ignored local website content and media
 .kiro/
 ├── settings/mcp.json              # MCP servers (context7, github, git مفعّلين؛ باقي معطّل)
 ├── steering/                       # هذا المجلد

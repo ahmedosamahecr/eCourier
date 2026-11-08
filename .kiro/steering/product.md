@@ -25,16 +25,19 @@ inclusion: always
 | `/v/[slug]/track` | بوابة متابعة المتقدم |
 | `/v/[slug]/portal` | بوابة المندوب (PWA) — تقفيلات أسبوعية، خدمات، حساب |
 
-## حالة البيانات الحالية (مهم جدًا)
-- **البيئة تعمل بالكامل على `NEXT_PUBLIC_DATA_SOURCE=mock`** — بيانات في الذاكرة
-  (in-memory repository) وليست Supabase حقيقي. لا تفترض وجود اتصال قاعدة بيانات فعلي
-  إلا بعد تأكيد أن `NEXT_PUBLIC_DATA_SOURCE=supabase`.
-- يوجد spec معتمد (`.kiro/specs/production-guardrails/requirements.md`) لخطة
-  "production-readiness" — ترحيل Supabase هو الـ Task 5 فيها، ولازم تراجعه قبل أي شغل
-  على الاتصال الحقيقي بقاعدة البيانات.
-- 3 migrations جاهزة في `supabase/migrations/` (init, identity_documents,
-  projects_payroll) — الـ schema مُصممة من قبل، لسه مش مربوطة فعليًا.
-- Added since: `0005_supervisor_roles`, `0006_platform_admin`, `0007_site_cms`; none is wired yet.
+## Current data source (production)
+- Production and Preview run with `NEXT_PUBLIC_DATA_SOURCE=supabase` against the single eCourier
+  project `rxfsihfddvjyzzmbjupg` in Frankfurt. The current trial uses synthetic data only.
+- `src/lib/repository.ts` persists its complete contract in the versioned `repository_state` JSONB
+  row with optimistic compare-and-swap. Operators/audit and website CMS use dedicated tables;
+  private documents/logos use `private-files`, marketing media uses `site-media`.
+- Every application table has RLS enabled and grants no access to `anon` or `authenticated`; only
+  server code may use `SUPABASE_SERVICE_ROLE_KEY` through `src/lib/supabaseServer.ts`.
+- `.kiro/specs/production-guardrails/requirements.md` remains the broader hardening plan. Its
+  critical signing and Secure-cookie subset is implemented; request envelopes and full CI
+  characterization remain separate follow-up work.
+- Migrations `0001` through `0014` are applied. Run `npm run db:push:dry` before every future push
+  that adds a migration and `npm run db:backup` before risky database work.
 
 ## حسابات تجريبية جاهزة
 - بوابة المتابعة: كود `1234` لأي متقدم تجريبي.
@@ -83,9 +86,9 @@ Our own sales website (not the tenants' `/v/[slug]` pages). Spec: `.kiro/specs/p
 - **Live data stays live:** pricing reads the non-archived plans, the hero numbers are counted from
   the platform; content holds only their labels. Never retype prices into content.
 - **Roles:** `super_admin` edits and publishes (`site.manage`); `support` reads (`platform.view`).
-- **Storage (mock mode):** `.data/site/` (`content.json`, `leads.json`, `media/`), git-ignored, kept
-  across restarts. The seed applies only when `content.json` is missing; delete `.data/site` with the
-  server stopped to reset. Supabase tables are drafted in `0007_site_cms.sql`, not wired.
+- **Storage:** Supabase mode uses `site_documents`, `site_versions`, `site_leads` and the public
+  `site-media` bucket. Local mock mode alone uses `.data/site/`. Published content and live plans
+  use `noStore()`, so a publish or price edit is visible on the following request.
 - **Seed content is sample text** (testimonials, numbers, contact details, terms, privacy) that the
   owner must replace before launch.
 - **Not built yet:** e-mail or WhatsApp notification of new contact requests, drag-and-drop ordering

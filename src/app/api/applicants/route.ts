@@ -10,6 +10,7 @@ import { BodyTooLarge, isSameOriginRequest, readMultipartForm } from '@/lib/http
 import { MAX_UPLOAD_BYTES, UPLOAD_ERROR_MESSAGES } from '@/lib/uploads/limits';
 import { processUploadedFile, UploadRejected, type ProcessedUpload } from '@/lib/uploads/process';
 import { deleteFile, hasRoomFor, putFile } from '@/lib/storage';
+import { hashPassword } from '@/lib/security/password';
 
 const VEHICLES: VehicleType[] = ['motorcycle', 'scooter', 'bicycle'];
 
@@ -106,7 +107,7 @@ export async function POST(req: NextRequest) {
   const storedIds: string[] = [];
   try {
     for (const item of accepted) {
-      const fileId = putFile(item.processed.bytes, item.processed.mimeType);
+      const fileId = await putFile(item.processed.bytes, item.processed.mimeType);
       storedIds.push(fileId);
       documents[item.type] = documentRecord(item.processed, fileId, 'applicant', datesFor(item.type, item.date));
     }
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest) {
       vendor_id: vendorId,
       full_name: fullName,
       phone,
-      password_hash: password, // demo only — a real backend hashes this server-side
+      password_hash: hashPassword(password),
       national_id: idCheck.id.value,
       birth_date: idCheck.id.birthDate,
       gender: idCheck.id.gender,
@@ -125,7 +126,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ application_code: applicant.application_code, id: applicant.id }, { status: 201 });
   } catch (error) {
-    storedIds.forEach(deleteFile);
+    await Promise.all(storedIds.map((id) => deleteFile(id)));
     throw error;
   }
 }
