@@ -19,7 +19,7 @@ CREATE UNIQUE INDEX super_admins_email_lower ON super_admins (lower(email));
 
 -- 2. Plans (entitlements JSONB: key → true/false, a number, or null = unlimited)
 CREATE TABLE plans (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   code VARCHAR(32) NOT NULL UNIQUE CHECK (code ~ '^[a-z0-9-]{2,32}$'),
   name VARCHAR(80) NOT NULL,
   description TEXT NOT NULL DEFAULT '',
@@ -36,7 +36,7 @@ CREATE TABLE plans (
 
 -- 3. Coupons and redemptions
 CREATE TABLE coupons (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   code VARCHAR(24) NOT NULL CHECK (code ~ '^[A-Z0-9][A-Z0-9-]{2,23}$'),
   description TEXT NOT NULL DEFAULT '',
   discount_type VARCHAR(10) NOT NULL CHECK (discount_type IN ('percent', 'fixed')),
@@ -59,7 +59,7 @@ CREATE TABLE coupons (
 CREATE UNIQUE INDEX coupons_code_unique ON coupons (upper(code));
 
 CREATE TABLE coupon_redemptions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   coupon_id UUID NOT NULL REFERENCES coupons(id),
   vendor_id UUID NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
   plan_id UUID NOT NULL REFERENCES plans(id),
@@ -127,7 +127,7 @@ ALTER TABLE vendors ALTER COLUMN password_hash DROP NOT NULL;
 
 -- 8. Audit log (append-only). vendor_id has no FK on purpose: history survives a deleted tenant.
 CREATE TABLE platform_audit_events (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actor_type VARCHAR(10) NOT NULL CHECK (actor_type IN ('operator', 'system')),
   actor_id UUID REFERENCES super_admins(id),

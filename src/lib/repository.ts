@@ -73,6 +73,7 @@ import {
 } from './mockPlatformData';
 import { generateAppCode } from './calculator';
 import { calculatePayslip } from './payroll/engine';
+import { getSupabaseServerClient, usesSupabaseDataSource } from './supabaseServer';
 
 interface Store {
   vendors: Vendor[];
@@ -798,11 +799,25 @@ export function withoutAdminCredentials({ password_hash: _password, ...operator 
   return operator;
 }
 
+function supabaseRepositoryError(operation: string, error: { code?: string }): Error {
+  return new Error(`Supabase repository operation failed: ${operation}${error.code ? ` (${error.code})` : ''}`);
+}
+
 export async function getSuperAdmins(): Promise<SuperAdmin[]> {
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient().from('super_admins').select('*').order('created_at', { ascending: true });
+    if (error) throw supabaseRepositoryError('getSuperAdmins', error);
+    return (data ?? []) as SuperAdmin[];
+  }
   return delay([...db.superAdmins]);
 }
 
 export async function getSuperAdminById(id: string): Promise<SuperAdmin | null> {
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient().from('super_admins').select('*').eq('id', id).maybeSingle();
+    if (error) throw supabaseRepositoryError('getSuperAdminById', error);
+    return data as SuperAdmin | null;
+  }
   return delay(db.superAdmins.find((a) => a.id === id) ?? null);
 }
 
@@ -810,6 +825,11 @@ export async function getSuperAdminById(id: string): Promise<SuperAdmin | null> 
 export async function getSuperAdminByEmail(email: string): Promise<SuperAdmin | null> {
   const wanted = email.trim().toLowerCase();
   if (!wanted) return delay(null);
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient().from('super_admins').select('*').eq('email', wanted).maybeSingle();
+    if (error) throw supabaseRepositoryError('getSuperAdminByEmail', error);
+    return data as SuperAdmin | null;
+  }
   return delay(db.superAdmins.find((a) => a.email.toLowerCase() === wanted) ?? null);
 }
 
@@ -824,6 +844,16 @@ export interface NewSuperAdminInput {
 /** Refuses a duplicate email (returns null), so a racing bootstrap or double submit cannot create two rows. */
 export async function createSuperAdmin(input: NewSuperAdminInput): Promise<SuperAdmin | null> {
   const email = input.email.trim().toLowerCase();
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient()
+      .from('super_admins')
+      .insert({ ...input, email, is_active: true })
+      .select('*')
+      .single();
+    if (error?.code === '23505') return null;
+    if (error) throw supabaseRepositoryError('createSuperAdmin', error);
+    return data as SuperAdmin;
+  }
   if (db.superAdmins.some((a) => a.email.toLowerCase() === email)) return delay(null);
   const admin: SuperAdmin = {
     id: uid('op'),
@@ -843,6 +873,11 @@ export async function createSuperAdmin(input: NewSuperAdminInput): Promise<Super
 export type SuperAdminPatch = Partial<Pick<SuperAdmin, 'name' | 'role' | 'is_active'>>;
 
 export async function updateSuperAdmin(id: string, patch: SuperAdminPatch): Promise<SuperAdmin | null> {
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient().from('super_admins').update(patch).eq('id', id).select('*').maybeSingle();
+    if (error) throw supabaseRepositoryError('updateSuperAdmin', error);
+    return data as SuperAdmin | null;
+  }
   const idx = db.superAdmins.findIndex((a) => a.id === id);
   if (idx === -1) return delay(null);
   db.superAdmins[idx] = { ...db.superAdmins[idx], ...patch };
@@ -851,6 +886,16 @@ export async function updateSuperAdmin(id: string, patch: SuperAdminPatch): Prom
 
 /** New hash; a changed hash invalidates every operator and support token signed with the old one. */
 export async function setSuperAdminPassword(id: string, passwordHash: string, mustChange: boolean): Promise<SuperAdmin | null> {
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient()
+      .from('super_admins')
+      .update({ password_hash: passwordHash, must_change_password: mustChange })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw supabaseRepositoryError('setSuperAdminPassword', error);
+    return data as SuperAdmin | null;
+  }
   const idx = db.superAdmins.findIndex((a) => a.id === id);
   if (idx === -1) return delay(null);
   db.superAdmins[idx] = { ...db.superAdmins[idx], password_hash: passwordHash, must_change_password: mustChange };
@@ -858,6 +903,11 @@ export async function setSuperAdminPassword(id: string, passwordHash: string, mu
 }
 
 export async function recordAdminLogin(id: string): Promise<void> {
+  if (usesSupabaseDataSource()) {
+    const { error } = await getSupabaseServerClient().from('super_admins').update({ last_login_at: new Date().toISOString() }).eq('id', id);
+    if (error) throw supabaseRepositoryError('recordAdminLogin', error);
+    return;
+  }
   const idx = db.superAdmins.findIndex((a) => a.id === id);
   if (idx !== -1) db.superAdmins[idx] = { ...db.superAdmins[idx], last_login_at: new Date().toISOString() };
   return delay(undefined);
@@ -867,6 +917,11 @@ export type NewAuditEvent = Omit<PlatformAuditEvent, 'id' | 'at'>;
 
 /** Append-only: there is no update or delete for audit events anywhere in the repository. */
 export async function appendAuditEvent(event: NewAuditEvent): Promise<PlatformAuditEvent> {
+  if (usesSupabaseDataSource()) {
+    const { data, error } = await getSupabaseServerClient().from('platform_audit_events').insert(event).select('*').single();
+    if (error) throw supabaseRepositoryError('appendAuditEvent', error);
+    return data as PlatformAuditEvent;
+  }
   const stored: PlatformAuditEvent = { ...event, id: uid('ae'), at: new Date().toISOString() };
   db.auditEvents.push(stored);
   return delay(stored);
@@ -1032,6 +1087,15 @@ export async function getAllSupervisors(): Promise<Supervisor[]> {
 /** Newest first. */
 export async function getAuditEvents(query: AuditQuery = {}): Promise<PlatformAuditEvent[]> {
   const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
+  if (usesSupabaseDataSource()) {
+    let request = getSupabaseServerClient().from('platform_audit_events').select('*').order('at', { ascending: false }).limit(limit);
+    if (query.vendorId) request = request.eq('vendor_id', query.vendorId);
+    if (query.actions?.length) request = request.in('action', [...query.actions]);
+    if (query.before) request = request.lt('at', query.before);
+    const { data, error } = await request;
+    if (error) throw supabaseRepositoryError('getAuditEvents', error);
+    return (data ?? []) as PlatformAuditEvent[];
+  }
   const before = query.before ? Date.parse(query.before) : Number.POSITIVE_INFINITY;
   const rows = db.auditEvents
     .filter((e) => (query.vendorId ? e.vendor_id === query.vendorId : true))

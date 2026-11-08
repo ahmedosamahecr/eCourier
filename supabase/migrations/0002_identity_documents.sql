@@ -27,9 +27,10 @@ CREATE UNIQUE INDEX applicants_vendor_phone_key ON applicants(vendor_id, phone);
 -- File bytes belong in a PRIVATE storage bucket keyed by file_id; they are served only through
 -- /api/files/[fileId] with a signed, short-lived link. Never give the bucket a public URL.
 
--- Fast "licenses expiring soon" queries for the dashboard alerts
+-- Dates are normalized as YYYY-MM-DD, so indexing the JSON text is chronological and avoids
+-- PostgreSQL's non-immutable text-to-date cast in an index expression.
 CREATE INDEX idx_applicants_license_expiry
-    ON applicants (((documents -> 'driving_license' ->> 'expires_on')::date))
+    ON applicants ((documents -> 'driving_license' ->> 'expires_on'))
     WHERE documents ? 'driving_license';
 
 -- 3. Governorate lookup (digits 8-9 of the national ID), editable by the platform admin

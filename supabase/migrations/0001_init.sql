@@ -2,11 +2,11 @@
 -- eCourier — Initial Schema
 -- ============================================================
 
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- gen_random_uuid() is built into the PostgreSQL versions used by Supabase.
 
 -- 1. SUPER ADMIN TABLE
 CREATE TABLE super_admins (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -14,7 +14,7 @@ CREATE TABLE super_admins (
 
 -- 2. VENDORS / DSPs TABLE
 CREATE TABLE vendors (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     company_name VARCHAR(255) NOT NULL,
     owner_name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
@@ -38,7 +38,7 @@ CREATE TABLE vendors (
 
 -- 3. SUPERVISORS TABLE
 CREATE TABLE supervisors (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vendor_id UUID REFERENCES vendors(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255),
@@ -48,7 +48,7 @@ CREATE TABLE supervisors (
 
 -- 4. SERVICE ZONES TABLE
 CREATE TABLE service_zones (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vendor_id UUID REFERENCES vendors(id) ON DELETE CASCADE,
     zone_name VARCHAR(100) NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
@@ -57,7 +57,7 @@ CREATE TABLE service_zones (
 
 -- 5. APPLICANTS / COURIERS TABLE
 CREATE TABLE applicants (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vendor_id UUID REFERENCES vendors(id) ON DELETE CASCADE,
     application_code VARCHAR(20) UNIQUE NOT NULL, -- Format: #AMZ-XXXX
     full_name VARCHAR(255) NOT NULL,
@@ -75,7 +75,7 @@ CREATE TABLE applicants (
 
 -- 6. APPLICANT NOTES & MESSAGES TABLE
 CREATE TABLE applicant_notes (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     applicant_id UUID REFERENCES applicants(id) ON DELETE CASCADE,
     author_type VARCHAR(20) NOT NULL, -- 'vendor', 'supervisor', 'applicant'
     author_id UUID NOT NULL,
@@ -87,7 +87,7 @@ CREATE TABLE applicant_notes (
 
 -- 7. BILLING & PAYMENTS LOGS
 CREATE TABLE payment_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vendor_id UUID REFERENCES vendors(id) ON DELETE CASCADE,
     amount DECIMAL(10,2) NOT NULL DEFAULT 200.00,
     payment_method VARCHAR(50) DEFAULT 'vodafone_cash',
