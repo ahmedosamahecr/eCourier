@@ -17,6 +17,7 @@ import {
 import { platformCan } from '@/lib/platform/permissions';
 import { SUPPORT_COOKIE } from '@/lib/platform/session';
 import { isSameOriginRequest } from '@/lib/http/request-guards';
+import { secureSessionCookies } from '@/lib/security/runtime.ts';
 import { forbidden, notFound, unauthorized } from '@/lib/http/json';
 
 /**
@@ -208,12 +209,12 @@ export function setStaffCookie(res: NextResponse, supervisor: Supervisor): void 
     value: createStaffToken(supervisor.id, supervisor.password_hash ?? ''),
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureSessionCookies(),
     path: '/',
     maxAge: STAFF_SESSION_TTL_SECONDS,
   });
 }
 
 export function clearStaffCookie(res: NextResponse): void {
-  res.cookies.set({ name: STAFF_COOKIE, value: '', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 0 });
+  res.cookies.set({ name: STAFF_COOKIE, value: '', httpOnly: true, sameSite: 'lax', secure: secureSessionCookies(), path: '/', maxAge: 0 });
 }

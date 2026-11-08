@@ -7,6 +7,7 @@ import { getSuperAdminById, getVendorById } from '@/lib/repository';
 import { ADMIN_SESSION_TTL_SECONDS, adminTokenSubject, createAdminToken, verifyAdminToken } from '@/lib/security/signing';
 import { isSameOriginRequest } from '@/lib/http/request-guards';
 import { forbidden, notFound, unauthorized } from '@/lib/http/json';
+import { secureSessionCookies } from '@/lib/security/runtime.ts';
 import { platformPermissionsOf, type PlatformPermission } from './permissions';
 
 /**
@@ -106,7 +107,7 @@ export function safeAdminNextPath(raw: string | string[] | undefined): string {
   return value;
 }
 
-const cookieBase = { httpOnly: true, sameSite: 'strict' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
+const cookieBase = { httpOnly: true, sameSite: 'strict' as const, secure: secureSessionCookies(), path: '/' };
 
 export function setAdminCookie(res: NextResponse, admin: SuperAdmin): void {
   res.cookies.set({ ...cookieBase, name: ADMIN_COOKIE, value: createAdminToken(admin.id, admin.password_hash ?? ''), maxAge: ADMIN_SESSION_TTL_SECONDS });

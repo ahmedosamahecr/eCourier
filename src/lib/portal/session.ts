@@ -4,6 +4,7 @@ import type { NextRequest, NextResponse } from 'next/server';
 import type { Applicant, PortalApplicant, Vendor } from '@/types';
 import { getApplicantById, getVendorBySlug } from '@/lib/repository';
 import { createPortalToken, PORTAL_SESSION_TTL_SECONDS, portalTokenSubject, verifyPortalToken } from '@/lib/security/signing';
+import { secureSessionCookies } from '@/lib/security/runtime.ts';
 import { portalPaths } from './paths';
 
 /**
@@ -78,13 +79,13 @@ export function setPortalCookie(res: NextResponse, applicant: Applicant): void {
     value: createPortalToken(applicant.id, applicant.portal_password_hash ?? ''),
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureSessionCookies(),
     path: '/',
     maxAge: PORTAL_SESSION_TTL_SECONDS,
   });
 }
 
 export function clearPortalCookie(res: NextResponse): void {
-  res.cookies.set({ name: PORTAL_COOKIE, value: '', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 0 });
+  res.cookies.set({ name: PORTAL_COOKIE, value: '', httpOnly: true, sameSite: 'lax', secure: secureSessionCookies(), path: '/', maxAge: 0 });
 }
 

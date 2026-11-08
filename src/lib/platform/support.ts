@@ -7,9 +7,10 @@ import type { NextResponse } from 'next/server';
 import type { SuperAdmin, Vendor } from '@/types';
 import { SUPPORT_SESSION_TTL_SECONDS, createSupportToken } from '@/lib/security/signing';
 import { SUPPORT_COOKIE } from './session';
+import { secureSessionCookies } from '@/lib/security/runtime.ts';
 import { audit, operatorActor } from './service';
 
-const cookieBase = { httpOnly: true, sameSite: 'strict' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
+const cookieBase = { httpOnly: true, sameSite: 'strict' as const, secure: secureSessionCookies(), path: '/' };
 
 export function setSupportCookie(res: NextResponse, admin: SuperAdmin, vendorId: string): void {
   res.cookies.set({ ...cookieBase, name: SUPPORT_COOKIE, value: createSupportToken(admin.id, vendorId, admin.password_hash ?? ''), maxAge: SUPPORT_SESSION_TTL_SECONDS });

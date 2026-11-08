@@ -1,19 +1,23 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { isProductionRuntime } from './runtime.ts';
 
 /**
  * HMAC-SHA256 signatures for two things (pattern from Couriers System `src/lib/storage/signed-url.ts`):
  *  - short-lived links to private document files, so a copied or logged link stops working;
  *  - the applicant session token issued by the tracking portal login, which authorizes uploads.
  *
- * Key: APP_SECRET (32+ characters). Without it (local demo) a random key is made per process;
- * links and sessions then end with the process, like the in-memory data they point to.
+ * Key: APP_SECRET (32+ characters). Development and tests may use one process-local random key.
+ * Production fails closed instead of issuing values that another process cannot verify.
  */
 
 const globalKey = globalThis as typeof globalThis & { __deliveryflowSigningKeyV1?: Buffer };
 
 function signingKey(): Buffer {
-  const configured = process.env.APP_SECRET;
+  const configured = process.env['APP_SECRET'];
   if (configured && configured.length >= 32) return Buffer.from(configured, 'utf8');
+  if (isProductionRuntime()) {
+    throw new Error('APP_SECRET is required in production and must contain at least 32 characters.');
+  }
   return (globalKey.__deliveryflowSigningKeyV1 ??= randomBytes(32));
 }
 
