@@ -53,16 +53,38 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          verify_url() {
+            local base="$1"
+            local path
+            for path in / /sitemap.xml /admin/login; do
+              healthy=false
+              for attempt in {1..12}; do
+                if curl --fail --silent --show-error --location --max-time 30 "${base%/}${path}" > /dev/null; then
+                  healthy=true
+                  break
+                fi
+                sleep 5
+              done
+              if [[ "$healthy" != "true" ]]; then
+                echo "Deployment health check failed: $path" >&2
+                return 1
+              fi
+            done
+          }
+
           if [[ "$GITHUB_REF_NAME" == "main" ]]; then
             vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
             vercel build --prod --token="$VERCEL_TOKEN"
-            url="$(vercel deploy --prebuilt --prod --skip-domain --verify --yes --token="$VERCEL_TOKEN")"
+            url="$(vercel deploy --prebuilt --prod --skip-domain --yes --token="$VERCEL_TOKEN")"
+            verify_url "$url"
             vercel promote "$url" --yes --token="$VERCEL_TOKEN"
             environment="production"
           else
             vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
             vercel build --token="$VERCEL_TOKEN"
-            url="$(vercel deploy --prebuilt --verify --yes --token="$VERCEL_TOKEN")"
+            url="$(vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN")"
+            verify_url "$url"
             environment="preview"
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"

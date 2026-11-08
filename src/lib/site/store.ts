@@ -17,6 +17,9 @@ const CONTENT_FILE = path.join(SITE_DATA_DIR, 'content.json');
 const LEADS_FILE = path.join(SITE_DATA_DIR, 'leads.json');
 export const MAX_LEADS = 2000;
 
+/** Vercel's deployed bundle is read-only; Supabase replaces this file store for production writes. */
+const deploymentFileStoreIsReadOnly = process.env.VERCEL === '1';
+
 interface StoreState {
   document: SiteDocument | null;
   leads: SiteLead[] | null;
@@ -31,6 +34,9 @@ export function newSiteId(prefix: string): string {
 }
 
 async function writeAtomic(file: string, data: string): Promise<void> {
+  if (deploymentFileStoreIsReadOnly) {
+    throw new Error('The website file store is read-only on Vercel; production writes require Supabase.');
+  }
   await fs.mkdir(path.dirname(file), { recursive: true });
   const temp = `${file}.${randomBytes(4).toString('hex')}.tmp`;
   await fs.writeFile(temp, data, 'utf8');
@@ -76,7 +82,9 @@ export async function readSiteDocument(): Promise<SiteDocument> {
     state.document = stored;
   } else {
     state.document = initialDocument();
-    await writeAtomic(CONTENT_FILE, JSON.stringify(state.document));
+    // A read must never try to initialize Vercel's read-only deployment filesystem. The bundled
+    // seed remains usable until the production Supabase store is connected.
+    if (!deploymentFileStoreIsReadOnly) await writeAtomic(CONTENT_FILE, JSON.stringify(state.document));
   }
   return state.document;
 }
