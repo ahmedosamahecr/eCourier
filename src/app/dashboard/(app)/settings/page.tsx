@@ -12,6 +12,7 @@ import { requireStaffPage, staffForClient, type StaffSession } from '@/lib/staff
 import type { Permission } from '@/lib/staff/permissions';
 import { SettingsView, type SettingsTab } from '@/components/dashboard/SettingsPanels';
 import { ForbiddenPage } from '@/components/dashboard/ForbiddenPage';
+import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
 
 export const metadata = { title: 'الإعدادات' };
 // Reads the in-memory repository, so render per request.
@@ -21,12 +22,13 @@ export const dynamic = 'force-dynamic';
 const TAB_PERMISSION: Record<SettingsTab, Permission> = {
   calculator: 'vendor.settings',
   appearance: 'vendor.settings',
+  content: 'vendor.settings',
   zones: 'vendor.settings',
   projects: 'vendor.settings',
   services: 'services.manage',
   team: 'team.manage',
 };
-const TAB_ORDER: SettingsTab[] = ['calculator', 'appearance', 'zones', 'team', 'projects', 'services'];
+const TAB_ORDER: SettingsTab[] = ['calculator', 'appearance', 'content', 'zones', 'team', 'projects', 'services'];
 
 function allowedTabsFor(session: StaffSession): SettingsTab[] {
   return TAB_ORDER.filter((tab) => session.permissions.has(TAB_PERMISSION[tab]));
@@ -34,7 +36,13 @@ function allowedTabsFor(session: StaffSession): SettingsTab[] {
 
 export default async function SettingsPage({ searchParams }: { searchParams: { tab?: string } }) {
   const session = await requireStaffPage('/dashboard/settings');
-  const allowedTabs = allowedTabsFor(session);
+  const entitlements = await getTenantEntitlements(session.vendor.id);
+  const allowedTabs = allowedTabsFor(session).filter((tab) => {
+    if (session.support) return true;
+    if (tab === 'services') return entitlements.has('optional_services');
+    if (tab === 'content') return entitlements.has('landing_cms');
+    return true;
+  });
   if (allowedTabs.length === 0) return <ForbiddenPage />;
   const { vendor } = session;
 
@@ -74,6 +82,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { t
       courierCounts={courierCounts}
       allowedTabs={allowedTabs}
       initialTab={initialTab}
+      customBranding={Boolean(session.support) || entitlements.has('custom_branding')}
     />
   );
 }

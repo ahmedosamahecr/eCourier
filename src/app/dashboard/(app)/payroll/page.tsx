@@ -3,6 +3,7 @@ import { cairoToday } from '@/lib/egypt/national-id';
 import { weekStartOf } from '@/lib/payroll/engine';
 import { readWeekStart } from '@/lib/payroll/rules';
 import { loadWeek } from '@/lib/payroll/service';
+import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
 import { PayrollView } from '@/components/payroll/PayrollView';
 import { ForbiddenPage } from '@/components/dashboard/ForbiddenPage';
 
@@ -14,6 +15,10 @@ export const dynamic = 'force-dynamic';
 export default async function PayrollPage({ searchParams }: { searchParams: { week?: string; open?: string } }) {
   const session = await requireStaffPage('/dashboard/payroll');
   if (!session.permissions.has('payroll.read')) return <ForbiddenPage />;
+  const entitlements = await getTenantEntitlements(session.vendor.id);
+  if (!session.support && !entitlements.has('payroll')) {
+    return <ForbiddenPage title="المرتبات غير متاحة في الباقة الحالية" description="يمكن لمالك الشركة التواصل مع إدارة المنصة لترقية الباقة أو تفعيل الميزة." />;
+  }
   const { vendor } = session;
 
   const currentWeek = weekStartOf(cairoToday());

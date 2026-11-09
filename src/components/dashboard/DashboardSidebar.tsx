@@ -12,8 +12,8 @@ import { ROLE_META, hasPermission, type Permission } from '@/lib/staff/permissio
 import type { StaffClientInfo } from '@/lib/staff/session';
 import { signOutStaff } from '@/lib/staff/client';
 import { SubscriptionBadge } from '@/components/ui/Badge';
-import { Avatar } from '@/components/ui/Primitives';
 import { Wordmark } from '@/components/brand/Wordmark';
+import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
 
 interface NavItem {
   href: string;
@@ -30,8 +30,14 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard/settings', label: 'الإعدادات', icon: Settings, anyOf: ['vendor.settings', 'services.manage', 'team.manage'] },
 ];
 
-function visibleNav(staff: StaffClientInfo): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.anyOf.some((p) => hasPermission(staff.permissions, p)));
+export interface DashboardFeatures {
+  payroll: boolean;
+  courierPortal: boolean;
+  customBranding: boolean;
+}
+
+function visibleNav(staff: StaffClientInfo, features: DashboardFeatures): NavItem[] {
+  return NAV_ITEMS.filter((item) => item.anyOf.some((p) => hasPermission(staff.permissions, p)) && (item.href !== '/dashboard/payroll' || features.payroll));
 }
 
 function useActive() {
@@ -63,13 +69,14 @@ function SignOutButton({ className }: { className?: string }) {
 interface Props {
   vendor: Vendor;
   staff: StaffClientInfo;
+  features: DashboardFeatures;
 }
 
 /** Deep Navy sidebar: the brand foundation of the 60-25-10-5 ratio, with the dark-surface wordmark. */
-export function DashboardSidebar({ vendor, staff }: Props) {
+export function DashboardSidebar({ vendor, staff, features }: Props) {
   const isActive = useActive();
   const trialDays = daysUntil(vendor.trial_ends_at);
-  const items = visibleNav(staff);
+  const items = visibleNav(staff, features);
 
   return (
     <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-navy text-white sticky top-0 h-screen">
@@ -119,21 +126,23 @@ export function DashboardSidebar({ vendor, staff }: Props) {
           </span>
           <ExternalLink size={16} className="shrink-0" />
         </a>
-        <a
-          href={`/v/${vendor.slug}/portal/login`}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center justify-between gap-2 h-11 px-3 rounded-sm text-small text-slate-300 hover:text-white hover:bg-white/5 transition-colors duration-150"
-        >
-          <span className="truncate font-medium">بورتال المندوبين</span>
-          <ExternalLink size={16} className="shrink-0" />
-        </a>
+        {features.courierPortal && (
+          <a
+            href={`/v/${vendor.slug}/portal/login`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between gap-2 h-11 px-3 rounded-sm text-small text-slate-300 hover:text-white hover:bg-white/5 transition-colors duration-150"
+          >
+            <span className="truncate font-medium">بورتال المندوبين</span>
+            <ExternalLink size={16} className="shrink-0" />
+          </a>
+        )}
       </div>
 
       <div className="mt-auto p-3 space-y-2">
         <div className="rounded-md border border-white/10 bg-white/5 p-4">
           <div className="flex items-center gap-3">
-            <Avatar name={staff.name} color={vendor.theme_color} size="md" />
+            <TenantBrandMark vendor={vendor} size="md" />
             <div className="min-w-0">
               <p className="text-small font-bold truncate">{staff.name}</p>
               <p className="text-caption font-normal text-slate-400 truncate">{vendor.company_name}</p>
@@ -167,9 +176,9 @@ export function DashboardSidebar({ vendor, staff }: Props) {
   );
 }
 
-export function DashboardMobileNav({ vendor, staff }: Props) {
+export function DashboardMobileNav({ vendor, staff, features }: Props) {
   const isActive = useActive();
-  const items = visibleNav(staff);
+  const items = visibleNav(staff, features);
 
   return (
     <>

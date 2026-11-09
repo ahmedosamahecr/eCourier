@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupervisorById, isSupervisorEmailTaken, removeSupervisor, updateSupervisor, withoutStaffCredentials } from '@/lib/repository';
+import { getSupervisorById, getSupervisorsByVendor, isSupervisorEmailTaken, removeSupervisor, updateSupervisor, withRepositoryWrite, withoutStaffCredentials } from '@/lib/repository';
 import { badRequest, fieldError, notFound, readJson } from '@/lib/http/json';
 import { requireStaff, type StaffSession } from '@/lib/staff/session';
 import { readMemberPatch } from '@/lib/staff/team-rules';
+import { getTenantEntitlements, planLimitResponse } from '@/lib/platform/entitlements-server';
 import type { Supervisor } from '@/types';
 
 /** The member with this id in the caller's company, or null (other companies' members do not exist here). */
@@ -31,6 +32,17 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (touchesAccess && member.id === auth.session.supervisor.id) return badRequest('لا يمكنك تغيير دورك أو تعطيل حسابك بنفسك');
   if (patch.email !== undefined && (await isSupervisorEmailTaken(patch.email, member.id))) {
     return fieldError({ field: 'email', message: 'هذا البريد مستخدم لحساب آخر' });
+  }
+  if (patch.is_active === true && !member.is_active) {
+    return withRepositoryWrite(async () => {
+      const current = await teamMember(auth.session, member.id);
+      if (!current) return notFound('العضو غير موجود');
+      const team = await getSupervisorsByVendor(auth.session.vendor.id);
+      const entitlements = await getTenantEntitlements(auth.session.vendor.id);
+      if (!entitlements.allows('max_staff_accounts', team.filter((item) => item.is_active).length)) return planLimitResponse('max_staff_accounts');
+      const updated = await updateSupervisor(current.id, patch);
+      return updated ? NextResponse.json(withoutStaffCredentials(updated)) : notFound('العضو غير موجود');
+    });
   }
 
   const updated = await updateSupervisor(member.id, patch);

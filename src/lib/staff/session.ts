@@ -15,6 +15,9 @@ import {
   verifySupportToken,
 } from '@/lib/security/signing';
 import { platformCan } from '@/lib/platform/permissions';
+import { tenantCanOperate } from '@/lib/platform/tenant-access';
+import { getTenantEntitlements, planLimitResponse } from '@/lib/platform/entitlements-server';
+import type { EntitlementKey } from '@/lib/platform/entitlements';
 import { SUPPORT_COOKIE } from '@/lib/platform/session';
 import { isSameOriginRequest } from '@/lib/http/request-guards';
 import { secureSessionCookies } from '@/lib/security/runtime.ts';
@@ -128,7 +131,7 @@ async function sessionFromCookie(cookieValue: string | undefined, supportValue?:
   const supervisor = await supervisorFromCookie(cookieValue);
   if (!supervisor) return null;
   const vendor = await getVendorById(supervisor.vendor_id);
-  if (!vendor) return null;
+  if (!vendor || !tenantCanOperate(vendor)) return null;
   return { supervisor, vendor, permissions: permissionsOf(supervisor.role), support: null };
 }
 
@@ -137,6 +140,8 @@ export type StaffAuth = { ok: true; session: StaffSession } | { ok: false; respo
 export interface RequireStaffOptions {
   /** Let a member who still holds a one-time password through (only the change-password route). */
   allowPendingPassword?: boolean;
+  /** Plan features required in addition to the member's role permission. */
+  entitlements?: readonly EntitlementKey[];
 }
 
 /**
@@ -158,6 +163,12 @@ export async function requireStaff(req: NextRequest, permission?: Permission, op
     return { ok: false, response: forbidden('غيّر كلمة المرور المؤقتة أولًا') };
   }
   if (permission && !session.permissions.has(permission)) return { ok: false, response: forbidden() };
+  if (!session.support && options.entitlements?.length) {
+    const entitlements = await getTenantEntitlements(session.vendor.id);
+    for (const key of options.entitlements) {
+      if (!entitlements.has(key)) return { ok: false, response: planLimitResponse(key) };
+    }
+  }
   return { ok: true, session };
 }
 
@@ -167,8 +178,13 @@ export type StaffApplicantAuth = { ok: true; session: StaffSession; applicant: A
  * `requireStaff` plus the applicant a route works on, in the caller's own company. Applicants of
  * other companies answer 404, exactly like ids that do not exist.
  */
-export async function requireStaffApplicant(req: NextRequest, permission: Permission, applicantId: string): Promise<StaffApplicantAuth> {
-  const auth = await requireStaff(req, permission);
+export async function requireStaffApplicant(
+  req: NextRequest,
+  permission: Permission,
+  applicantId: string,
+  options: RequireStaffOptions = {}
+): Promise<StaffApplicantAuth> {
+  const auth = await requireStaff(req, permission, options);
   if (!auth.ok) return auth;
   const applicant = await getApplicantById(applicantId);
   if (!applicant || applicant.vendor_id !== auth.session.vendor.id) return { ok: false, response: notFound('المتقدم غير موجود') };

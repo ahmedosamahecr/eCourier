@@ -250,6 +250,16 @@ async function main() {
   const ownerCookie = cookieFrom(ownerChanged.setCookie, 'ecourier_staff');
   const ownerTeam = await request('GET', '/api/supervisors', { cookie: ownerCookie });
   ok(ownerChanged.status === 200 && ownerTeam.status === 200, 'the owner chooses a password and then manages their own team', `${ownerChanged.status} ${ownerTeam.status}`);
+
+  // Platform suspension closes every tenant surface immediately; reactivation restores the same signed session.
+  const suspendedA = await request('POST', `/api/admin/tenants/${tenantA?.id}/status`, { cookie: root.cookie, body: { action: 'suspend', reason: 'اختبار دخاني: ربط إيقاف الشركة' } });
+  const blockedDashboard = await request('GET', '/api/projects', { cookie: ownerCookie });
+  const blockedLanding = await request('GET', `/v/${tenantA?.slug}`);
+  const blockedLogin = await request('POST', '/api/staff/login', { body: { email: ownerA?.email, password: ownerPassword } });
+  ok(suspendedA.status === 200 && blockedDashboard.status === 401 && blockedLogin.status === 403 && !blockedLanding.text.includes(tenantA?.company_name ?? '__missing__'), 'suspension closes dashboard login, open sessions and the public tenant page');
+  const reactivatedA = await request('POST', `/api/admin/tenants/${tenantA?.id}/status`, { cookie: root.cookie, body: { action: 'reactivate', reason: 'اختبار دخاني: إعادة الشركة' } });
+  const restoredDashboard = await request('GET', '/api/projects', { cookie: ownerCookie });
+  ok(reactivatedA.status === 200 && restoredDashboard.status === 200, 'reactivation restores the existing tenant session');
   const dupeEmail = await provision(tenantBody('d', { email: `ops-${run}-a@smoke.test` }));
   ok(dupeEmail.status === 400 && dupeEmail.json?.field === 'email', 'a company email in use is refused', String(dupeEmail.status));
   const dupeOwner = await provision(tenantBody('d', { owner_email: ownerA?.email }));
@@ -322,6 +332,21 @@ async function main() {
   const cleared = await override('payroll_export', 'DELETE', { reason: 'اختبار دخاني: العودة للباقة' });
   const exportBack = (await entitlementsOf(tenantA?.id)).find((e) => e.key === 'payroll_export');
   ok(cleared.status === 200 && exportBack?.source !== 'override' && exportBack?.value === true, 'clearing returns the key to the plan value');
+
+  const payrollOff = await override('payroll', 'PUT', { value: false, reason: 'اختبار دخاني: تعطيل المرتبات' });
+  const blockedPayroll = await request('GET', '/api/payroll/weeks/2020-01-05', { cookie: ownerCookie });
+  ok(payrollOff.status === 200 && blockedPayroll.status === 403 && blockedPayroll.json?.code === 'plan_limit', 'a disabled payroll feature is enforced by its API');
+  await override('payroll', 'DELETE', { reason: 'اختبار دخاني: إعادة المرتبات' });
+
+  const servicesOff = await override('optional_services', 'PUT', { value: false, reason: 'اختبار دخاني: تعطيل الخدمات' });
+  const blockedServices = await request('GET', '/api/services', { cookie: ownerCookie });
+  ok(servicesOff.status === 200 && blockedServices.status === 403 && blockedServices.json?.code === 'plan_limit', 'disabled optional services are enforced by their API');
+  await override('optional_services', 'DELETE', { reason: 'اختبار دخاني: إعادة الخدمات' });
+
+  const portalOff = await override('courier_portal', 'PUT', { value: false, reason: 'اختبار دخاني: تعطيل البورتال' });
+  const blockedPortal = await request('POST', '/api/portal/login', { body: { slug: tenantA?.slug, username: 'missing-user', password: 'irrelevant-password' } });
+  ok(portalOff.status === 200 && blockedPortal.status === 403 && blockedPortal.json?.code === 'plan_limit', 'a disabled courier portal is enforced before account lookup');
+  await override('courier_portal', 'DELETE', { reason: 'اختبار دخاني: إعادة البورتال' });
 
   console.log('\nprofile and slug');
   const profile = (body) => request('PATCH', `/api/admin/tenants/${tenantB?.id}/profile`, { cookie: root.cookie, body });

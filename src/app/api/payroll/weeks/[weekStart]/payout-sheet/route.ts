@@ -12,7 +12,7 @@ import { requireStaff } from '@/lib/staff/session';
  * Published payslips only by default (what is ready to be paid); `status=all` adds drafts and paid ones.
  */
 export async function GET(req: NextRequest, { params }: { params: { weekStart: string } }) {
-  const auth = await requireStaff(req, 'payroll.read');
+  const auth = await requireStaff(req, 'payroll.read', { entitlements: ['payroll', 'payroll_export'] });
   if (!auth.ok) return auth.response;
   const vendorId = auth.session.vendor.id;
   const week = readWeekStart(params.weekStart);

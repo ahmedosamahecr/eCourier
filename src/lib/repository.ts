@@ -145,6 +145,12 @@ function uid(prefix: string): string {
   return `${prefix}-${crypto.randomUUID()}`;
 }
 
+/** One optimistic transaction for route-level checks followed by one or more repository writes. */
+export async function withRepositoryWrite<TResult>(operation: () => Promise<TResult>): Promise<TResult> {
+  if (shouldUsePersistentRepositoryState()) return withPersistentRepositoryState(createInitialStore, true, operation);
+  return operation();
+}
+
 // ---------------- Vendors ----------------
 
 export async function getVendors(): Promise<Vendor[]> {

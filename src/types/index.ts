@@ -75,6 +75,37 @@ export interface PlatformAuditEvent {
   details: Record<string, unknown>;
 }
 
+export type LandingIcon =
+  | 'wallet'
+  | 'calendar-clock'
+  | 'user-check'
+  | 'radar'
+  | 'graduation-cap'
+  | 'map-pinned'
+  | 'clipboard-check'
+  | 'shield-check'
+  | 'truck'
+  | 'phone'
+  | 'star'
+  | 'heart-handshake'
+  | 'clock'
+  | 'bike';
+
+export interface LandingFeature { icon: LandingIcon; title: string; description: string }
+export interface LandingStep { icon: LandingIcon; title: string; description: string }
+export interface LandingFaq { question: string; answer: string }
+export interface LandingCustomSection { id: string; title: string; description: string; items: { title: string; description: string }[] }
+export type LandingSectionKey = 'calculator' | 'why' | 'how' | 'apply' | 'faq' | `custom:${string}`;
+export interface LandingContent {
+  version: 1;
+  hero: { title: string; subtitle: string };
+  why_join_us: { title: string; items: LandingFeature[] };
+  how_it_works: { title: string; description: string; steps: LandingStep[] };
+  faq: { title: string; items: LandingFaq[] };
+  custom_sections: LandingCustomSection[];
+  sections_order: LandingSectionKey[];
+}
+
 export interface Vendor {
   id: string;
   company_name: string;
@@ -88,6 +119,8 @@ export interface Vendor {
   theme_color: string;
   font_family: string;
   calculator_settings: CalculatorSettings;
+  /** Editable plain-text content and section order for /v/[slug]; null uses characterized defaults. */
+  landing_content?: LandingContent | null;
   subscription_status: SubscriptionStatus;
   trial_ends_at: string;
   subscription_ends_at?: string | null;

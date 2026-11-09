@@ -20,6 +20,7 @@ import { Field, Input } from '@/components/ui/Input';
 import { ApplicantStatusBadge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Primitives';
 import { Pattern } from '@/components/ui/Pattern';
+import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
 import { DocumentList, type UploadDocumentFn } from '@/components/documents/DocumentList';
 
 // Runs inside the vendor page's theme scope: `primary` is the vendor's color.
@@ -75,7 +76,7 @@ export function TrackingPortal({ vendor, initialCode }: { vendor: Vendor; initia
       <header className="relative z-10 h-16 border-b bg-card/85 backdrop-blur">
         <div className="max-w-3xl mx-auto px-5 h-full flex items-center justify-between gap-4">
           <Link href={`/v/${vendor.slug}`} className="flex items-center gap-3 min-w-0 rounded-sm">
-            <Avatar name={vendor.company_name} color={vendor.theme_color} size="md" className="rounded-sm" />
+            <TenantBrandMark vendor={vendor} size="md" />
             <span className="text-body font-bold truncate">{vendor.company_name}</span>
           </Link>
           {result ? (

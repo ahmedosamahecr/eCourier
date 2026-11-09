@@ -8,21 +8,23 @@
 
 ## الموجة A — محتوى صفحة الشركة (CMS)
 
-- [ ] A1. نموذج المحتوى والافتراضيات والتحقق (3.1–3.3)
+- [x] A1. نموذج المحتوى والافتراضيات والتحقق (3.1–3.3)
   - `src/types/index.ts`: `LandingIcon`, `LandingFeature`, `LandingStep`, `LandingFaq`, `LandingCustomSection`, `LandingSectionKey`, `LandingContent`; و`Vendor.landing_content?: LandingContent | null`, `Vendor.logo_file_id?: string | null`.
   - `src/lib/landing/defaults.ts`: `DEFAULT_LANDING_CONTENT` بالنصوص الحالية حرفيًا من `LandingSections.tsx` (hero paragraph, `features`, `steps`, `faqs`, عناوين الأقسام)، `sections_order = ['calculator','why','how','apply','faq']`.
   - `src/lib/landing/content.ts`: الحدود، `LANDING_ICONS`, `parseLandingContent`, `resolveLandingContent`, `navLinksFor`.
   - `src/lib/landing/__tests__/content.test.ts` + إضافة الـ glob إلى `test:payroll` في `package.json`. تشغيل `npm run test:payroll`.
   - _Requirements: A2, A3_
 
-- [ ] A2. الرندر من البيانات في `/v/[slug]` (3.4)
+- [x] A2. الرندر من البيانات في `/v/[slug]` (3.4)
   - `src/components/landing/landing-icons.tsx`: `LANDING_ICON_COMPONENTS`.
-  - `src/components/landing/LandingSections.tsx`: حذف الثوابت المضمّنة؛ `LandingHero({content})`, `WhyJoinUs({vendor, content})`, `HowItWorks({content})`, `FaqSection({content})`, `CustomSection({section})`, `LandingHeader({vendor, navLinks})`؛ نقل قسمَي الحاسبة والتقديم إلى `CalculatorSection`/`ApplySection`؛ `whitespace-pre-line` للأوصاف.
-  - `src/app/v/[slug]/page.tsx`: `resolveLandingContent` + حلقة على `sections_order`.
+  - `LandingSections.tsx` renders schema content through `LandingHero`, `WhyJoinUs`, `HowItWorks`,
+    `FaqSection` and `CustomSection`; `LandingHeader`/`LandingFooter` receive visible navigation.
+    `src/app/v/[slug]/page.tsx` renders calculator, content and mandatory application sections in
+    `sections_order`, with `whitespace-pre-line` for multiline text.
   - تحقق: شركة بلا `landing_content` تعطي نفس الصفحة بصريًا (لقطتان قبل/بعد على `/v/fast-delivery`)؛ روابط الهيدر تتبع الأقسام الظاهرة.
   - _Requirements: A2, A3_
 
-- [ ] A3. مسارات الشعار وwhitelist تعديل الشركة (3.5–3.6)
+- [x] A3. مسارات الشعار وwhitelist تعديل الشركة (3.5–3.6)
   - `src/lib/uploads/limits.ts`: `MAX_LOGO_BYTES`.
   - `src/app/api/vendors/[id]/logo/route.ts`: GET (عام، cache immutable، nosniff) / POST (multipart → `processUploadedFile` → رفض PDF → `putFile` → حذف القديم) / DELETE.
   - `src/app/api/vendors/[id]/route.ts`: إعادة كتابة PATCH بالـ whitelist (`company_name`, `theme_color`, `calculator_settings`, `landing_content`) ورفض غيرها بـ `400 {error, field}`.
@@ -30,14 +32,18 @@
   - تحقق بسكربت/`curl`: رفض `subscription_status`، رفض SVG وPDF، GET يعرض الصورة بعد الرفع و404 بعد الحذف.
   - _Requirements: A1_
 
-- [ ] A4. لوحة الهوية في تبويب المظهر (3.7)
-  - `src/components/dashboard/BrandPanel.tsx`: معاينة/رفع/إزالة الشعار (`postFormWithProgress`، بلا `prepareImage`) + حقل اسم الشركة بنمط saved/dirty.
-  - `SettingsPanels.tsx`: إدراجها فوق `ThemeColorPanel` في تبويب `appearance`.
-  - عرض الشعار في `LandingHeader`, `LandingFooter`, `DashboardSidebar` مع fallback النص.
+- [x] A4. لوحة الهوية في تبويب المظهر (3.7)
+  - `SettingsPanels.tsx`: the appearance panel edits the company name and color, uploads/removes a
+    byte-sniffed logo, and previews unsaved identity changes.
+  - `TenantBrandMark.tsx` renders the logo with one initials fallback in landing, tracking, portal
+    and dashboard surfaces.
   - تحقق يدوي: PNG شفاف يُرفع ويظهر فورًا على `/v/[slug]`؛ الإزالة تعيد النص.
   - _Requirements: A1_
 
 - [ ] A5. محرر محتوى الصفحة — تبويب `content` (3.7)
+  - Implemented: full text/list/custom-section editing, visibility/order arrows, saved/dirty state,
+    reset, validation, and saved-page preview. Remaining: replace arrows with dnd-kit and render the
+    selected unsaved section through the exact public renderer inside the editor.
   - `src/components/dashboard/LandingContentEditor.tsx`: `saved`/`draft`/`dirty`؛ قائمة الأقسام القابلة للترتيب بـ `@dnd-kit/sortable` (مقبض، إظهار/إخفاء، حذف المخصّص، إضافة قسم ≤ 3، Hero ثابت، `apply` لا يُخفى)؛ نماذج Hero/لماذا نحن/كيف تبدأ/الأسئلة/المخصّص مع منتقي أيقونات وعدّادات أحرف وأخطاء `error.field`.
   - المعاينة الحيّة للقسم المختار من `draft` داخل `vendorThemeStyle` بعنوان "معاينة غير محفوظة".
   - شريط الإجراءات: حفظ (`PATCH landing_content`)، تراجع، إعادة الافتراضي (confirm)، "معاينة الصفحة" + تحذير دائم عند `dirty`.
@@ -45,8 +51,8 @@
   - تحقق يدوي RTL (موبايل/سطح مكتب): ترتيب بالسحب وبلوحة المفاتيح، إخفاء قسم وتأكيد اختفائه ورابطه، حفظ ومطابقة `/v/[slug]`.
   - _Requirements: A2, A3, A4_
 
-- [ ] A6. Migration وتوثيق الموجة A (3.8)
-  - `supabase/migrations/0004_vendor_content.sql`.
+- [x] A6. Migration وتوثيق الموجة A (3.8)
+  - `supabase/migrations/0015_vendor_landing_content.sql` (the production sequence had already passed 0004).
   - `README.md` + `.kiro/steering/structure.md` (مجلد `lib/landing/`، المحرر).
   - commit: `feat(cms): editable landing content, logo and company name`.
 

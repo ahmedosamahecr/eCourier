@@ -6,7 +6,7 @@ import { requireStaff } from '@/lib/staff/session';
 
 /** GET /api/services (dashboard.view) → { services, subscribers: { [serviceId]: activeCount } } for the member's company. */
 export async function GET(req: NextRequest) {
-  const auth = await requireStaff(req, 'dashboard.view');
+  const auth = await requireStaff(req, 'dashboard.view', { entitlements: ['optional_services'] });
   if (!auth.ok) return auth.response;
   const vendorId = auth.session.vendor.id;
   const [services, subscriptions] = await Promise.all([getServicesByVendor(vendorId), getSubscriptionsByVendor(vendorId)]);
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 
 /** POST /api/services { name, description, weekly_fee_piasters } (services.manage). Any vendorId in the body is ignored. */
 export async function POST(req: NextRequest) {
-  const auth = await requireStaff(req, 'services.manage');
+  const auth = await requireStaff(req, 'services.manage', { entitlements: ['optional_services'] });
   if (!auth.ok) return auth.response;
   const vendorId = auth.session.vendor.id;
   const read = readServiceInput(await readJson(req));

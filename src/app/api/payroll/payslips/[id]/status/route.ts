@@ -25,7 +25,7 @@ async function ownPayslip(session: StaffSession, id: string): Promise<{ payslip:
  * DELETE removes a draft.
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const auth = await requireStaff(req, 'payroll.write');
+  const auth = await requireStaff(req, 'payroll.write', { entitlements: ['payroll'] });
   if (!auth.ok) return auth.response;
   const own = await ownPayslip(auth.session, params.id);
   if (!own) return notFound('التقفيلة غير موجودة');
@@ -76,7 +76,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
-  const auth = await requireStaff(req, 'payroll.write');
+  const auth = await requireStaff(req, 'payroll.write', { entitlements: ['payroll'] });
   if (!auth.ok) return auth.response;
   const own = await ownPayslip(auth.session, params.id);
   if (!own) return notFound('التقفيلة غير موجودة');

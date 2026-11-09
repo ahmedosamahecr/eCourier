@@ -10,7 +10,7 @@ import { requireStaff } from '@/lib/staff/session';
  * branches, and each courier's service fees for the week. Any vendorId in the query is ignored.
  */
 export async function GET(req: NextRequest, { params }: { params: { weekStart: string } }) {
-  const auth = await requireStaff(req, 'payroll.read');
+  const auth = await requireStaff(req, 'payroll.read', { entitlements: ['payroll'] });
   if (!auth.ok) return auth.response;
   const week = readWeekStart(params.weekStart);
   if (!week.ok) return fieldError(week.error);

@@ -117,6 +117,7 @@ async function main() {
     ['GET', '/api/supervisors', undefined, 'full', 'activations'],
     ['POST', '/api/supervisors', { name: '' }, 'owner', 'accounts'],
     ['PATCH', `/api/vendors/v-001`, { theme_color: '#FF9900' }, 'owner', 'accounts'],
+    ['POST', `/api/vendors/v-001/logo`, undefined, 'owner', 'accounts'],
     ['POST', '/api/zones', { zoneName: '' }, 'full', 'recruiter'],
   ];
 

@@ -11,7 +11,7 @@ import { requireStaffApplicant } from '@/lib/staff/session';
  * Giving a courier portal access is part of activating them: applicants.decide.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const auth = await requireStaffApplicant(req, 'applicants.decide', params.id);
+  const auth = await requireStaffApplicant(req, 'applicants.decide', params.id, { entitlements: ['courier_portal'] });
   if (!auth.ok) return auth.response;
   const { applicant } = auth;
   const author = auth.session.supervisor;

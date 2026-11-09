@@ -42,6 +42,7 @@ export const mockVendor: Vendor = {
     per_order_bonus: 10,
     peak_hour_bonus: 50,
   },
+  landing_content: null,
   subscription_status: 'trial',
   trial_ends_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
   subscription_ends_at: null,

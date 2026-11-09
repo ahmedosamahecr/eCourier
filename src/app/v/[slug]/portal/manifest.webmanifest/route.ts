@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getVendorBySlug } from '@/lib/repository';
 import { portalPaths } from '@/lib/portal/paths';
+import { tenantCanOperate } from '@/lib/platform/tenant-access';
+import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +12,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(_req: Request, { params }: { params: { slug: string } }) {
   const vendor = await getVendorBySlug(params.slug);
-  if (!vendor) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!vendor || !tenantCanOperate(vendor)) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  const entitlements = await getTenantEntitlements(vendor.id);
+  if (!entitlements.has('courier_portal')) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const manifest = {
     id: portalPaths.home(vendor.slug),
     name: `${vendor.company_name} · بورتال المندوب`,
@@ -31,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
     ],
     shortcuts: [
       { name: 'الحسابات', url: portalPaths.earnings(vendor.slug), icons: [{ src: '/icons/portal-192.png', sizes: '192x192' }] },
-      { name: 'الخدمات', url: portalPaths.services(vendor.slug), icons: [{ src: '/icons/portal-192.png', sizes: '192x192' }] },
+      ...(entitlements.has('optional_services') ? [{ name: 'الخدمات', url: portalPaths.services(vendor.slug), icons: [{ src: '/icons/portal-192.png', sizes: '192x192' }] }] : []),
     ],
   };
   return NextResponse.json(manifest, {

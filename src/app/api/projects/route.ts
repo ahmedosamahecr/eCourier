@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createProject, getBranchesByVendor, getProjectsByVendor } from '@/lib/repository';
+import { createProject, getBranchesByVendor, getProjectsByVendor, withRepositoryWrite } from '@/lib/repository';
 import { readProjectInput } from '@/lib/payroll/rules';
 import { fieldError, readJson } from '@/lib/http/json';
 import { requireStaff } from '@/lib/staff/session';
+import { getTenantEntitlements, planLimitResponse } from '@/lib/platform/entitlements-server';
 
 /** GET /api/projects (dashboard.view) → { projects, branches } of the signed-in member's company. */
 export async function GET(req: NextRequest) {
@@ -20,10 +21,14 @@ export async function POST(req: NextRequest) {
   const vendorId = auth.session.vendor.id;
   const read = readProjectInput(await readJson(req));
   if (!read.ok) return fieldError(read.error);
-  const existing = await getProjectsByVendor(vendorId);
-  if (existing.some((p) => p.name.toLowerCase() === read.value.name.toLowerCase())) {
-    return fieldError({ field: 'name', message: 'يوجد مشروع بهذا الاسم بالفعل' });
-  }
-  const project = await createProject(vendorId, read.value);
-  return NextResponse.json(project, { status: 201 });
+  return withRepositoryWrite(async () => {
+    const existing = await getProjectsByVendor(vendorId);
+    const entitlements = await getTenantEntitlements(vendorId);
+    if (!entitlements.allows('max_active_projects', existing.filter((project) => project.is_active).length)) return planLimitResponse('max_active_projects');
+    if (existing.some((p) => p.name.toLowerCase() === read.value.name.toLowerCase())) {
+      return fieldError({ field: 'name', message: 'يوجد مشروع بهذا الاسم بالفعل' });
+    }
+    const project = await createProject(vendorId, read.value);
+    return NextResponse.json(project, { status: 201 });
+  });
 }

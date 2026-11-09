@@ -10,7 +10,7 @@ import { requireStaff, requireStaffApplicant } from '@/lib/staff/session';
 export async function GET(req: NextRequest) {
   const applicantId = req.nextUrl.searchParams.get('applicantId');
   if (!applicantId) return badRequest('applicantId مطلوب');
-  const auth = await requireStaffApplicant(req, 'payroll.read', applicantId);
+  const auth = await requireStaffApplicant(req, 'payroll.read', applicantId, { entitlements: ['payroll'] });
   if (!auth.ok) return auth.response;
   return NextResponse.json({ payslips: await getPayslipsByApplicant(auth.applicant.id) });
 }
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
  * This is also the shape a spreadsheet import will produce, one call per courier.
  */
 export async function PUT(req: NextRequest) {
-  const auth = await requireStaff(req, 'payroll.write');
+  const auth = await requireStaff(req, 'payroll.write', { entitlements: ['payroll'] });
   if (!auth.ok) return auth.response;
   const body = await readJson(req);
   const read = readPayslipWeekInput(body);

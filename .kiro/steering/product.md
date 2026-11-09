@@ -36,7 +36,7 @@ inclusion: always
 - `.kiro/specs/production-guardrails/requirements.md` remains the broader hardening plan. Its
   critical signing and Secure-cookie subset is implemented; request envelopes and full CI
   characterization remain separate follow-up work.
-- Migrations `0001` through `0014` are applied. Run `npm run db:push:dry` before every future push
+- Migrations `0001` through `0015` are applied. Run `npm run db:push:dry` before every future push
   that adds a migration and `npm run db:backup` before risky database work.
 
 ## حسابات تجريبية جاهزة
@@ -55,6 +55,19 @@ inclusion: always
 - مالك الشركة صف `Supervisor` بعلم `is_owner`؛ لا يُعطَّل ولا يُحذف ولا يُخفَّض.
 - `/admin` has its own operator sign-in now; see "Platform console" below.
 
+## Tenant application website integration (`/dashboard` → `/v/[slug]`)
+- `/dashboard/settings` edits the tenant's company name, private-storage logo, theme color,
+  calculator values and plain-text landing content. The public application page, applicant tracking
+  and courier portal read the same persisted `Vendor` on every request.
+- `landing_content` controls hero text, feature cards, steps, FAQ, up to three custom sections and
+  visible section order. `apply` is mandatory; no field accepts HTML. Invalid stored content falls
+  back to characterized defaults.
+- Platform suspension/expiry closes staff login, existing dashboard sessions, public application
+  and tracking pages, and courier portal login/sessions. Read-only platform support still works.
+- Plan feature gates are enforced in Route Handlers for payroll/export, courier portal, optional
+  services, landing CMS and custom branding. Limits on active couriers, active staff, service zones
+  and active projects are checked in the same optimistic transaction as creation/reactivation.
+
 ## Platform console (`/admin`)
 Two separate surfaces: `/dashboard` is a delivery company's (tenant's) own panel; `/admin` is ours,
 for the people who run the SaaS. They share no session: a staff cookie never opens `/api/admin`,
@@ -70,8 +83,7 @@ and an operator cookie never opens dashboard routes.
   `.kiro/specs/platform-admin-panel/` (`screens.md` wins over `design.md`).
 - **Commercial terms** live in `vendor_subscriptions`, never on `Vendor`, so they do not reach the
   tenant's browser. Payments are recorded by hand; there is no payment gateway yet.
-- **Not built yet:** landing-content oversight (waits for vendor-cms wave A), enforcement of
-  entitlements and suspension inside `/dashboard`, TOTP 2FA for operators.
+- **Not built yet:** platform-side oversight of tenant landing content and TOTP 2FA for operators.
 
 ## Platform website and CMS (`/`, `/admin/website`)
 Our own sales website (not the tenants' `/v/[slug]` pages). Spec: `.kiro/specs/platform-website-cms/`.

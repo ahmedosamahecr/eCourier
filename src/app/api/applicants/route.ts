@@ -11,6 +11,7 @@ import { MAX_UPLOAD_BYTES, UPLOAD_ERROR_MESSAGES } from '@/lib/uploads/limits';
 import { processUploadedFile, UploadRejected, type ProcessedUpload } from '@/lib/uploads/process';
 import { deleteFile, hasRoomFor, putFile } from '@/lib/storage';
 import { hashPassword } from '@/lib/security/password';
+import { TENANT_INACTIVE_ERROR, tenantCanOperate } from '@/lib/platform/tenant-access';
 
 const VEHICLES: VehicleType[] = ['motorcycle', 'scooter', 'bicycle'];
 
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest) {
 
   const vendor = await getVendorById(vendorId);
   if (!vendor) return fail(404, 'الشركة غير موجودة');
+  if (!tenantCanOperate(vendor)) return fail(403, TENANT_INACTIVE_ERROR);
   const zones = await getZonesByVendor(vendorId);
   const zoneId = text('zone_id');
   if (!zones.some((z) => z.id === zoneId)) return fail(400, 'اختر منطقة خدمة صحيحة', 'zone_id');

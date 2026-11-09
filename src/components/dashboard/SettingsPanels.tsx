@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calculator, Check, ExternalLink, HeartPulse, MapPin, Palette, Plus, Store, Trash2, Users } from 'lucide-react';
+import { Calculator, Check, ExternalLink, HeartPulse, ImagePlus, MapPin, Palette, Plus, Store, Trash2, Users } from 'lucide-react';
 import type { Branch, CalculatorSettings, OptionalService, Project, ServiceZone, TeamSupervisor, Vendor } from '@/types';
 import type { StaffClientInfo } from '@/lib/staff/session';
 import { staffErrorMessage } from '@/lib/staff/client';
@@ -12,6 +12,7 @@ import { calculateWeeklyEarnings } from '@/lib/calculator';
 import { THEME_PRESETS } from '@/lib/constants';
 import { DURATION, EASE_OUT, springSnappy } from '@/lib/motion';
 import { Card, SectionHeading } from '@/components/ui/Card';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Field, FieldError, Input } from '@/components/ui/Input';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -21,8 +22,9 @@ import { useToast } from '@/components/ui/Toast';
 import { ProjectsManager } from './ProjectsManager';
 import { ServicesManager } from './ServicesManager';
 import { TeamManager } from './TeamManager';
+import { LandingContentEditor } from './LandingContentEditor';
 
-export type SettingsTab = 'calculator' | 'appearance' | 'zones' | 'team' | 'projects' | 'services';
+export type SettingsTab = 'calculator' | 'appearance' | 'content' | 'zones' | 'team' | 'projects' | 'services';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
@@ -38,6 +40,7 @@ export function SettingsView({
   courierCounts,
   allowedTabs,
   initialTab,
+  customBranding,
 }: {
   vendor: Vendor;
   staff: StaffClientInfo;
@@ -51,6 +54,7 @@ export function SettingsView({
   /** Tabs the member's role covers (decided on the server); the others are not rendered. */
   allowedTabs: SettingsTab[];
   initialTab: SettingsTab;
+  customBranding: boolean;
 }) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const allowed = new Set(allowedTabs);
@@ -78,6 +82,7 @@ export function SettingsView({
           [
             { value: 'calculator', label: <span className="inline-flex items-center gap-2"><Calculator size={14} /> حاسبة الدخل</span> },
             { value: 'appearance', label: <span className="inline-flex items-center gap-2"><Palette size={14} /> المظهر</span> },
+            { value: 'content', label: <span className="inline-flex items-center gap-2"><Store size={14} /> محتوى الصفحة</span> },
             { value: 'zones', label: <span className="inline-flex items-center gap-2"><MapPin size={14} /> المناطق</span>, count: zones.length },
             { value: 'team', label: <span className="inline-flex items-center gap-2"><Users size={14} /> الفريق</span>, count: supervisors.length },
             { value: 'projects', label: <span className="inline-flex items-center gap-2"><Store size={14} /> المشاريع</span>, count: projects.filter((p) => p.is_active).length },
@@ -95,7 +100,8 @@ export function SettingsView({
           transition={{ duration: DURATION.base, ease: EASE_OUT }}
         >
           {tab === 'calculator' && allowed.has('calculator') && <CalculatorSettingsPanel vendor={vendor} />}
-          {tab === 'appearance' && allowed.has('appearance') && <ThemeColorPanel vendor={vendor} />}
+          {tab === 'appearance' && allowed.has('appearance') && <ThemeColorPanel vendor={vendor} customBranding={customBranding} />}
+          {tab === 'content' && allowed.has('content') && <LandingContentEditor vendor={vendor} />}
           {tab === 'zones' && allowed.has('zones') && <ZonesManager vendorId={vendor.id} initialZones={zones} />}
           {tab === 'team' && allowed.has('team') && <TeamManager staff={staff} initialSupervisors={supervisors} />}
           {tab === 'projects' && allowed.has('projects') && (
@@ -232,37 +238,89 @@ function PreviewRow({ label, value, total, bar }: { label: string; value: number
 // ============================================================
 // Theme color
 // ============================================================
-export function ThemeColorPanel({ vendor }: { vendor: Vendor }) {
+export function ThemeColorPanel({ vendor, customBranding }: { vendor: Vendor; customBranding: boolean }) {
   const toast = useToast();
   const router = useRouter();
+  const logoInput = useRef<HTMLInputElement>(null);
+  const [savedName, setSavedName] = useState(vendor.company_name);
+  const [name, setName] = useState(vendor.company_name);
   const [saved, setSaved] = useState(vendor.theme_color);
   const [color, setColor] = useState(vendor.theme_color);
+  const [logoUrl, setLogoUrl] = useState(vendor.logo_url ?? null);
   const [saving, setSaving] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
   const validHex = /^#[0-9a-fA-F]{6}$/.test(color);
-  const dirty = color.toLowerCase() !== saved.toLowerCase();
+  const cleanName = name.trim().replace(/\s+/g, ' ');
+  const validName = cleanName.length >= 3 && cleanName.length <= 60;
+  const dirty = color.toLowerCase() !== saved.toLowerCase() || cleanName !== savedName;
 
   async function save() {
-    if (!validHex) return;
+    if (!validHex || !validName) return;
     setSaving(true);
     try {
       const res = await fetch(`/api/vendors/${vendor.id}`, {
         method: 'PATCH',
         headers: jsonHeaders,
-        body: JSON.stringify({ theme_color: color }),
+        body: JSON.stringify({ company_name: cleanName, theme_color: color }),
       });
       if (!res.ok) {
         const problem = await staffErrorMessage(res, 'حاول مرة أخرى.');
-        if (problem) toast.error('تعذر حفظ اللون', problem);
+        if (problem) toast.error('تعذر حفظ الهوية', problem);
         return;
       }
+      setSavedName(cleanName);
+      setName(cleanName);
       setSaved(color);
-      toast.success('تم تحديث لون الصفحة');
-      // Re-render server components so the sidebar avatar picks up the new color.
+      toast.success('تم تحديث هوية الشركة', 'الاسم واللون ظاهران الآن في صفحة التقديم.');
       router.refresh();
     } catch {
-      toast.error('تعذر حفظ اللون');
+      toast.error('تعذر حفظ الهوية');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function uploadLogo(file: File | undefined) {
+    if (!file || !customBranding) return;
+    setLogoBusy(true);
+    try {
+      const form = new FormData();
+      form.set('file', file, file.name);
+      const response = await fetch(`/api/vendors/${vendor.id}/logo`, { method: 'POST', body: form });
+      if (!response.ok) {
+        const problem = await staffErrorMessage(response, 'حاول مرة أخرى.');
+        if (problem) toast.error('تعذر رفع الشعار', problem);
+        return;
+      }
+      const payload = (await response.json()) as { vendor: Vendor };
+      setLogoUrl(payload.vendor.logo_url ?? null);
+      toast.success('تم تحديث شعار الشركة');
+      router.refresh();
+    } catch {
+      toast.error('تعذر رفع الشعار');
+    } finally {
+      setLogoBusy(false);
+      if (logoInput.current) logoInput.current.value = '';
+    }
+  }
+
+  async function removeLogo() {
+    if (!customBranding || !logoUrl) return;
+    setLogoBusy(true);
+    try {
+      const response = await fetch(`/api/vendors/${vendor.id}/logo`, { method: 'DELETE' });
+      if (!response.ok) {
+        const problem = await staffErrorMessage(response, 'حاول مرة أخرى.');
+        if (problem) toast.error('تعذر حذف الشعار', problem);
+        return;
+      }
+      setLogoUrl(null);
+      toast.success('تم حذف شعار الشركة');
+      router.refresh();
+    } catch {
+      toast.error('تعذر حذف الشعار');
+    } finally {
+      setLogoBusy(false);
     }
   }
 
@@ -271,7 +329,47 @@ export function ThemeColorPanel({ vendor }: { vendor: Vendor }) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-5 items-start">
       <Card className="p-6">
-        <SectionHeading title="لون الهوية" description="يُستخدم في الأزرار والشارات والتظليل في صفحة التقديم وبوابة التتبع." />
+        <SectionHeading title="هوية الشركة" description="اسم الشركة وشعارها ولونها يظهرون في صفحة التقديم وبوابات المتقدم والمندوب." />
+        <div className="space-y-5 mb-6">
+          <Field label="اسم الشركة" required error={!validName ? 'اسم الشركة من 3 إلى 60 حرفًا' : undefined}>
+            {(a11y) => <Input {...a11y} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />}
+          </Field>
+
+          <div>
+            <p className="text-small font-semibold mb-2">شعار الشركة</p>
+            {!customBranding ? (
+              <Alert tone="warning" compact>رفع شعار مخصص غير متاح في باقتك الحالية.</Alert>
+            ) : (
+              <div className="flex items-center gap-3 rounded-md border bg-subtle p-3">
+                <div className="size-16 shrink-0 overflow-hidden rounded-sm border bg-card flex items-center justify-center">
+                  {logoUrl ? (
+                    // The upload route validates the bytes and serves only safe raster images.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={logoUrl} alt="شعار الشركة" className="size-full object-contain" />
+                  ) : (
+                    <Avatar name={cleanName || savedName} color={safe} size="md" className="rounded-sm" />
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input ref={logoInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void uploadLogo(e.target.files?.[0])} />
+                  <Button type="button" size="sm" variant="outline" loading={logoBusy} onClick={() => logoInput.current?.click()}>
+                    <ImagePlus size={14} /> {logoUrl ? 'تغيير الشعار' : 'رفع شعار'}
+                  </Button>
+                  {logoUrl && (
+                    <Button type="button" size="sm" variant="ghost" disabled={logoBusy} onClick={() => void removeLogo()} className="text-danger-strong">
+                      <Trash2 size={14} /> حذف الشعار
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="border-t pt-5">
+          <h3 className="text-body font-bold mb-1">لون الهوية</h3>
+          <p className="text-caption text-muted-foreground mb-4">يُستخدم في الأزرار والشارات والتظليل في صفحة التقديم وبوابة التتبع.</p>
+        </div>
         <div className="flex flex-wrap gap-3 mb-5">
           {THEME_PRESETS.map((c) => {
             const active = c.toLowerCase() === color.toLowerCase();
@@ -322,12 +420,12 @@ export function ThemeColorPanel({ vendor }: { vendor: Vendor }) {
 
         <div className="mt-6 flex items-center justify-end gap-2">
           {dirty && (
-            <Button variant="ghost" onClick={() => setColor(saved)} disabled={saving}>
+            <Button variant="ghost" onClick={() => { setColor(saved); setName(savedName); }} disabled={saving}>
               تراجع
             </Button>
           )}
-          <Button onClick={save} loading={saving} disabled={!dirty || !validHex}>
-            <Check size={16} /> حفظ اللون
+          <Button onClick={save} loading={saving} disabled={!dirty || !validHex || !validName}>
+            <Check size={16} /> حفظ الهوية
           </Button>
         </div>
       </Card>
@@ -341,8 +439,13 @@ export function ThemeColorPanel({ vendor }: { vendor: Vendor }) {
         >
           <div className="flex items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-2 min-w-0">
-              <Avatar name={vendor.company_name} color={safe} size="md" className="rounded-sm" />
-              <span className="text-small font-bold truncate">{vendor.company_name}</span>
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt="" className="size-10 rounded-sm object-contain" />
+              ) : (
+                <Avatar name={cleanName || savedName} color={safe} size="md" className="rounded-sm" />
+              )}
+              <span className="text-small font-bold truncate">{cleanName || savedName}</span>
             </div>
             <span className="inline-flex h-8 items-center rounded-sm px-3 text-caption bg-primary text-primary-foreground transition-colors duration-200">
               قدّم الآن
@@ -352,7 +455,7 @@ export function ThemeColorPanel({ vendor }: { vendor: Vendor }) {
             وظائف مناديب توصيل
           </span>
           <h3 className="text-h2 font-extrabold mb-2">
-            اشتغل مع <span className="text-primary-strong transition-colors duration-200">{vendor.company_name}</span>
+            اشتغل مع <span className="text-primary-strong transition-colors duration-200">{cleanName || savedName}</span>
           </h3>
           <p className="text-small text-muted-foreground mb-5">دخل أسبوعي واضح، مواعيد مرنة، ومشرف يتابعك من أول يوم.</p>
           <div className="flex gap-2">

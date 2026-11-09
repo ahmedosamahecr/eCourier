@@ -4,6 +4,7 @@ import { cairoToday } from '@/lib/egypt/national-id';
 import { addDays, weekStartOf } from '@/lib/payroll/engine';
 import { OverviewView, type PayrollSnapshot } from '@/components/dashboard/OverviewWidgets';
 import type { Payslip } from '@/types';
+import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
 
 export const metadata = { title: 'نظرة عامة' };
 
@@ -16,7 +17,8 @@ const net = (payslips: Payslip[]) => payslips.reduce((sum, p) => sum + p.result.
 export default async function DashboardOverview() {
   const session = await requireStaffPage('/dashboard');
   const { vendor } = session;
-  const canSeePayroll = session.permissions.has('payroll.read');
+  const entitlements = await getTenantEntitlements(vendor.id);
+  const canSeePayroll = session.permissions.has('payroll.read') && (Boolean(session.support) || entitlements.has('payroll'));
   const canSeeDocuments = session.permissions.has('applicants.documents');
 
   const currentWeek = weekStartOf(cairoToday());

@@ -4,6 +4,7 @@ import { badRequest, readJson } from '@/lib/http/json';
 import { readPortalApplicant } from '@/lib/portal/session';
 import { effectiveWeekFor, subscribe, unsubscribe } from '@/lib/portal/subscriptions';
 import { portalServices } from '@/lib/portal/data';
+import { getTenantEntitlements, planLimitResponse } from '@/lib/platform/entitlements-server';
 
 const unauthorized = () => NextResponse.json({ error: 'انتهت جلستك. سجّل الدخول مرة أخرى.', code: 'session' }, { status: 401 });
 
@@ -11,6 +12,7 @@ const unauthorized = () => NextResponse.json({ error: 'انتهت جلستك. س
 export async function GET(req: NextRequest) {
   const applicant = await readPortalApplicant(req);
   if (!applicant) return unauthorized();
+  if (!(await getTenantEntitlements(applicant.vendor_id)).has('optional_services')) return planLimitResponse('optional_services');
   const [services, weeks] = await Promise.all([portalServices(applicant), effectiveWeekFor(applicant.id)]);
   return NextResponse.json({ services, ...weeks }, { headers: { 'Cache-Control': 'no-store' } });
 }
@@ -20,6 +22,7 @@ export async function POST(req: NextRequest) {
   if (!isSameOriginRequest(req)) return NextResponse.json({ error: 'طلب غير مسموح' }, { status: 403 });
   const applicant = await readPortalApplicant(req);
   if (!applicant) return unauthorized();
+  if (!(await getTenantEntitlements(applicant.vendor_id)).has('optional_services')) return planLimitResponse('optional_services');
   const body = (await readJson(req)) as { service_id?: unknown; action?: unknown } | null;
   const serviceId = typeof body?.service_id === 'string' ? body.service_id : '';
   if (!serviceId) return badRequest('الخدمة مطلوبة', { field: 'service_id' });

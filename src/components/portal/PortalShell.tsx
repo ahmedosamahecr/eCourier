@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { PortalApplicant, Vendor } from '@/types';
 import { portalPaths } from '@/lib/portal/paths';
 import { Avatar } from '@/components/ui/Primitives';
+import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
 import { PortalNav } from './PortalNav';
 
 /**
@@ -15,7 +16,7 @@ export function PortalShell({ vendor, applicant, children }: { vendor: Vendor; a
       <header className="sticky top-0 z-30 bg-card/90 backdrop-blur border-b">
         <div className="max-w-2xl mx-auto px-5 h-14 flex items-center justify-between gap-3">
           <Link href={portalPaths.home(vendor.slug)} className="flex items-center gap-3 min-w-0 rounded-sm">
-            <Avatar name={vendor.company_name} color={vendor.theme_color} size="sm" className="rounded-sm" />
+            <TenantBrandMark vendor={vendor} size="sm" />
             <span className="min-w-0 leading-tight">
               <span className="block text-small font-bold truncate">{vendor.company_name}</span>
               <span className="block text-caption font-normal text-muted-foreground">بورتال المندوب</span>

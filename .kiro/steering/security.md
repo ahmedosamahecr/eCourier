@@ -104,6 +104,16 @@ inclusion: always
 - The Free plan has no backups. Run `npm run db:backup` before migrations or risky changes; output
   under `backups/` is sensitive and git-ignored. `/api/health` queries Postgres without exposing a
   row, and `keepalive.yml` calls it every three days.
+- A tenant's stored status is not the access decision: `tenantCanOperate()` derives expiry from the
+  period dates. Suspended/expired tenants are blocked independently at staff login/session, tenant
+  public pages, application/tracking endpoints, and courier portal login/session; platform support
+  sessions deliberately bypass this only in read-only mode.
+- Plan entitlements are server checks. `requireStaff(..., { entitlements })` protects feature APIs;
+  route-level limit checks and their writes run inside `withRepositoryWrite()` so concurrent
+  requests cannot exceed active-courier, staff, zone or project limits. Hiding UI is secondary.
+- Tenant landing content is schema-validated plain text (`src/lib/landing/content.ts`). Section keys,
+  icons, list sizes and lengths are allowlisted; the application section cannot be removed. Never
+  add raw HTML rendering to tenant content.
 
 ## 4. الرقم القومي ورقم التحقق (الرقم 14)
 خوارزمية التحقق النهائية (mod-11) **غير منشورة رسميًا من الحكومة المصرية** — أي كود

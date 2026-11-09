@@ -2,9 +2,11 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { NextRequest, NextResponse } from 'next/server';
 import type { Applicant, PortalApplicant, Vendor } from '@/types';
-import { getApplicantById, getVendorBySlug } from '@/lib/repository';
+import { getApplicantById, getVendorById, getVendorBySlug } from '@/lib/repository';
 import { createPortalToken, PORTAL_SESSION_TTL_SECONDS, portalTokenSubject, verifyPortalToken } from '@/lib/security/signing';
 import { secureSessionCookies } from '@/lib/security/runtime.ts';
+import { tenantCanOperate } from '@/lib/platform/tenant-access';
+import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
 import { portalPaths } from './paths';
 
 /**
@@ -36,7 +38,11 @@ export async function applicantFromCookie(cookieValue: string | undefined): Prom
   if (!subject) return null;
   const applicant = await getApplicantById(subject);
   if (!applicant || !canUsePortal(applicant)) return null;
-  return verifyPortalToken(cookieValue, applicant.id, applicant.portal_password_hash) ? applicant : null;
+  if (!verifyPortalToken(cookieValue, applicant.id, applicant.portal_password_hash)) return null;
+  const vendor = await getVendorById(applicant.vendor_id);
+  if (!vendor || !tenantCanOperate(vendor)) return null;
+  const entitlements = await getTenantEntitlements(vendor.id);
+  return entitlements.has('courier_portal') ? applicant : null;
 }
 
 /** For API routes: the signed-in courier, or null (the route answers 401). */
@@ -55,10 +61,12 @@ export interface PortalSession {
  */
 export async function getPortalSession(slug: string): Promise<PortalSession | null> {
   const vendor = await getVendorBySlug(slug);
-  if (!vendor) return null;
+  if (!vendor || !tenantCanOperate(vendor)) return null;
   const applicant = await applicantFromCookie(cookies().get(PORTAL_COOKIE)?.value);
   if (!applicant || applicant.vendor_id !== vendor.id) return null;
-  return { vendor, applicant };
+  const entitlements = await getTenantEntitlements(vendor.id);
+  const publicVendor = entitlements.has('custom_branding') ? vendor : { ...vendor, logo_url: null, logo_file_id: null };
+  return { vendor: publicVendor, applicant };
 }
 
 /**

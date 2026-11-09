@@ -5,6 +5,8 @@ import { createFailureLimiter } from '@/lib/security/rate-limit';
 import { clientIp, isSameOriginRequest } from '@/lib/http/request-guards';
 import { badRequest, readJson } from '@/lib/http/json';
 import { canUsePortal, setPortalCookie } from '@/lib/portal/session';
+import { TENANT_INACTIVE_ERROR, tenantCanOperate } from '@/lib/platform/tenant-access';
+import { getTenantEntitlements, planLimitResponse } from '@/lib/platform/entitlements-server';
 
 /** 8 wrong tries per account, or 30 per IP, within 15 minutes (same budget as the tracking login). */
 const perAccount = createFailureLimiter('portal-account', 8, 15 * 60 * 1000);
@@ -26,6 +28,8 @@ export async function POST(req: NextRequest) {
 
   const vendor = await getVendorBySlug(slug);
   if (!vendor) return NextResponse.json({ error: 'الصفحة غير موجودة' }, { status: 404 });
+  if (!tenantCanOperate(vendor)) return NextResponse.json({ error: TENANT_INACTIVE_ERROR, code: 'tenant_inactive' }, { status: 403 });
+  if (!(await getTenantEntitlements(vendor.id)).has('courier_portal')) return planLimitResponse('courier_portal');
 
   const ip = clientIp(req);
   const accountKey = `${vendor.id}:${username}`;

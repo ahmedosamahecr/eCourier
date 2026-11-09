@@ -7,41 +7,46 @@ import {
   ArrowDown,
   CalendarClock,
   ChevronDown,
-  ClipboardCheck,
-  GraduationCap,
   HandCoins,
-  MapPinned,
   Menu,
   Phone,
   Radar,
-  UserCheck,
   Wallet,
   X,
 } from 'lucide-react';
-import type { Vendor } from '@/types';
+import type { LandingContent, LandingCustomSection, Vendor } from '@/types';
 import { cn, formatCurrency } from '@/lib/utils';
 import { calculateWeeklyEarnings } from '@/lib/calculator';
 import { DURATION, EASE_OUT, fadeUp, staggerContainer } from '@/lib/motion';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
-import { Avatar, Reveal } from '@/components/ui/Primitives';
+import { Reveal } from '@/components/ui/Primitives';
 import { Button } from '@/components/ui/Button';
 import { Pattern } from '@/components/ui/Pattern';
 import { Wordmark } from '@/components/brand/Wordmark';
+import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
 import { portalPaths } from '@/lib/portal/paths';
+import { companyText } from '@/lib/landing/content';
+import { LANDING_ICON_COMPONENTS } from './landing-icons';
 
 // Vendor pages run inside vendorThemeStyle(): `primary` here is the vendor's own color.
 
-const navLinks = [
-  { href: '#calculator', label: 'حاسبة الدخل' },
-  { href: '#why', label: 'لماذا نحن' },
-  { href: '#how', label: 'كيف تبدأ' },
-  { href: '#faq', label: 'الأسئلة الشائعة' },
-];
+function CompanyTitle({ template, company }: { template: string; company: string }) {
+  const marker = '{company}';
+  const index = template.indexOf(marker);
+  if (index < 0) return <>{template}</>;
+  return (
+    <>
+      {template.slice(0, index)}
+      <span className="text-primary-strong">{company}</span>
+      {template.slice(index + marker.length).replaceAll(marker, company)}
+    </>
+  );
+}
 
 // ============================================================
 // Header
 // ============================================================
-export function LandingHeader({ vendor }: { vendor: Vendor }) {
+export function LandingHeader({ vendor, courierPortal, navLinks }: { vendor: Vendor; courierPortal: boolean; navLinks: { href: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -63,7 +68,7 @@ export function LandingHeader({ vendor }: { vendor: Vendor }) {
     >
       <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
         <a href="#top" className="flex items-center gap-3 min-w-0 rounded-sm">
-          <Avatar name={vendor.company_name} color={vendor.theme_color} size="md" className="rounded-sm" />
+          <TenantBrandMark vendor={vendor} size="md" />
           <span className="text-body font-bold truncate">{vendor.company_name}</span>
         </a>
 
@@ -79,9 +84,11 @@ export function LandingHeader({ vendor }: { vendor: Vendor }) {
           <Button variant="ghost" size="sm" asChild>
             <Link href={`/v/${vendor.slug}/track`}>تابع طلبك</Link>
           </Button>
-          <Button variant="ghost" size="sm" asChild>
-            <Link href={portalPaths.login(vendor.slug)}>دخول المندوبين</Link>
-          </Button>
+          {courierPortal && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link href={portalPaths.login(vendor.slug)}>دخول المندوبين</Link>
+            </Button>
+          )}
           <Button size="sm" asChild>
             <a href="#apply">قدّم الآن</a>
           </Button>
@@ -116,9 +123,11 @@ export function LandingHeader({ vendor }: { vendor: Vendor }) {
               <Link href={`/v/${vendor.slug}/track`} className="flex items-center h-11 px-3 rounded-sm hover:bg-accent">
                 تابع طلبك
               </Link>
-              <Link href={portalPaths.login(vendor.slug)} className="flex items-center h-11 px-3 rounded-sm hover:bg-accent">
-                دخول المندوبين
-              </Link>
+              {courierPortal && (
+                <Link href={portalPaths.login(vendor.slug)} className="flex items-center h-11 px-3 rounded-sm hover:bg-accent">
+                  دخول المندوبين
+                </Link>
+              )}
               <Button asChild className="mt-2 w-full">
                 <a href="#apply" onClick={() => setOpen(false)}>
                   قدّم الآن
@@ -137,10 +146,12 @@ export function LandingHeader({ vendor }: { vendor: Vendor }) {
 // ============================================================
 export function LandingHero({
   vendor,
+  content,
   zonesCount,
   activeCouriers,
 }: {
   vendor: Vendor;
+  content: LandingContent['hero'];
   zonesCount: number;
   activeCouriers: number;
 }) {
@@ -163,11 +174,11 @@ export function LandingHero({
           >
             <Radar size={14} /> نوظّف الآن في {zonesCount} {zonesCount === 1 ? 'منطقة' : 'مناطق'}
           </motion.span>
-          <motion.h1 variants={fadeUp} className="text-h1 sm:text-display mb-6">
-            اشتغل مندوب توصيل مع <span className="text-primary-strong">{vendor.company_name}</span>
+          <motion.h1 variants={fadeUp} className="text-h1 sm:text-display mb-6 whitespace-pre-line">
+            <CompanyTitle template={content.title} company={vendor.company_name} />
           </motion.h1>
-          <motion.p variants={fadeUp} className="text-body text-muted-foreground max-w-lg mb-8">
-            دخل أسبوعي واضح من أول شيفت، مواعيد تناسبك، ومشرف يتابعك خطوة بخطوة حتى التفعيل.
+          <motion.p variants={fadeUp} className="text-body text-muted-foreground max-w-lg mb-8 whitespace-pre-line">
+            {content.subtitle}
           </motion.p>
           <motion.div variants={fadeUp} className="flex flex-wrap gap-3">
             <Button size="lg" asChild>
@@ -331,20 +342,11 @@ export function SectionIntro({
 // ============================================================
 // Why join — grounded in what the product actually delivers
 // ============================================================
-const features = [
-  { icon: <Wallet size={20} />, title: 'دخل واضح من البداية', desc: 'سعر الشيفت والعمولة معلنان قبل أن تقدّم، بدون مفاجآت.' },
-  { icon: <CalendarClock size={20} />, title: 'مواعيد مرنة', desc: 'اختر عدد الشيفتات والأيام التي تناسب ظروفك.' },
-  { icon: <UserCheck size={20} />, title: 'مشرف مخصص لك', desc: 'شخص واحد تعرفه بالاسم ورقم الهاتف يتابعك حتى التفعيل.' },
-  { icon: <Radar size={20} />, title: 'تتبع شفاف لطلبك', desc: 'تعرف مرحلة طلبك في أي وقت من بوابة المتابعة.' },
-  { icon: <GraduationCap size={20} />, title: 'تدريب قبل أول شيفت', desc: 'جلسة قصيرة مع مشرفك تشرح لك التطبيق وطريقة العمل.' },
-  { icon: <MapPinned size={20} />, title: 'منطقة قريبة منك', desc: 'تختار منطقة عملك المفضلة أثناء التقديم.' },
-];
-
-export function WhyJoinUs({ vendor }: { vendor: Vendor }) {
+export function WhyJoinUs({ vendor, content }: { vendor: Vendor; content: LandingContent['why_join_us'] }) {
   return (
     <section id="why" className="py-20 lg:py-24 px-5 bg-card border-y">
       <div className="max-w-6xl mx-auto">
-        <SectionIntro eyebrow="لماذا نحن" title={`لماذا تنضم إلى ${vendor.company_name}؟`} />
+        <SectionIntro eyebrow="لماذا نحن" title={companyText(content.title, vendor.company_name)} />
         <motion.div
           variants={staggerContainer(0.06)}
           initial="hidden"
@@ -352,18 +354,21 @@ export function WhyJoinUs({ vendor }: { vendor: Vendor }) {
           viewport={{ once: true, margin: '-10%' }}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
         >
-          {features.map((f) => (
+          {content.items.map((feature) => {
+            const Icon = LANDING_ICON_COMPONENTS[feature.icon];
+            return (
             <motion.div
-              key={f.title}
+              key={feature.title}
               variants={fadeUp}
               whileHover={{ y: -4 }}
               className="rounded-md border bg-background p-6 shadow-xs hover:shadow-md transition-shadow duration-200 ease-out"
             >
-              <div className="size-12 rounded-sm flex items-center justify-center mb-4 bg-primary-soft text-primary-strong">{f.icon}</div>
-              <h3 className="text-h3 mb-2">{f.title}</h3>
-              <p className="text-small text-muted-foreground">{f.desc}</p>
+              <div className="size-12 rounded-sm flex items-center justify-center mb-4 bg-primary-soft text-primary-strong"><Icon size={20} /></div>
+              <h3 className="text-h3 mb-2">{feature.title}</h3>
+              <p className="text-small text-muted-foreground whitespace-pre-line">{feature.description}</p>
             </motion.div>
-          ))}
+            );
+          })}
         </motion.div>
       </div>
     </section>
@@ -373,14 +378,7 @@ export function WhyJoinUs({ vendor }: { vendor: Vendor }) {
 // ============================================================
 // How it works
 // ============================================================
-const steps = [
-  { icon: <ClipboardCheck size={20} />, title: 'سجّل بياناتك', desc: 'الاسم والموبايل والرقم القومي، ثم صورة البطاقة من الموبايل.' },
-  { icon: <UserCheck size={20} />, title: 'مراجعة وتعيين مشرف', desc: 'الفريق يراجع طلبك ويعيّن لك مشرفًا يتواصل معك.' },
-  { icon: <GraduationCap size={20} />, title: 'المستندات والتدريب', desc: 'ترفع الرخصة والفيش من صفحة المتابعة، وتحضر جلسة التدريب.' },
-  { icon: <Radar size={20} />, title: 'التفعيل وأول شيفت', desc: 'حالتك تتحول إلى «مفعّل» وتبدأ العمل.' },
-];
-
-export function HowItWorks() {
+export function HowItWorks({ content }: { content: LandingContent['how_it_works'] }) {
   return (
     <section id="how" className="relative py-20 lg:py-24 px-5 bg-navy text-white overflow-hidden">
       <div className="absolute -top-32 -start-20 size-96 rounded-full blur-3xl bg-primary/20" aria-hidden />
@@ -388,8 +386,8 @@ export function HowItWorks() {
         <SectionIntro
           dark
           eyebrow="كيف تبدأ"
-          title="من الطلب إلى أول شيفت في 4 خطوات"
-          description="كل خطوة تراها في بوابة المتابعة لحظة حدوثها."
+          title={content.title}
+          description={content.description}
         />
         <div className="relative grid grid-cols-1 lg:grid-cols-4 gap-6">
           <motion.div
@@ -401,24 +399,27 @@ export function HowItWorks() {
             transition={{ duration: 1.2, ease: EASE_OUT }}
             aria-hidden
           />
-          {steps.map((s, i) => (
-            <Reveal key={s.title} delay={i * 0.1} className="relative">
+          {content.steps.map((step, i) => {
+            const Icon = LANDING_ICON_COMPONENTS[step.icon];
+            return (
+            <Reveal key={step.title} delay={i * 0.1} className="relative">
               <div className="flex lg:flex-col lg:items-center lg:text-center gap-4">
                 <div className="relative shrink-0">
                   <div className="size-14 rounded-md flex items-center justify-center shadow-md bg-primary text-primary-foreground">
-                    {s.icon}
+                    <Icon size={20} />
                   </div>
                   <span className="absolute -top-2 -end-2 size-6 rounded-full bg-white text-navy text-caption font-bold flex items-center justify-center tabular-nums">
                     {i + 1}
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-h3 mb-1">{s.title}</h3>
-                  <p className="text-small text-slate-300 max-w-[220px]">{s.desc}</p>
+                  <h3 className="text-h3 mb-1">{step.title}</h3>
+                  <p className="text-small text-slate-300 max-w-[220px] whitespace-pre-line">{step.description}</p>
                 </div>
               </div>
             </Reveal>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
@@ -428,35 +429,17 @@ export function HowItWorks() {
 // ============================================================
 // FAQ
 // ============================================================
-const faqs = [
-  {
-    q: 'ما المستندات المطلوبة؟',
-    a: 'صورة البطاقة الشخصية (الوجه والظهر) مطلوبة مع التقديم. قبل التفعيل تحتاج فيش جنائي حديث، ورخصة قيادة سارية إذا كانت مركبتك موتوسيكل أو سكوتر. ترفعها صورة من الموبايل أو ملف PDF.',
-  },
-  {
-    q: 'لماذا تطلبون الرقم القومي؟',
-    a: 'لنتأكد من هويتك وسنك. نقرأ منه تاريخ الميلاد والمحافظة تلقائيًا فلا تكتبها مرتين، ويجب ألا يقل السن عن 18 عامًا.',
-  },
-  { q: 'هل يوجد تدريب قبل البدء؟', a: 'نعم. بعد استلام المستندات يحدد لك مشرفك جلسة تدريب قصيرة قبل أول شيفت.' },
-  {
-    q: 'كيف أتابع حالة طلبي؟',
-    a: 'من صفحة «تابع طلبك» باستخدام كود التقديم ورقم موبايلك وكلمة المرور التي اخترتها. ستظهر لك المرحلة الحالية ورقم مشرفك، وترفع منها أي مستند ناقص.',
-  },
-  { q: 'كيف ومتى أستلم أرباحي؟', a: 'الحاسبة تعرض الدخل الأسبوعي التقديري. طريقة الدفع ومواعيده يشرحها لك مشرفك عند التفعيل.' },
-  { q: 'هل يمكنني تغيير منطقة العمل لاحقًا؟', a: 'نعم، تواصل مع مشرفك مباشرة وسيحدّث منطقتك حسب الاحتياج.' },
-];
-
-export function FaqSection() {
+export function FaqSection({ content }: { content: LandingContent['faq'] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="py-20 lg:py-24 px-5">
       <div className="max-w-3xl mx-auto">
-        <SectionIntro eyebrow="الأسئلة الشائعة" title="كل ما تريد معرفته قبل التقديم" />
+        <SectionIntro eyebrow="الأسئلة الشائعة" title={content.title} />
         <div className="space-y-3">
-          {faqs.map((f, i) => {
+          {content.items.map((faq, i) => {
             const isOpen = open === i;
             return (
-              <Reveal key={f.q} delay={i * 0.04}>
+              <Reveal key={faq.question} delay={i * 0.04}>
                 <div className={cn('rounded-md border bg-card transition-shadow duration-200 ease-out', isOpen && 'shadow-md')}>
                   <button
                     type="button"
@@ -465,7 +448,7 @@ export function FaqSection() {
                     aria-controls={`faq-${i}`}
                     className="w-full min-h-14 flex items-center justify-between gap-4 px-6 py-4 text-start text-body font-semibold rounded-md"
                   >
-                    {f.q}
+                    {faq.question}
                     <motion.span
                       animate={{ rotate: isOpen ? 180 : 0 }}
                       transition={{ duration: DURATION.base }}
@@ -484,7 +467,7 @@ export function FaqSection() {
                         transition={{ duration: DURATION.base, ease: EASE_OUT }}
                         className="overflow-hidden"
                       >
-                        <p className="px-6 pb-5 text-small text-muted-foreground">{f.a}</p>
+                        <p className="px-6 pb-5 text-small text-muted-foreground whitespace-pre-line">{faq.answer}</p>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -499,15 +482,38 @@ export function FaqSection() {
 }
 
 // ============================================================
+// Custom plain-text section
+// ============================================================
+export function CustomSection({ section }: { section: LandingCustomSection }) {
+  return (
+    <section id={`custom-${section.id}`} className="py-20 lg:py-24 px-5 bg-card border-y">
+      <div className="max-w-6xl mx-auto">
+        <SectionIntro eyebrow="من الشركة" title={section.title} description={section.description} />
+        {section.items.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {section.items.map((item, index) => (
+              <Reveal key={`${item.title}-${index}`} delay={index * 0.05} className="rounded-md border bg-background p-6 shadow-xs">
+                <h3 className="text-h3 mb-2">{item.title}</h3>
+                <p className="text-small text-muted-foreground whitespace-pre-line">{item.description}</p>
+              </Reveal>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ============================================================
 // Footer
 // ============================================================
-export function LandingFooter({ vendor }: { vendor: Vendor }) {
+export function LandingFooter({ vendor, courierPortal, navLinks }: { vendor: Vendor; courierPortal: boolean; navLinks: { href: string; label: string }[] }) {
   return (
     <footer className="bg-navy text-slate-300 pt-16 pb-8 px-5">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.4fr_1fr_1fr] gap-10 mb-10">
         <div>
           <div className="flex items-center gap-3 mb-3">
-            <Avatar name={vendor.company_name} color={vendor.theme_color} size="md" className="rounded-sm" />
+            <TenantBrandMark vendor={vendor} size="md" />
             <span className="text-body font-bold text-white">{vendor.company_name}</span>
           </div>
           <p className="text-small max-w-xs">نوظّف مناديب توصيل ونفعّلهم خلال أيام، بدخل أسبوعي واضح ومشرف يتابعك من أول يوم.</p>
@@ -530,14 +536,16 @@ export function LandingFooter({ vendor }: { vendor: Vendor }) {
                 تابع طلبك
               </Link>
             </li>
-            <li>
-              <Link
-                href={portalPaths.login(vendor.slug)}
-                className="inline-flex min-h-11 items-center hover:text-white transition-colors duration-150"
-              >
-                دخول المندوبين
-              </Link>
-            </li>
+            {courierPortal && (
+              <li>
+                <Link
+                  href={portalPaths.login(vendor.slug)}
+                  className="inline-flex min-h-11 items-center hover:text-white transition-colors duration-150"
+                >
+                  دخول المندوبين
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
         <div>

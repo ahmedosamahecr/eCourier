@@ -1,0 +1,35 @@
+import {
+  Bike,
+  CalendarClock,
+  Clock,
+  ClipboardCheck,
+  GraduationCap,
+  HeartHandshake,
+  MapPinned,
+  Phone,
+  Radar,
+  ShieldCheck,
+  Star,
+  Truck,
+  UserCheck,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import type { LandingIcon } from '@/types';
+
+export const LANDING_ICON_COMPONENTS: Record<LandingIcon, LucideIcon> = {
+  wallet: Wallet,
+  'calendar-clock': CalendarClock,
+  'user-check': UserCheck,
+  radar: Radar,
+  'graduation-cap': GraduationCap,
+  'map-pinned': MapPinned,
+  'clipboard-check': ClipboardCheck,
+  'shield-check': ShieldCheck,
+  truck: Truck,
+  phone: Phone,
+  star: Star,
+  'heart-handshake': HeartHandshake,
+  clock: Clock,
+  bike: Bike,
+};

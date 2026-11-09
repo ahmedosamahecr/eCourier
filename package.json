@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
     "test": "npm run test:payroll",
-    "test:payroll": "node --test \"src/lib/payroll/__tests__/*.test.ts\" \"src/lib/__tests__/*.test.ts\" \"src/lib/security/__tests__/*.test.ts\" \"src/lib/staff/__tests__/*.test.ts\" \"src/lib/platform/__tests__/*.test.ts\" \"src/lib/site/__tests__/*.test.ts\"",
+    "test:payroll": "node --test \"src/lib/payroll/__tests__/*.test.ts\" \"src/lib/__tests__/*.test.ts\" \"src/lib/security/__tests__/*.test.ts\" \"src/lib/staff/__tests__/*.test.ts\" \"src/lib/platform/__tests__/*.test.ts\" \"src/lib/site/__tests__/*.test.ts\" \"src/lib/landing/__tests__/*.test.ts\"",
     "verify": "npm run typecheck && npm run lint && npm test",
     "db:push": "node scripts/db-push.mjs",
     "db:push:dry": "node scripts/db-push.mjs --dry-run",

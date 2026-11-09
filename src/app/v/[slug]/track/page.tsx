@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getVendorBySlug } from '@/lib/repository';
+import { tenantCanOperate } from '@/lib/platform/tenant-access';
+import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
 import { vendorThemeStyle } from '@/lib/utils';
 import { TrackingPortal } from '@/components/landing/TrackingPortal';
 
@@ -8,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const vendor = await getVendorBySlug(params.slug);
-  return { title: vendor ? `متابعة طلبك | ${vendor.company_name}` : 'الصفحة غير موجودة' };
+  return { title: vendor && tenantCanOperate(vendor) ? `متابعة طلبك | ${vendor.company_name}` : 'الصفحة غير موجودة' };
 }
 
 export default async function TrackPage({
@@ -19,11 +21,13 @@ export default async function TrackPage({
   searchParams: { code?: string };
 }) {
   const vendor = await getVendorBySlug(params.slug);
-  if (!vendor) notFound();
+  if (!vendor || !tenantCanOperate(vendor)) notFound();
+  const entitlements = await getTenantEntitlements(vendor.id);
+  const publicVendor = entitlements.has('custom_branding') ? vendor : { ...vendor, logo_url: null, logo_file_id: null };
 
   return (
     <main className="min-h-screen bg-background" style={vendorThemeStyle(vendor.theme_color)}>
-      <TrackingPortal vendor={vendor} initialCode={searchParams.code ?? ''} />
+      <TrackingPortal vendor={publicVendor} initialCode={searchParams.code ?? ''} />
     </main>
   );
 }

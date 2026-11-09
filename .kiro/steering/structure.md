@@ -34,7 +34,7 @@ src/
 │   ├── site/                  # website renderers: sections.tsx (one per section type), SiteFrame, SiteHeader, PricingPlans, ContactForm, primitives
 │   ├── brand/                 # شعار eCourier (نص فقط، بلا صور)
 │   ├── ui/                     # مكوّنات التصميم الأساسية (Button, Card, Badge...)
-│   ├── dashboard/               # لوحة Kanban، أدراج المتقدمين، لوحات الإعدادات
+│   ├── dashboard/               # dashboard views + LandingContentEditor (tenant website CMS)
 │   └── payroll/
 ├── lib/
 │   ├── egypt/national-id.ts     # تحقق الرقم القومي
@@ -57,11 +57,12 @@ src/
 │   │   ├── team-rules.ts           # تحقق بيانات أعضاء الفريق (مشترك بين المتصفح والسيرفر)
 │   │   └── client.ts               # معالجة 401/403 في المتصفح، تسجيل الخروج
 │   ├── platform/                  # platform console (operators, tenants, billing, catalogue)
-│   │   ├── permissions.ts, entitlements.ts, billing.ts, coupons.ts, rules.ts, queries.ts, onboarding.ts, audit.ts  # pure, tested
+│   │   ├── permissions.ts, entitlements.ts, entitlements-server.ts, tenant-access.ts, billing.ts, coupons.ts, rules.ts, queries.ts, onboarding.ts, audit.ts  # pure rules + server gates
 │   │   ├── session.ts              # ecourier_admin cookie, 12h; requireAdmin / requireAdminTenant / requireAdminPage
 │   │   ├── service.ts, tenants.ts, catalog.ts, support.ts  # every write, each followed by an audit event
 │   │   └── __tests__/
-│   ├── branding/logo.ts           # tenant logo storage, served by GET /api/vendors/[id]/logo
+│   ├── branding/logo.ts           # tenant logo storage, served by GET/POST/DELETE /api/vendors/[id]/logo
+│   ├── landing/                   # tenant landing defaults, validation, section order/navigation, tests
 │   ├── site/                      # platform website CMS
 │   │   ├── types.ts, schema.ts, validate.ts, links.ts, markup.ts, operations.ts, seed.ts, read.ts, render.ts  # pure (browser and server)
 │   │   ├── store.ts, media.ts      # Supabase CMS tables/site-media in production; .data/site in mock mode
@@ -75,7 +76,7 @@ src/
 │       └── signing.ts              # temporary links and sessions; APP_SECRET fails closed in production
 └── types/index.ts                 # كل الأنواع المشتركة (Applicant, Project, Payslip...)
 
-supabase/migrations/               # 0001-0014: schema, CMS, server-only RLS, repository state, shared rate limits
+supabase/migrations/               # 0001-0015: schema, CMS, server-only RLS, repository state, shared limits, tenant content
 scripts/backup-supabase.mjs        # export every app table and Storage object to ignored backups/
 scripts/db-push.mjs                # migration guard pinned to the eCourier project ref
 scripts/smoke-rbac.mjs             # اختبار دخاني للصلاحيات ضد السيرفر المحلي
@@ -123,3 +124,7 @@ scripts/smoke-site.mjs             # website and editor smoke test against the l
 - URL state that only the client reads (editor page and tab) is updated with
   `window.history.replaceState`, which Next 14.1+ syncs with `useSearchParams`; `router.replace`
   would re-render the server page on every click.
+- Tenant suspension and plan access are checked in server code, never only in navigation. Feature
+  routes use `requireStaff(..., { entitlements: [...] })`; limit checks plus writes use
+  `withRepositoryWrite()` for one optimistic transaction. Tenant content is plain text validated by
+  `lib/landing/content.ts`, and `apply` can never be hidden.

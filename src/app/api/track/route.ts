@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getApplicantByCode, getNotesByApplicant, getSupervisorsByVendor } from '@/lib/repository';
+import { getApplicantByCode, getNotesByApplicant, getSupervisorsByVendor, getVendorById } from '@/lib/repository';
 import { normalizeEgyptianMobile } from '@/lib/egypt/mobile';
 import { toWesternDigits } from '@/lib/egypt/digits';
 import { documentViewsOf } from '@/lib/documents-server';
 import { APPLICANT_SESSION_TTL_SECONDS, createApplicantToken } from '@/lib/security/signing';
 import { createFailureLimiter } from '@/lib/security/rate-limit';
 import { verifyPassword } from '@/lib/security/password';
+import { TENANT_INACTIVE_ERROR, tenantCanOperate } from '@/lib/platform/tenant-access';
 import { clientIp } from '@/lib/http/request-guards';
 import type { TrackedApplicant } from '@/types';
 
@@ -54,6 +55,10 @@ export async function POST(req: NextRequest) {
     );
   }
   await perCode.reset(code);
+  const vendor = await getVendorById(applicant.vendor_id);
+  if (!vendor || !tenantCanOperate(vendor)) {
+    return NextResponse.json({ error: TENANT_INACTIVE_ERROR, code: 'tenant_inactive' }, { status: 403 });
+  }
 
   const supervisors = await getSupervisorsByVendor(applicant.vendor_id);
   const supervisor = supervisors.find((s) => s.id === applicant.assigned_supervisor_id) ?? null;

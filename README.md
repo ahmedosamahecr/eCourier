@@ -24,7 +24,7 @@ npm run dev
 | `/dashboard` | لوحة تحكم الشركة — نظرة عامة |
 | `/dashboard/pipeline` | لوحة Kanban لإدارة المتقدمين (Drag & Drop) |
 | `/dashboard/payroll` | المرتبات الأسبوعية: إدخال أسبوع كل مندوب، النشر، تسجيل الدفع، وكشف الدفع CSV |
-| `/dashboard/settings` | إعدادات الحاسبة، المناطق، المشرفين، اللون، المشاريع والفروع، الخدمات الاختيارية |
+| `/dashboard/settings` | Calculator, tenant identity/logo, editable application-page content and order, zones, team, projects/branches, optional services |
 | `/v/fast-delivery` | صفحة التقديم العامة: حاسبة الدخل ونموذج من 4 خطوات يقرأ الرقم القومي ويرفع المستندات |
 | `/v/fast-delivery/track` | بوابة المتابعة للمتقدم: المرحلة، المشرف، ورفع المستندات الناقصة |
 | `/v/fast-delivery/portal` | بورتال المندوب (PWA): التقفيلات الأسبوعية، الخدمات، طريقة القبض، المستندات |
@@ -55,6 +55,24 @@ middleware. إخفاء عناصر الواجهة بحسب الدور تحسين 
 npm run test:payroll          # اختبارات محرّك المرتبات والمال وكلمات المرور والصلاحيات (node --test، بدون حزم إضافية)
 node scripts/smoke-rbac.mjs   # اختبار دخاني للصلاحيات ضد npm run dev على :3000 (401/403/عزل الشركات/غياب كلمات المرور من الردود)
 ```
+
+### Tenant website and platform enforcement
+
+Each tenant controls its `/v/[slug]` application website from `/dashboard/settings`:
+
+- **Appearance:** company name, byte-sniffed JPEG/PNG/WebP logo and theme color. Saved values appear
+  immediately on the application page, tracking portal, courier portal and dashboard navigation.
+- **Page content:** hero text, feature cards, steps, FAQ, up to three custom plain-text sections,
+  section visibility and ordering. The application form cannot be hidden. No raw HTML is accepted.
+- **Live calculator:** the public income calculator reads the tenant's saved calculator values.
+
+Platform subscription state is enforced at every server boundary. Expired or suspended tenants
+cannot sign in, use an existing dashboard/portal session, submit/track applications, or expose the
+public tenant page. Plan features and limits are checked in Route Handlers, not only hidden in the
+UI: payroll/export, courier portal, optional services, custom branding, active couriers, staff,
+zones and active projects. Limit checks plus writes share one optimistic transaction so concurrent
+requests cannot exceed a limit. Platform support sessions remain read-only and can inspect a
+suspended tenant.
 
 ### Platform console (`/admin`)
 
@@ -307,7 +325,7 @@ src/
 │   ├── dashboard/          # Kanban board, applicant drawer, settings panels, projects/services managers
 │   ├── payroll/            # Payroll page, week entry sheet, payslip lines, pay-terms editor
 │   ├── portal/             # Courier portal shell, nav, login, payslip cards, services, account
-│   ├── landing/            # Earnings calculator, application form, tracking UI
+│   ├── landing/            # Tenant application page, tracking UI, schema-driven content editor renderers
 │   └── documents/          # Document list, previews, lightbox, upload panel (team + applicant)
 ├── lib/
 │   ├── repository.ts       # ⭐ Data access layer — swap mock ↔ Supabase here
@@ -318,6 +336,7 @@ src/
 │   ├── portal/             # Courier session (cookie), paths, data readers, subscription rules
 │   ├── staff/              # Team session (requireStaff / requireStaffPage), roles → permissions, team validation
 │   ├── platform/           # Console: operator session (requireAdmin), audited services, pure billing/entitlement/coupon/onboarding rules
+│   ├── landing/            # Tenant landing defaults, validation, section order and visible navigation
 │   ├── site/               # Website CMS: types, section schemas, validator, link rules, operations, seed (pure); store, media, service (server)
 │   ├── branding/           # Tenant logo storage (served by GET /api/vendors/[id]/logo)
 │   ├── egypt/              # national-id.ts (parse + live preview), mobile.ts, digits.ts
@@ -350,7 +369,8 @@ supabase/
     ├── 0011_rate_limits.sql           # Shared HMAC-keyed login and lead limits
     ├── 0012_atomic_rate_limit.sql     # Atomic increments under concurrent failures
     ├── 0013_site_document_initializer.sql # Primary-consistent first CMS read
-    └── 0014_repository_state_initializer.sql # Primary-consistent first repository read
+    ├── 0014_repository_state_initializer.sql # Primary-consistent first repository read
+    └── 0015_vendor_landing_content.sql # Normalized tenant landing-content/logo columns
 
 scripts/
 ├── backup-supabase.mjs               # Sensitive local export of all tables and Storage objects

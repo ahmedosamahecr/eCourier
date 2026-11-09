@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupervisorByEmail, recordStaffLogin } from '@/lib/repository';
+import { getSupervisorByEmail, getVendorById, recordStaffLogin } from '@/lib/repository';
 import { verifyPassword } from '@/lib/security/password';
 import { createFailureLimiter } from '@/lib/security/rate-limit';
 import { clientIp, isSameOriginRequest } from '@/lib/http/request-guards';
 import { badRequest, forbidden, readJson } from '@/lib/http/json';
 import { canSignIn, setStaffCookie } from '@/lib/staff/session';
+import { TENANT_INACTIVE_ERROR, tenantCanOperate } from '@/lib/platform/tenant-access';
 
 /** 8 wrong tries per email, or 30 per IP, within 15 minutes (same budget as the portal login). */
 const perAccount = createFailureLimiter('staff-account', 8, 15 * 60 * 1000);
@@ -35,6 +36,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: WRONG }, { status: 401 });
   }
   await perAccount.reset(email);
+  const vendor = await getVendorById(supervisor.vendor_id);
+  if (!vendor || !tenantCanOperate(vendor)) {
+    return NextResponse.json({ error: TENANT_INACTIVE_ERROR, code: 'tenant_inactive' }, { status: 403 });
+  }
   await recordStaffLogin(supervisor.id);
 
   const res = NextResponse.json({ ok: true, must_change_password: supervisor.must_change_password });

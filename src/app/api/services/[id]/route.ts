@@ -10,7 +10,7 @@ import { requireStaff } from '@/lib/staff/session';
  *  { is_active: false }                       → stop offering it (existing subscriptions keep charging)
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const auth = await requireStaff(req, 'services.manage');
+  const auth = await requireStaff(req, 'services.manage', { entitlements: ['optional_services'] });
   if (!auth.ok) return auth.response;
   const service = await getServiceById(params.id);
   if (!service || service.vendor_id !== auth.session.vendor.id) return notFound('الخدمة غير موجودة');
