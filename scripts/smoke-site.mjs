@@ -263,6 +263,13 @@ async function main() {
   const inbox = await request('GET', '/api/admin/site/leads', { cookie: support });
   const mine = (inbox.json?.leads ?? []).find((l) => l.company === `شركة اختبار ${run}`);
   ok(inbox.status === 200 && mine?.status === 'new' && mine?.phone === '01012345678', 'support sees the request in the inbox');
+  const summary = await request('GET', '/api/admin/site/leads?summary=1', { cookie: root.cookie });
+  ok(
+    summary.status === 200 && Number.isInteger(summary.json?.new_count) && summary.json.new_count > 0 && !Object.hasOwn(summary.json, 'leads'),
+    'the sidebar summary exposes only the new-request count'
+  );
+  const overviewWithLead = await request('GET', '/admin', { cookie: root.cookie });
+  ok(overviewWithLead.status === 200 && overviewWithLead.text.includes('/admin/website/leads') && overviewWithLead.text.includes('طلب تواصل جديد'), 'the admin overview links visibly to new contact requests');
   ok(!(inbox.json?.leads ?? []).some((l) => l.company === `روبوت ${run}`), 'the honeypot hit is not stored');
   const statusAsSupport = await request('PATCH', `/api/admin/site/leads/${mine?.id}`, { cookie: support, body: { status: 'contacted' } });
   ok(statusAsSupport.status === 403, 'support cannot change a request status', String(statusAsSupport.status));

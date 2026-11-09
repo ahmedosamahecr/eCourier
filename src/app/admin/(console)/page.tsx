@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgeCheck, Ban, Building2, ChevronLeft, Clock, Hourglass, Plus, TrendingUp, Truck, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, Ban, Building2, ChevronLeft, Clock, Hourglass, Inbox, Plus, TrendingUp, Truck, type LucideIcon } from 'lucide-react';
 import type { SubscriptionStatus } from '@/types';
 import { getAllApplicants, getAllPayments, getAllSupervisors, getAuditEvents } from '@/lib/repository';
 import { requireAdminPage } from '@/lib/platform/session';
@@ -7,6 +7,7 @@ import { PLATFORM_ROLE_META } from '@/lib/platform/permissions';
 import { PLATFORM_AUDIT_ACTIONS } from '@/lib/platform/audit';
 import { loadTenantRows } from '@/lib/platform/data';
 import { attentionQueue } from '@/lib/platform/queries';
+import { countNewLeads } from '@/lib/site/store';
 import { cn } from '@/lib/utils';
 import { Card, SectionHeading } from '@/components/ui/Card';
 import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
@@ -38,12 +39,13 @@ export default async function AdminOverviewPage() {
   const session = await requireAdminPage('/admin');
   if (!session.permissions.has('platform.view')) return <AdminForbidden />;
   const now = Date.now();
-  const [rows, payments, staff, applicants, events] = await Promise.all([
+  const [rows, payments, staff, applicants, events, newLeads] = await Promise.all([
     loadTenantRows(now),
     getAllPayments(),
     getAllSupervisors(),
     getAllApplicants(),
     getAuditEvents({ actions: FEED_ACTIONS, limit: 15 }),
+    countNewLeads(),
   ]);
 
   const counts: Record<SubscriptionStatus, number> = { trial: 0, active: 0, expired: 0, suspended: 0 };
@@ -89,6 +91,24 @@ export default async function AdminOverviewPage() {
           ) : null
         }
       />
+
+      {newLeads > 0 && (
+        <Link
+          href="/admin/website/leads"
+          className="mb-5 flex items-center gap-3 rounded-md border border-brand/30 bg-brand-soft p-4 text-start shadow-xs transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-brand text-white">
+            <Inbox size={20} aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-body font-bold text-brand-strong">
+              {newLeads === 1 ? 'طلب تواصل جديد ينتظر مراجعتك' : `${newLeads.toLocaleString('en-US')} طلبات تواصل جديدة تنتظر مراجعتك`}
+            </span>
+            <span className="block text-caption text-muted-foreground">وصلت من نموذج «اطلب عرضًا» على الموقع. افتحها وسجّل حالة التواصل.</span>
+          </span>
+          <ChevronLeft size={18} aria-hidden className="ms-auto shrink-0 text-brand-strong" />
+        </Link>
+      )}
 
       <KpiGrid className="mb-5">
         <KpiCard label="شركات نشطة" value={counts.active} icon={<Building2 size={18} />} tone="success" hint={`من ${rows.length} شركة مسجّلة`} />

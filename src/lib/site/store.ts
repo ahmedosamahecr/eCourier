@@ -160,6 +160,15 @@ export async function saveSiteDocument(document: SiteDocument, expectedRevision 
   return true;
 }
 
+export async function countNewLeads(): Promise<number> {
+  if (usesSupabaseDataSource()) {
+    const { count, error } = await getSupabaseServerClient().from('site_leads').select('id', { head: true, count: 'exact' }).eq('status', 'new');
+    if (error) throw new Error(`Could not count new website leads (${error.code ?? 'unknown'}).`);
+    return count ?? 0;
+  }
+  return (await readLeads()).filter((lead) => lead.status === 'new').length;
+}
+
 export async function readLeads(): Promise<SiteLead[]> {
   if (usesSupabaseDataSource()) {
     const { data, error } = await getSupabaseServerClient().from('site_leads').select('*').order('created_at', { ascending: false }).limit(MAX_LEADS);

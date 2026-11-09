@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -43,10 +43,37 @@ function visibleNav(operator: AdminClientInfo): NavItem[] {
 }
 
 /** Platform console navigation. Same structure as the tenant dashboard sidebar, kept independent of it. */
-export function AdminSidebar({ operator, demo }: { operator: AdminClientInfo; demo: boolean }) {
+export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: AdminClientInfo; demo: boolean; initialNewLeads: number }) {
   const isActive = useActive();
   const [leaving, setLeaving] = useState(false);
+  const [newLeads, setNewLeads] = useState(initialNewLeads);
   const items = visibleNav(operator);
+  const leadCountLabel = newLeads > 99 ? '99+' : newLeads.toLocaleString('en-US');
+
+  useEffect(() => setNewLeads(initialNewLeads), [initialNewLeads]);
+  useEffect(() => {
+    let active = true;
+    async function refreshLeadCount() {
+      try {
+        const response = await fetch('/api/admin/site/leads?summary=1', { cache: 'no-store' });
+        if (!response.ok) return;
+        const payload = (await response.json()) as { new_count?: unknown };
+        if (active && typeof payload.new_count === 'number') setNewLeads(payload.new_count);
+      } catch {
+        // The next poll or navigation retries; navigation and other console actions stay available.
+      }
+    }
+    const timer = window.setInterval(() => void refreshLeadCount(), 30_000);
+    const onVisible = () => document.visibilityState === 'visible' && void refreshLeadCount();
+    window.addEventListener('ecourier:site-leads-changed', refreshLeadCount);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('ecourier:site-leads-changed', refreshLeadCount);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
 
   return (
     <>
@@ -79,6 +106,14 @@ export function AdminSidebar({ operator, demo }: { operator: AdminClientInfo; de
                 )}
                 <Icon size={18} className={cn('relative z-10', active && 'text-brand')} />
                 <span className="relative z-10">{item.label}</span>
+                {item.href === '/admin/website' && newLeads > 0 && (
+                  <span
+                    className="relative z-10 ms-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-caption font-bold text-white tabular-nums"
+                    aria-label={`${newLeads} طلب تواصل جديد`}
+                  >
+                    {leadCountLabel}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -144,6 +179,11 @@ export function AdminSidebar({ operator, demo }: { operator: AdminClientInfo; de
                 className={cn('shrink-0 inline-flex items-center h-9 px-3 rounded-full text-caption', active ? 'bg-white/15 text-white' : 'text-slate-300')}
               >
                 {item.label}
+                {item.href === '/admin/website' && newLeads > 0 && (
+                  <span className="ms-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-caption font-bold text-white tabular-nums">
+                    {leadCountLabel}
+                  </span>
+                )}
               </Link>
             );
           })}

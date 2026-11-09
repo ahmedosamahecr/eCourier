@@ -111,7 +111,9 @@ code. Operators edit it at `/admin/website`:
   at desktop, tablet and phone widths, or in its own tab. Publishing makes it live and keeps the last
   20 versions; restoring copies a version into the draft, and discard drops unpublished edits.
 - **Requests:** the contact form's submissions arrive at `/admin/website/leads` (new, contacted,
-  closed). Same-origin only, 5 per IP per hour, with a honeypot field. No e-mail notification yet.
+  closed). New requests also appear as a direct alert on `/admin` and a live sidebar badge that
+  refreshes every 30 seconds without returning lead details. Same-origin only, 5 per IP per hour,
+  with a honeypot field. No e-mail notification yet.
 
 Prices come from the live plans in `/admin/plans`, and the hero numbers are counted from the
 platform; only their labels are content. `super_admin` edits and publishes (`site.manage`);

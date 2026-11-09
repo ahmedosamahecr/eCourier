@@ -86,6 +86,8 @@ Our own sales website (not the tenants' `/v/[slug]` pages). Spec: `.kiro/specs/p
 - **Live data stays live:** pricing reads the non-archived plans, the hero numbers are counted from
   the platform; content holds only their labels. Never retype prices into content.
 - **Roles:** `super_admin` edits and publishes (`site.manage`); `support` reads (`platform.view`).
+- **Lead visibility:** new contact requests appear in `/admin`, in a live sidebar badge (30-second
+  count-only poll), and in `/admin/website/leads`; changing a status refreshes the badge.
 - **Storage:** Supabase mode uses `site_documents`, `site_versions`, `site_leads` and the public
   `site-media` bucket. Local mock mode alone uses `.data/site/`. Published content and live plans
   use `noStore()`, so a publish or price edit is visible on the following request.

@@ -28,6 +28,7 @@ export function LeadsTable({ initial, canEdit }: { initial: SiteLead[]; canEdit:
     setBusy(null);
     if (!result.ok) return result.error && toast.error(result.error);
     setLeads((current) => current.map((l) => (l.id === lead.id ? result.data.lead : l)));
+    window.dispatchEvent(new Event('ecourier:site-leads-changed'));
   }
 
   return (
