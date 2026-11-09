@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, Info } from 'lucide-react';
 import { formatPiasters } from '@/lib/money';
 import { weekDatesLabel, weekLabel } from '@/lib/payroll/engine';
+import { SALARY_COPY, salaryDaysHeading } from '@/lib/payroll/presentation';
 import { branchFullName, describeTerms } from '@/lib/payroll/format';
 import { maskAccount, PAYOUT_METHOD_META } from '@/lib/payroll/rules';
 import { formatDate } from '@/lib/utils';
@@ -15,6 +16,7 @@ import { PayslipDaysTable, PayslipStatusChip, UpdatedBadge } from '@/components/
 import { MarkPayslipSeen } from '@/components/portal/NewPayslipBanner';
 import { payslipVersion } from '@/components/portal/portal-helpers';
 import { PayslipLines } from '@/components/payroll/PayslipLines';
+import { SalaryBreakdownSummary } from '@/components/payroll/SalaryBreakdown';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 
@@ -87,9 +89,12 @@ export default async function PayslipPage({ params }: { params: { slug: string; 
 
       <section className="mb-4" aria-labelledby="days-heading">
         <h2 id="days-heading" className="text-caption text-muted-foreground mb-2 px-1">
-          أيام الأسبوع
+          {salaryDaysHeading(payslip.week_start)}
         </h2>
         <PayslipDaysTable payslip={payslip} />
+        <p className="mt-2 px-1 text-caption font-normal leading-relaxed text-muted-foreground">
+          {SALARY_COPY.dayAmountExplanation}
+        </p>
       </section>
 
       <section className="mb-4" aria-labelledby="lines-heading">
@@ -97,6 +102,8 @@ export default async function PayslipPage({ params }: { params: { slug: string; 
           تفاصيل الحساب
         </h2>
         <Card className="p-4">
+          <SalaryBreakdownSummary extras={payslip.extras} result={payslip.result} />
+          <div className="my-4 border-t" aria-hidden="true" />
           <PayslipLines lines={payslip.result.lines} gross={payslip.result.gross_piasters} deductions={payslip.result.deductions_piasters} net={payslip.result.net_piasters} explain />
         </Card>
       </section>

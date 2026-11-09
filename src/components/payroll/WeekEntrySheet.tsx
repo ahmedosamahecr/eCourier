@@ -7,6 +7,7 @@ import type { Branch, DashboardApplicant, PayTerms, Payslip, PayoutMethod, Proje
 import { cn } from '@/lib/utils';
 import { formatPiasters, piastersToInput } from '@/lib/money';
 import { calculatePayslip, EMPTY_EXTRAS, weekDatesLabel, weekLabel, weekRange, type DayInput, type WeeklyExtras } from '@/lib/payroll/engine';
+import { classifyDayOrders, SALARY_COPY, salaryDaysHeading } from '@/lib/payroll/presentation';
 import { readPayslipWeekInput, PAYOUT_METHODS, PAYOUT_METHOD_META } from '@/lib/payroll/rules';
 import { branchFullName, describeTerms, effectiveTermsOf, EXCEPTION_LABELS, PAYSLIP_STATUS_META, shortDayMonth, weekdayName } from '@/lib/payroll/format';
 import { DURATION, EASE_OUT } from '@/lib/motion';
@@ -19,6 +20,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { AmountInput } from './PayTermsEditor';
 import { PayslipLines } from './PayslipLines';
+import { DayOrderStateBadge, SalaryBreakdownSummary } from './SalaryBreakdown';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
@@ -186,13 +188,18 @@ function WeekEntryBody({
   // Live total: the same engine as the server, so what the team sees is what gets saved.
   const preview = useMemo(() => {
     const read = readPayslipWeekInput(bodyFromForm(courier.id, weekStart, form));
-    if (!read.ok) return { result: null, error: read.error };
+    if (!read.ok) return { result: null, extras: null, error: read.error };
     try {
-      return { result: calculatePayslip({ terms, week_start: weekStart, days: read.value.days, extras: read.value.extras, service_fees: fees }), error: null };
+      return {
+        result: calculatePayslip({ terms, week_start: weekStart, days: read.value.days, extras: read.value.extras, service_fees: fees }),
+        extras: read.value.extras,
+        error: null,
+      };
     } catch {
-      return { result: null, error: null };
+      return { result: null, extras: null, error: null };
     }
   }, [form, terms, weekStart, fees, courier.id]);
+  const classifiedDays = preview.result ? classifyDayOrders(preview.result.days) : [];
 
   const setDay = (index: number, key: 'day' | 'night', value: string) =>
     setForm((f) => ({ ...f, days: f.days.map((d, i) => (i === index ? { ...d, [key]: value.replace(/[^\d٠-٩]/g, '') } : d)) }));
@@ -297,8 +304,10 @@ function WeekEntryBody({
       )}
 
       {/* Days grid */}
-      <section>
-        <h3 className="text-caption text-muted-foreground mb-3">طلبات الأسبوع</h3>
+      <section aria-labelledby="staff-days-heading">
+        <h3 id="staff-days-heading" className="text-caption text-muted-foreground mb-3">
+          {salaryDaysHeading(weekStart)}
+        </h3>
         <div className="rounded-md border overflow-hidden">
           <div className={cn('grid bg-subtle text-caption text-muted-foreground px-3 py-2', terms.night_enabled ? 'grid-cols-[1fr_88px_88px]' : 'grid-cols-[1fr_120px]')}>
             <span>اليوم</span>
@@ -311,13 +320,26 @@ function WeekEntryBody({
           </div>
           {form.days.map((row, index) => {
             const day = preview.result?.days[index];
+            const orderState = classifiedDays[index];
             return (
-              <div key={row.date} className={cn('grid items-center gap-2 border-t px-3 py-2', terms.night_enabled ? 'grid-cols-[1fr_88px_88px]' : 'grid-cols-[1fr_120px]', day?.worked && 'bg-success-soft/30')}>
+              <div
+                key={row.date}
+                className={cn(
+                  'grid items-center gap-2 border-t px-3 py-2',
+                  terms.night_enabled ? 'grid-cols-[1fr_88px_88px]' : 'grid-cols-[1fr_120px]',
+                  orderState?.state === 'zero' && 'bg-danger-soft/20',
+                  orderState?.state === 'low' && 'bg-warning-soft/20',
+                  orderState?.state === 'normal' && 'bg-success-soft/20'
+                )}
+              >
                 <div className="min-w-0">
                   <p className="text-small font-semibold">
                     {weekdayName(row.date)} <span className="text-caption font-normal text-muted-foreground tabular-nums">{shortDayMonth(row.date)}</span>
                   </p>
-                  <p className="text-caption font-normal text-muted-foreground tabular-nums">{day && day.worked ? formatPiasters(day.total_piasters) : 'لا طلبات'}</p>
+                  <p className="text-caption font-normal text-muted-foreground tabular-nums">{day ? formatPiasters(day.total_piasters) : '—'}</p>
+                  {orderState && (
+                    <DayOrderStateBadge state={orderState.state} orders={orderState.orders} className="mt-1" />
+                  )}
                 </div>
                 <Input aria-label={`طلبات ${weekdayName(row.date)} النهارية`} inputMode="numeric" dir="ltr" value={row.day} onChange={(e) => setDay(index, 'day', e.target.value)} disabled={locked} className="h-10 text-center tabular-nums px-2" placeholder="0" />
                 {terms.night_enabled && (
@@ -327,6 +349,9 @@ function WeekEntryBody({
             );
           })}
         </div>
+        <p className="mt-2 text-caption font-normal leading-relaxed text-muted-foreground">
+          {SALARY_COPY.dayAmountExplanation}
+        </p>
         {errors && Object.keys(errors).some((k) => k.startsWith('days')) && <p className="mt-2 text-caption text-danger-strong">{Object.entries(errors).find(([k]) => k.startsWith('days'))?.[1]}</p>}
       </section>
 
@@ -409,6 +434,14 @@ function WeekEntryBody({
             <p className="text-caption font-normal text-slate-300 mt-1">
               {preview.result.worked_days} أيام عمل · {preview.result.total_orders} طلب{preview.result.total_night_orders > 0 ? ` (${preview.result.total_night_orders} ليلي)` : ''}
             </p>
+            {preview.extras && (
+              <SalaryBreakdownSummary
+                extras={preview.extras}
+                result={preview.result}
+                surface="dark"
+                className="mt-4"
+              />
+            )}
             <div className="mt-4">
               <PayslipLines lines={preview.result.lines} gross={preview.result.gross_piasters} deductions={preview.result.deductions_piasters} net={preview.result.net_piasters} dark />
             </div>
