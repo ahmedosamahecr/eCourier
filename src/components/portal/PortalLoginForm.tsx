@@ -9,8 +9,8 @@ import { portalPaths } from '@/lib/portal/paths';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Input';
-import { Avatar } from '@/components/ui/Primitives';
 import { Pattern } from '@/components/ui/Pattern';
+import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
 
 /** Username + password login for activated couriers. Runs inside the vendor's theme scope. */
 export function PortalLoginForm({ vendor, reason }: { vendor: Vendor; reason?: 'expired' | 'logged-out' }) {
@@ -50,7 +50,7 @@ export function PortalLoginForm({ vendor, reason }: { vendor: Vendor; reason?: '
       <header className="relative z-10 h-16 border-b bg-card/85 backdrop-blur">
         <div className="max-w-3xl mx-auto px-5 h-full flex items-center justify-between gap-4">
           <Link href={`/v/${vendor.slug}`} className="flex items-center gap-3 min-w-0 rounded-sm">
-            <Avatar name={vendor.company_name} color={vendor.theme_color} size="md" className="rounded-sm" />
+            <TenantBrandMark vendor={vendor} size="md" />
             <span className="text-body font-bold truncate">{vendor.company_name}</span>
           </Link>
           <Link

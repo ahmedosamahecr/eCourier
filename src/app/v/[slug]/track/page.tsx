@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { unstable_noStore as noStore } from 'next/cache';
 import { getVendorBySlug } from '@/lib/repository';
 import { tenantCanOperate } from '@/lib/platform/tenant-access';
 import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
@@ -20,6 +21,7 @@ export default async function TrackPage({
   params: { slug: string };
   searchParams: { code?: string };
 }) {
+  noStore();
   const vendor = await getVendorBySlug(params.slug);
   if (!vendor || !tenantCanOperate(vendor)) notFound();
   const entitlements = await getTenantEntitlements(vendor.id);
