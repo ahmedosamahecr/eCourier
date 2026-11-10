@@ -174,12 +174,20 @@ describe('brand implementation guardrails', () => {
     for (const path of [
       'src/app/__brand-qa',
       'src/app/%5F%5Fbrand-qa',
+      'src/app/brand-qa',
+      'src/app/brand-qa-loading',
       'src/app/dashboard/(app)/__brand-qa-loading',
       'src/app/dashboard/(app)/%5F%5Fbrand-qa-loading',
+      'src/app/dashboard/(app)/brand-qa',
+      'src/app/dashboard/(app)/brand-qa-loading',
       'src/app/admin/(console)/__brand-qa-loading',
       'src/app/admin/(console)/%5F%5Fbrand-qa-loading',
+      'src/app/admin/(console)/brand-qa',
+      'src/app/admin/(console)/brand-qa-loading',
       'src/app/v/[slug]/__brand-qa-loading',
       'src/app/v/[slug]/%5F%5Fbrand-qa-loading',
+      'src/app/v/[slug]/brand-qa',
+      'src/app/v/[slug]/brand-qa-loading',
     ]) {
       assert.equal(existsSync(fromRoot(path)), false, path);
     }
