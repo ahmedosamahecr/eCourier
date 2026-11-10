@@ -64,6 +64,7 @@ describe('brand asset and source boundaries', () => {
     const manifest = JSON.parse(readFileSync(fromRoot('scripts', 'brand-assets-manifest.json'), 'utf8')) as {
       maskable: { background: string; foregroundSafeZoneRatio: number; foregroundMaxDimension: number; sourceResize: number };
       files: Record<string, { dimensions: number[]; mode: string }>;
+      socialBundle: { path: string; sha256: string; staticFontPath: string; staticFontSha256: string };
     };
     assert.equal(manifest.maskable.background, '#14284B');
     assert.ok(manifest.maskable.foregroundSafeZoneRatio >= 0.58 && manifest.maskable.foregroundSafeZoneRatio <= 0.62);
@@ -73,13 +74,17 @@ describe('brand asset and source boundaries', () => {
     assert.deepEqual(manifest.files['public/icons/ecourier-512.png'].dimensions, [512, 512]);
     assert.deepEqual(manifest.files['public/icons/ecourier-maskable-512.png'].dimensions, [512, 512]);
     assert.equal(manifest.files['public/icons/ecourier-maskable-512.png'].mode, 'RGB');
+    assert.equal(sha256(fromRoot(manifest.socialBundle.staticFontPath)), manifest.socialBundle.staticFontSha256);
+    assert.equal(sha256(fromRoot(manifest.socialBundle.path)), manifest.socialBundle.sha256);
     for (const obsolete of ['portal-192.png', 'portal-512.png', 'portal-maskable-512.png']) {
       assert.equal(existsSync(fromRoot('public', 'icons', obsolete)), false, obsolete);
     }
   });
 
-  it('does not add tenant-logo rendering to tenant surfaces', () => {
-    assert.equal(existsSync(fromRoot('src', 'components', 'brand', 'TenantBrandMark.tsx')), false);
+  it('preserves the upstream tenant-logo component and every existing tenant-surface use', () => {
+    const tenantMark = readFileSync(fromRoot('src', 'components', 'brand', 'TenantBrandMark.tsx'), 'utf8');
+    assert.match(tenantMark, /vendor\.logo_url/);
+    assert.match(tenantMark, /<Avatar\b/);
     for (const path of [
       'src/components/dashboard/DashboardSidebar.tsx',
       'src/components/landing/LandingSections.tsx',
@@ -88,8 +93,8 @@ describe('brand asset and source boundaries', () => {
       'src/components/portal/PortalShell.tsx',
     ]) {
       const source = readFileSync(fromRoot(path), 'utf8');
-      assert.doesNotMatch(source, /TenantBrandMark|logo_url/, path);
-      assert.match(source, /<Avatar\b/, path);
+      assert.match(source, /TenantBrandMark/, path);
+      assert.match(source, /<TenantBrandMark\b/, path);
     }
   });
 
@@ -168,9 +173,13 @@ describe('brand implementation guardrails', () => {
   it('ships no temporary QA route or launcher', () => {
     for (const path of [
       'src/app/__brand-qa',
+      'src/app/%5F%5Fbrand-qa',
       'src/app/dashboard/(app)/__brand-qa-loading',
+      'src/app/dashboard/(app)/%5F%5Fbrand-qa-loading',
       'src/app/admin/(console)/__brand-qa-loading',
+      'src/app/admin/(console)/%5F%5Fbrand-qa-loading',
       'src/app/v/[slug]/__brand-qa-loading',
+      'src/app/v/[slug]/%5F%5Fbrand-qa-loading',
     ]) {
       assert.equal(existsSync(fromRoot(path)), false, path);
     }
