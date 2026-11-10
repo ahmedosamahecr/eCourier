@@ -5,8 +5,8 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * eCourier buttons (Brand Guidelines §06): primary = Electric Orange, secondary = Deep Navy,
- * outline = white with a slate border. On vendor pages `primary` takes the vendor's color.
+ * eCourier buttons: orange primary, navy secondary, outline, ghost, and danger.
+ * Vendor pages keep their own action color through the central primary tokens.
  * Sizes keep the 44px touch target from md up.
  */
 const buttonVariants = cva(
@@ -20,11 +20,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover',
-        secondary: 'bg-navy text-white shadow-xs hover:bg-navy-hover',
-        outline: 'border border-border-strong bg-card text-foreground hover:border-slate-400 hover:bg-accent',
+        primary: 'border border-primary-border bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover',
+        secondary: 'border border-control bg-navy text-on-navy shadow-xs hover:bg-navy-hover',
+        outline: 'border border-control bg-card text-foreground hover:bg-accent',
         ghost: 'text-muted-foreground hover:bg-accent hover:text-foreground',
-        destructive: 'bg-danger-strong text-white shadow-xs hover:bg-danger-strong/90',
+        destructive: 'border border-danger bg-danger text-danger-foreground shadow-xs hover:bg-danger/90',
+        danger: 'border border-danger bg-danger text-danger-foreground shadow-xs hover:bg-danger/90',
       },
       size: {
         sm: 'h-9 px-3 text-small',

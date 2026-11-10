@@ -9,7 +9,7 @@ import { AnimatedNumber } from './AnimatedNumber';
 export type KpiTone = 'navy' | 'brand' | 'info' | 'warning' | 'urgent' | 'teal' | 'success' | 'danger' | 'neutral';
 
 const tones: Record<KpiTone, string> = {
-  navy: 'bg-navy text-white',
+  navy: 'bg-navy text-on-navy',
   brand: 'bg-brand-soft text-brand-strong',
   info: 'bg-info-soft text-info-strong',
   warning: 'bg-warning-soft text-warning-strong',
@@ -17,10 +17,10 @@ const tones: Record<KpiTone, string> = {
   teal: 'bg-teal-soft text-teal-strong',
   success: 'bg-success-soft text-success-strong',
   danger: 'bg-danger-soft text-danger-strong',
-  neutral: 'bg-muted text-slate-700',
+  neutral: 'bg-muted text-muted-foreground',
 };
 
-/** Sekka stat card: label, a large number, and a one-line hint. */
+/** Brand stat card: label, a large number, and a one-line hint. */
 export function KpiCard({
   label,
   value,

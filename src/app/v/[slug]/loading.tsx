@@ -1,8 +1,10 @@
 import { Skeleton } from '@/components/ui/Primitives';
+import { BrandedLoader } from '@/components/brand/BrandedLoader';
 
 export default function LandingLoading() {
   return (
     <div className="min-h-screen" aria-busy="true" aria-label="جارٍ التحميل">
+      <BrandedLoader compact announce={false} />
       <div className="h-16 border-b bg-card" />
       <div className="max-w-6xl mx-auto px-5 pt-16 grid lg:grid-cols-2 gap-12 items-center">
         <div className="space-y-5">

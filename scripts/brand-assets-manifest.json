@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "path": "public/brand/icon/ecourier-icon-1024.png",
+    "sha256": "d25828288fba3a46ded0afb7699667c21330fa57d9d8bd3d326034f2585bae38",
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "mode": "RGBA"
+  },
+  "generator": {
+    "python": "3.13.2",
+    "pillow": "12.2.0",
+    "zlibRuntime": "1.3.1",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "resize": "Pillow LANCZOS, reducing_gap=None",
+    "png": {
+      "compressLevel": 9,
+      "optimize": false,
+      "metadata": "none"
+    },
+    "atomicity": "Each target is atomically replaced. An interrupted multi-file run may be partial; --check rejects a partial set before staging."
+  },
+  "maskable": {
+    "canvas": [
+      512,
+      512
+    ],
+    "background": "#14284B",
+    "safeZoneDiameter": 409.6,
+    "sourceResize": 353,
+    "foregroundRule": "An RGB channel differs from #14284B by at least 5",
+    "foregroundBounds": [
+      133,
+      153,
+      378,
+      359
+    ],
+    "foregroundMaxDimension": 246,
+    "foregroundSafeZoneRatio": 0.6005859375
+  },
+  "files": {
+    "src/app/icon.png": {
+      "format": "PNG",
+      "dimensions": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "d3f67207a5c8da180fa76c27e14f75b7c50a013bf961fd51995fcf1f59fce628",
+      "pixelSha256": "c70a359716cfc0b1031148a2185b651ab2386fbcdb175a8c1accf4ee95ad3ec0"
+    },
+    "src/app/favicon.ico": {
+      "format": "ICO",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "sha256": "deaace9e5e29297c9aaa36a406bb189b589cd2234f90e3343916353a92f5c329",
+      "pixelSha256": "e7b90de25bf213eec440b3fd21b5991e5b9f5f5ee2403f2d8fe41343e766fa18"
+    },
+    "src/app/apple-icon.png": {
+      "format": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "mode": "RGB",
+      "sha256": "9e5f21864b0eafffc6e91988e67c86cd566f8b10616bcc6db200b06098ba2b4e",
+      "pixelSha256": "b309d01397c643ff6c45a353378c3ef084445569ab9603beee505cad025067bf"
+    },
+    "public/icons/apple-touch-icon.png": {
+      "format": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "mode": "RGB",
+      "sha256": "9e5f21864b0eafffc6e91988e67c86cd566f8b10616bcc6db200b06098ba2b4e",
+      "pixelSha256": "b309d01397c643ff6c45a353378c3ef084445569ab9603beee505cad025067bf"
+    },
+    "public/icons/ecourier-192.png": {
+      "format": "PNG",
+      "dimensions": [
+        192,
+        192
+      ],
+      "mode": "RGBA",
+      "sha256": "7a834ba0869e4eec35f3e264604c1863ce63096cb88c46e6efa290191df015cf",
+      "pixelSha256": "fa424d9c345b84e5f33ee6bc8cd508fd02398642747ab3af5bd77d7be0cce8ce"
+    },
+    "public/icons/ecourier-512.png": {
+      "format": "PNG",
+      "dimensions": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "d3f67207a5c8da180fa76c27e14f75b7c50a013bf961fd51995fcf1f59fce628",
+      "pixelSha256": "c70a359716cfc0b1031148a2185b651ab2386fbcdb175a8c1accf4ee95ad3ec0"
+    },
+    "public/icons/ecourier-maskable-512.png": {
+      "format": "PNG",
+      "dimensions": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "sha256": "ecaf59617cbc8dd4025134f2382a022bddd507db9f012cecdd1fa333066420fc",
+      "pixelSha256": "436af3d148a50e158d6ac4e57527f55246f64fb746c5125a7f37548fcbe14981"
+    }
+  }
+}

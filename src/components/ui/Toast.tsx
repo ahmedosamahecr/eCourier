@@ -22,11 +22,11 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-// Navy toasts (Sekka "Changes saved"); each icon color passes 4.5:1 on navy.
+// Fixed navy toasts use the bright status roles and shared on-navy text.
 const icons: Record<Variant, ReactNode> = {
-  success: <CheckCircle2 size={18} className="text-success" />,
-  error: <AlertCircle size={18} className="text-danger" />,
-  info: <Info size={18} className="text-info" />,
+  success: <CheckCircle2 size={18} className="text-success-bright" />,
+  error: <AlertCircle size={18} className="text-danger-bright" />,
+  info: <Info size={18} className="text-info-bright" />,
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -74,18 +74,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: DURATION.fast } }}
               transition={springSnappy}
-              className="pointer-events-auto flex items-start gap-3 rounded-md bg-navy p-4 text-white shadow-lg"
+              className="pointer-events-auto flex items-start gap-3 rounded-md bg-navy p-4 text-on-navy shadow-lg"
             >
               <span className="flex h-[1.55em] shrink-0 items-center text-small">{icons[t.variant]}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-small font-semibold">{t.title}</p>
-                {t.description && <p className="text-caption font-normal text-slate-300 mt-1">{t.description}</p>}
+                {t.description && <p className="text-caption font-normal text-on-navy-muted mt-1">{t.description}</p>}
               </div>
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="إغلاق التنبيه"
-                className="-m-1 size-8 shrink-0 rounded-xs flex items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white transition-colors duration-150"
+                className="-m-1 size-8 shrink-0 rounded-xs flex items-center justify-center text-on-navy-subtle hover:bg-on-navy/10 hover:text-on-navy transition-colors duration-150"
               >
                 <X size={16} />
               </button>

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 // 16px text keeps iOS from zooming on focus; 44px height is the minimum touch target.
 const controlBase =
-  'w-full rounded-sm border border-input bg-card text-body text-foreground shadow-xs transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground/80 hover:border-slate-400 focus:border-ring focus:outline-none focus:ring-4 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/20';
+  'w-full rounded-sm border border-control bg-card text-body text-foreground shadow-xs transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground/80 hover:border-ring focus:border-ring focus:outline-none focus:ring-4 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/20';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, type, ...props }, ref) => (

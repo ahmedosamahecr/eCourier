@@ -9,6 +9,7 @@ import { loadTenantRows } from '@/lib/platform/data';
 import { attentionQueue } from '@/lib/platform/queries';
 import { countNewLeads } from '@/lib/site/store';
 import { cn } from '@/lib/utils';
+import { DEFAULT_TENANT_THEME_COLOR } from '@/lib/constants';
 import { Card, SectionHeading } from '@/components/ui/Card';
 import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
 import { Button } from '@/components/ui/Button';
@@ -63,7 +64,7 @@ export default async function AdminOverviewPage() {
       vendor_id: item.vendor_id,
       company_name: item.company_name,
       logo_url: row?.logo_url ?? null,
-      theme_color: row?.theme_color ?? '#FF5A1F',
+      theme_color: row?.theme_color ?? DEFAULT_TENANT_THEME_COLOR,
       reason: item.reason,
       days_left: item.days_left,
       status: row?.status ?? item.stored_status,

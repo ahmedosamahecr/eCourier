@@ -21,7 +21,7 @@ import { TD, TH, THEAD_ROW, TR } from './kit';
 
 const STATE_TONE: Record<string, string> = {
   active: 'bg-success-soft text-success-strong',
-  inactive: 'bg-muted text-slate-700',
+  inactive: 'bg-muted text-muted-foreground',
   not_started: 'bg-info-soft text-info-strong',
   ended: 'bg-danger-soft text-danger-strong',
   exhausted: 'bg-warning-soft text-warning-strong',

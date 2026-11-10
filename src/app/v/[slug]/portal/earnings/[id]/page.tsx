@@ -37,20 +37,20 @@ export default async function PayslipPage({ params }: { params: { slug: string; 
         <ArrowRight size={16} aria-hidden /> كل الحسابات
       </Link>
 
-      <Card className="relative overflow-hidden p-6 bg-navy text-white border-transparent mb-4">
+      <Card className="relative overflow-hidden p-6 bg-navy text-on-navy border-transparent mb-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-h3">{weekLabel(payslip.week_start)}</h1>
-            <p className="text-caption font-normal text-slate-400">{weekDatesLabel(payslip.week_start)}</p>
+            <p className="text-caption font-normal text-on-navy-subtle">{weekDatesLabel(payslip.week_start)}</p>
           </div>
           <div className="flex items-center gap-2">
             <UpdatedBadge payslip={payslip} />
             <PayslipStatusChip payslip={payslip} />
           </div>
         </div>
-        <p className="mt-4 text-caption text-slate-300">صافي الأسبوع</p>
+        <p className="mt-4 text-caption text-on-navy-muted">صافي الأسبوع</p>
         <p className="text-display tabular-nums">{formatPiasters(payslip.result.net_piasters)}</p>
-        <p className="text-small text-slate-300 mt-1">
+        <p className="text-small text-on-navy-muted mt-1">
           {payslip.result.worked_days} أيام عمل · {payslip.result.total_orders} طلب
           {payslip.terms_snapshot.night_enabled && payslip.result.total_night_orders > 0 ? ` (${payslip.result.total_night_orders} ليلي)` : ''}
         </p>

@@ -28,16 +28,16 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
     scope: portalPaths.home(vendor.slug),
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#F8FAFC',
+    background_color: '#EEF1F7',
     theme_color: vendor.theme_color,
     icons: [
-      { src: '/icons/portal-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icons/portal-512.png', sizes: '512x512', type: 'image/png' },
-      { src: '/icons/portal-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icons/ecourier-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/ecourier-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/ecourier-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'الحسابات', url: portalPaths.earnings(vendor.slug), icons: [{ src: '/icons/portal-192.png', sizes: '192x192' }] },
-      ...(entitlements.has('optional_services') ? [{ name: 'الخدمات', url: portalPaths.services(vendor.slug), icons: [{ src: '/icons/portal-192.png', sizes: '192x192' }] }] : []),
+      { name: 'الحسابات', url: portalPaths.earnings(vendor.slug), icons: [{ src: '/icons/ecourier-192.png', sizes: '192x192' }] },
+      ...(entitlements.has('optional_services') ? [{ name: 'الخدمات', url: portalPaths.services(vendor.slug), icons: [{ src: '/icons/ecourier-192.png', sizes: '192x192' }] }] : []),
     ],
   };
   return NextResponse.json(manifest, {

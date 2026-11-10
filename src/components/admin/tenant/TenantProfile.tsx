@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, ExternalLink, ImageUp, Pencil, Trash2, TriangleAlert } from 'lucide-react';
 import type { Vendor } from '@/types';
-import { cn, formatDate, vendorThemeStyle } from '@/lib/utils';
+import { cn, formatDate, vendorThemeProps } from '@/lib/utils';
 import { THEME_PRESETS } from '@/lib/constants';
 import { adminErrorMessage, adminFetch } from '@/lib/platform/client';
 import { REASON_MIN } from '@/lib/platform/rules';
@@ -222,7 +222,7 @@ function ProfileEditor({ vendor, onClose }: { vendor: Vendor; onClose: () => voi
                 type="button"
                 aria-label={color}
                 onClick={() => setForm({ ...form, theme_color: color })}
-                className={cn('size-8 rounded-sm border-2', form.theme_color.toUpperCase() === color.toUpperCase() ? 'border-foreground' : 'border-transparent')}
+                className={cn('size-8 rounded-sm border-2', form.theme_color.toUpperCase() === color.toUpperCase() ? 'border-foreground' : 'border-control')}
                 style={{ background: color }}
               />
             ))}
@@ -230,7 +230,7 @@ function ProfileEditor({ vendor, onClose }: { vendor: Vendor; onClose: () => voi
           </div>
           {errors.theme_color && <p className="mt-1 text-caption text-danger-strong">{errors.theme_color}</p>}
           {validColor && (
-            <div className="mt-3 rounded-md border p-3" style={vendorThemeStyle(form.theme_color)}>
+            <div className="mt-3 rounded-md border p-3" {...vendorThemeProps(form.theme_color)}>
               <span className="inline-flex h-9 items-center rounded-sm bg-primary px-4 text-small font-semibold text-primary-foreground">قدّم طلبك الآن</span>
             </div>
           )}

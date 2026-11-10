@@ -3,6 +3,7 @@ import { requirePortalPage } from '@/lib/portal/session';
 import { ChangePasswordForm } from '@/components/portal/ChangePasswordForm';
 import { Avatar } from '@/components/ui/Primitives';
 import { Pattern } from '@/components/ui/Pattern';
+import { Logo } from '@/components/brand/Logo';
 
 export const metadata = { title: 'تغيير كلمة المرور' };
 
@@ -14,7 +15,10 @@ export default async function ChangePasswordPage({ params }: { params: { slug: s
       <header className="relative z-10 h-16 border-b bg-card/85 backdrop-blur">
         <div className="max-w-3xl mx-auto px-5 h-full flex items-center gap-3">
           <Avatar name={vendor.company_name} color={vendor.theme_color} size="md" className="rounded-sm" />
-          <span className="text-body font-bold truncate">{vendor.company_name}</span>
+          <span className="min-w-0 flex-1 text-body font-bold truncate">{vendor.company_name}</span>
+          <span className="shrink-0 border-s ps-2" aria-label="مدعوم من eCourier">
+            <Logo variant="icon" size="md" decorative />
+          </span>
         </div>
       </header>
       <div className="relative flex-1 overflow-hidden">

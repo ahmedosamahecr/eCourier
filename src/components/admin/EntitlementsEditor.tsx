@@ -105,10 +105,10 @@ export function EntitlementsEditor({ vendorId, resolved, canEdit }: { vendorId: 
                       {row.plan_value === undefined && <span className="block text-caption">افتراضي</span>}
                     </td>
                     <td className={TD}>
-                      <div role="radiogroup" aria-label={def.label} className="inline-flex rounded-sm border overflow-hidden">
+                      <div role="radiogroup" aria-label={def.label} className="inline-flex rounded-sm border border-control overflow-hidden">
                         {choices.map((c) => {
                           const active = state === c.value;
-                          const color = active && c.value === 'on' ? 'bg-success text-white' : active && c.value === 'off' ? 'bg-danger text-white' : active && c.value !== 'inherit' ? 'bg-info text-white' : active ? 'bg-muted font-semibold' : 'hover:bg-accent';
+                          const color = active && c.value === 'on' ? 'bg-success-soft text-success-strong' : active && c.value === 'off' ? 'bg-danger-soft text-danger-strong' : active && c.value !== 'inherit' ? 'bg-info-soft text-info-strong' : active ? 'bg-muted font-semibold' : 'hover:bg-accent';
                           return (
                             <button
                               key={c.value}

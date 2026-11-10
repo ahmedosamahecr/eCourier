@@ -1,46 +1,63 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans_Arabic, Inter } from 'next/font/google';
+import { Alexandria, Lexend } from 'next/font/google';
 import { ToastProvider } from '@/components/ui/Toast';
 import { BRAND_NAME } from '@/lib/constants';
+import { publicSiteOrigin } from '@/lib/site/origin';
 import './globals.css';
 
-// Inter carries Latin text and numbers; Arabic falls through to IBM Plex Sans Arabic.
-// No metric-adjusted fallbacks: those are local Arial faces without a unicode-range, so Arabic
-// glyphs would render in Arial instead of reaching the Arabic font.
-const inter = Inter({
+const lexend = Lexend({
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-en',
   display: 'swap',
   adjustFontFallback: false,
 });
 
-const plexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ['arabic'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-plex-arabic',
+const alexandria = Alexandria({
+  subsets: ['arabic', 'latin'],
+  variable: '--font-ar',
   display: 'swap',
   adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(publicSiteOrigin()),
   title: {
-    default: `${BRAND_NAME} | منصة توظيف وتفعيل مناديب التوصيل`,
+    default: `منصة توظيف وتفعيل مناديب التوصيل | ${BRAND_NAME}`,
     template: `%s | ${BRAND_NAME}`,
   },
   applicationName: BRAND_NAME,
   description:
     'منصة لشركات التوصيل: صفحة تقديم باسم شركتك، حاسبة دخل، رفع المستندات من الموبايل، ولوحة متابعة للمتقدمين من أول طلب حتى التفعيل.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [{ url: '/favicon.ico', sizes: '32x32' }, { url: '/icon.png', type: 'image/png' }],
+    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  openGraph: {
+    title: `منصة توظيف وتفعيل مناديب التوصيل | ${BRAND_NAME}`,
+    description: 'منصة عربية لتوظيف وتشغيل مناديب التوصيل.',
+    siteName: BRAND_NAME,
+    locale: 'ar_EG',
+    type: 'website',
+    images: ['/opengraph-image'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `منصة توظيف وتفعيل مناديب التوصيل | ${BRAND_NAME}`,
+    description: 'منصة عربية لتوظيف وتشغيل مناديب التوصيل.',
+    images: ['/opengraph-image'],
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#F8FAFC',
+  themeColor: '#14284B',
   width: 'device-width',
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${inter.variable} ${plexArabic.variable}`}>
+    <html lang="ar" dir="rtl" className={`${lexend.variable} ${alexandria.variable}`}>
       <body className="font-sans bg-background text-foreground min-h-screen antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>

@@ -1,8 +1,10 @@
 import { Skeleton } from '@/components/ui/Primitives';
+import { BrandedLoader } from '@/components/brand/BrandedLoader';
 
 export default function AdminLoading() {
   return (
     <div className="space-y-8" aria-busy="true" aria-label="جارٍ التحميل">
+      <BrandedLoader compact announce={false} />
       <div className="space-y-2">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-72" />

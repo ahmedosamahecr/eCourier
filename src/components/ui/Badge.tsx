@@ -6,7 +6,7 @@ export function StatusDot({ status, className }: { status: ApplicantStatus; clas
   return <span aria-hidden className={cn('inline-block size-2 rounded-full shrink-0', STATUS_META[status].dot, className)} />;
 }
 
-/** Application status pill (Sekka chips: new, in review, accepted, rejected, active, urgent). */
+/** Application status pill with text and a dot, so state is not conveyed by color alone. */
 export function ApplicantStatusBadge({
   status,
   size = 'md',
@@ -64,7 +64,7 @@ export function Chip({
     <span
       className={cn(
         'inline-flex items-center gap-1 h-6 rounded-xs px-2 text-caption font-medium whitespace-nowrap',
-        tone === 'neutral' && 'bg-muted text-slate-700',
+        tone === 'neutral' && 'bg-muted text-muted-foreground',
         tone === 'brand' && 'bg-brand-soft text-brand-strong',
         tone === 'outline' && 'border border-border-strong bg-card text-muted-foreground',
         className
@@ -75,7 +75,7 @@ export function Chip({
   );
 }
 
-/** Sekka trust badge: verification in teal, ratings and counts in neutral. */
+/** Trust badge: verification in teal, ratings and counts in neutral. */
 export function TrustBadge({
   icon,
   children,
@@ -91,7 +91,7 @@ export function TrustBadge({
     <span
       className={cn(
         'inline-flex items-center gap-1 h-6 rounded-full px-2 text-caption whitespace-nowrap tabular-nums',
-        tone === 'teal' ? 'bg-teal-soft text-teal-strong' : 'bg-muted text-slate-700',
+        tone === 'teal' ? 'bg-teal-soft text-teal-strong' : 'bg-muted text-muted-foreground',
         className
       )}
     >

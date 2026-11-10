@@ -115,7 +115,7 @@ export function OverviewView({
           role="status"
           className="relative overflow-hidden mb-6 flex items-center gap-4 rounded-md border border-warning/40 bg-warning-soft px-5 py-4"
         >
-          {/* Sekka "tape" pattern: caution, at low contrast. */}
+          {/* Tape pattern: caution, at low contrast. */}
           <Pattern name="tape" className="text-warning/[0.12]" />
           <span className="relative size-10 shrink-0 rounded-sm bg-warning text-navy flex items-center justify-center">
             <Hourglass size={18} />
@@ -185,7 +185,7 @@ function PayrollCard({ payroll }: { payroll: PayrollSnapshot }) {
   const { couriers, current, last_week: lastWeek } = payroll;
   const missing = Math.max(0, couriers - current.entered);
   const tiles = [
-    { key: 'missing', label: 'لم تُدخل', value: missing, tone: missing > 0 ? 'bg-urgent-soft text-urgent-strong' : 'bg-muted text-slate-700' },
+    { key: 'missing', label: 'لم تُدخل', value: missing, tone: missing > 0 ? 'bg-urgent-soft text-urgent-strong' : 'bg-muted text-muted-foreground' },
     { key: 'published', label: 'قيد الدفع', value: current.published, tone: 'bg-warning-soft text-warning-strong' },
     { key: 'paid', label: 'تم الدفع', value: current.paid, tone: 'bg-success-soft text-success-strong' },
   ] as const;

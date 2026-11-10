@@ -20,7 +20,7 @@ export interface FileDropFile {
 export type FileDropStatus = 'idle' | 'preparing' | 'uploading' | 'done';
 
 /**
- * Sekka document upload: drag and drop, a file picker, and on phones a camera button; an image
+ * Document upload: drag and drop, a file picker, and on phones a camera button; an image
  * thumbnail or a PDF tile; replace and remove. The inputs are visually hidden but stay in the tab
  * order; their labels show the focus ring.
  */
@@ -104,8 +104,8 @@ export function FileDrop({
           : error
             ? 'border-dashed border-danger/60'
             : file
-              ? 'border-solid border-border'
-              : 'border-dashed border-border-strong hover:border-slate-400'
+              ? 'border-solid border-control'
+              : 'border-dashed border-control hover:border-ring'
       )}
     >
       <div className="flex items-center gap-4">
@@ -227,7 +227,7 @@ function Thumb({ file }: { file: FileDropFile | null }) {
         ) : file ? (
           <motion.div
             key="pdf"
-            className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-muted text-slate-700"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-muted text-foreground"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}

@@ -1,6 +1,7 @@
 import type { ApplicantStatus, SubscriptionStatus, VehicleType } from '@/types';
 
 export const BRAND_NAME = 'eCourier';
+export const DEFAULT_TENANT_THEME_COLOR = '#FF7A1A';
 
 /**
  * Single source of truth for how a pipeline stage is named and colored.
@@ -29,7 +30,7 @@ export const STATUS_META: Record<ApplicantStatus, StatusMeta> = {
     soft: 'bg-info-soft',
     text: 'text-info-strong',
     border: 'border-info',
-    hex: '#0EA5E9',
+    hex: '#2F6FEB',
   },
   screening: {
     label: 'قيد المراجعة',
@@ -39,7 +40,7 @@ export const STATUS_META: Record<ApplicantStatus, StatusMeta> = {
     soft: 'bg-warning-soft',
     text: 'text-warning-strong',
     border: 'border-warning',
-    hex: '#F59E0B',
+    hex: '#B77900',
   },
   documents_pending: {
     label: 'مستندات مطلوبة',
@@ -49,7 +50,7 @@ export const STATUS_META: Record<ApplicantStatus, StatusMeta> = {
     soft: 'bg-urgent-soft',
     text: 'text-urgent-strong',
     border: 'border-urgent',
-    hex: '#FF5A1F',
+    hex: '#FF7A1A',
   },
   onboarding: {
     label: 'التدريب والمقابلة',
@@ -59,7 +60,7 @@ export const STATUS_META: Record<ApplicantStatus, StatusMeta> = {
     soft: 'bg-teal-soft',
     text: 'text-teal-strong',
     border: 'border-teal',
-    hex: '#14B8A6',
+    hex: '#0FA594',
   },
   activated: {
     label: 'تم التفعيل',
@@ -69,7 +70,7 @@ export const STATUS_META: Record<ApplicantStatus, StatusMeta> = {
     soft: 'bg-success-soft',
     text: 'text-success-strong',
     border: 'border-success',
-    hex: '#22C55E',
+    hex: '#12935F',
   },
   rejected: {
     label: 'مرفوض',
@@ -79,7 +80,7 @@ export const STATUS_META: Record<ApplicantStatus, StatusMeta> = {
     soft: 'bg-danger-soft',
     text: 'text-danger-strong',
     border: 'border-danger',
-    hex: '#EF4444',
+    hex: '#D9363E',
   },
 };
 
@@ -117,7 +118,7 @@ export const SUBSCRIPTION_META: Record<
   trial: { label: 'تجريبي', soft: 'bg-info-soft', text: 'text-info-strong', dot: 'bg-info' },
   active: { label: 'نشط', soft: 'bg-success-soft', text: 'text-success-strong', dot: 'bg-success' },
   expired: { label: 'منتهي', soft: 'bg-danger-soft', text: 'text-danger-strong', dot: 'bg-danger' },
-  suspended: { label: 'موقوف', soft: 'bg-muted', text: 'text-slate-700', dot: 'bg-slate-400' },
+  suspended: { label: 'موقوف', soft: 'bg-muted', text: 'text-muted-foreground', dot: 'bg-muted-foreground' },
 };
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -129,9 +130,9 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
 };
 
 /**
- * Preset colors for vendor landing pages; eCourier's Electric Orange first.
- * Button text switches between white and navy per color (contrastText in src/lib/utils.ts).
+ * Preset colors for vendor landing pages; eCourier's approved orange first.
+ * Button text switches through the WCAG foreground chooser in src/lib/utils.ts.
  */
-export const THEME_PRESETS = ['#FF5A1F', '#FF9900', '#2563EB', '#047857', '#7C3AED', '#0F766E'];
+export const THEME_PRESETS = [DEFAULT_TENANT_THEME_COLOR, '#FF9900', '#2563EB', '#047857', '#7C3AED', '#0F766E'];
 
 export const DEMO_VENDOR_ID = 'v-001';

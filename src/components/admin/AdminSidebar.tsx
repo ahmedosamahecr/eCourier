@@ -11,7 +11,7 @@ import { PLATFORM_ROLE_META, hasPlatformPermission, type PlatformPermission } fr
 import type { AdminClientInfo } from '@/lib/platform/session';
 import { signOutAdmin } from '@/lib/platform/client';
 import { Avatar } from '@/components/ui/Primitives';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { Logo } from '@/components/brand/Logo';
 
 interface NavItem {
   href: string;
@@ -77,12 +77,13 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
 
   return (
     <>
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-navy text-white sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-navy text-on-navy sticky top-0 h-screen">
         <div className="px-6 pt-8 pb-8">
-          <Link href="/admin" className="inline-block rounded-sm">
-            <Wordmark surface="dark" />
+          <Link href="/admin" className="inline-flex items-center gap-2 rounded-sm" aria-label="eCourier Console">
+            <Logo variant="horizontal" tone="reversed" size="md" decorative />
+            <span dir="ltr" lang="en" className="text-caption font-bold text-on-navy-muted">Console</span>
           </Link>
-          <p className="mt-3 text-caption text-slate-400">إدارة المنصة</p>
+          <p className="mt-3 text-caption text-on-navy-subtle">إدارة المنصة</p>
         </div>
 
         <nav className="px-3 flex flex-col gap-1" aria-label="أقسام لوحة المنصة">
@@ -96,11 +97,11 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex items-center gap-3 h-11 px-3 rounded-sm text-small font-semibold transition-colors duration-150',
-                  active ? 'text-white' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  active ? 'text-on-navy' : 'text-on-navy-muted hover:text-on-navy hover:bg-on-navy/5'
                 )}
               >
                 {active && (
-                  <motion.span layoutId="admin-sidebar-active" className="absolute inset-0 rounded-sm bg-white/10" transition={springSnappy}>
+                  <motion.span layoutId="admin-sidebar-active" className="absolute inset-0 rounded-sm bg-on-navy/10" transition={springSnappy}>
                     <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" />
                   </motion.span>
                 )}
@@ -120,18 +121,18 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
         </nav>
 
         <div className="mt-auto p-3 space-y-2">
-          <div className="rounded-md border border-white/10 bg-white/5 p-4">
+          <div className="rounded-md border border-on-navy/10 bg-on-navy/5 p-4">
             <div className="flex items-center gap-3">
               <Avatar name={operator.name} size="md" />
               <div className="min-w-0">
                 <p className="text-small font-bold truncate">{operator.name}</p>
-                <bdi className="block text-caption font-normal text-slate-400 truncate" dir="ltr">
+                <bdi className="block text-caption font-normal text-on-navy-subtle truncate" dir="ltr">
                   {operator.email}
                 </bdi>
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center h-6 px-2 rounded-full bg-white/10 text-caption text-slate-200">
+              <span className="inline-flex items-center h-6 px-2 rounded-full bg-on-navy/10 text-caption text-on-navy-muted">
                 {PLATFORM_ROLE_META[operator.role].label}
               </span>
               {demo && <span className="inline-flex items-center h-6 px-2 rounded-full bg-warning/20 text-caption text-warning">بيانات تجريبية</span>}
@@ -144,7 +145,7 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
               setLeaving(true);
               void signOutAdmin();
             }}
-            className="w-full flex items-center gap-2 h-11 px-3 rounded-sm text-small font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors duration-150 disabled:opacity-60"
+            className="w-full flex items-center gap-2 h-11 px-3 rounded-sm text-small font-medium text-on-navy-muted hover:text-on-navy hover:bg-on-navy/5 transition-colors duration-150 disabled:opacity-60"
           >
             <LogOut size={16} />
             {leaving ? 'جارٍ الخروج…' : 'تسجيل الخروج'}
@@ -153,17 +154,18 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
       </aside>
 
       {/* Mobile: top bar with the sections as a scrollable row. */}
-      <header className="lg:hidden sticky top-0 z-40 bg-navy text-white">
+      <header className="lg:hidden sticky top-0 z-40 bg-navy text-on-navy">
         <div className="h-14 px-4 flex items-center justify-between gap-4">
-          <Link href="/admin" className="rounded-sm">
-            <Wordmark surface="dark" size="sm" />
+          <Link href="/admin" className="inline-flex items-center gap-1 rounded-sm" aria-label="eCourier Console">
+            <Logo variant="icon" tone="reversed" size="lg" decorative />
+            <span dir="ltr" lang="en" className="text-caption font-bold text-on-navy-muted">Console</span>
           </Link>
           <button
             type="button"
             onClick={() => void signOutAdmin()}
             aria-label="تسجيل الخروج"
             title={`${operator.name} · ${PLATFORM_ROLE_META[operator.role].label}`}
-            className="inline-flex size-11 items-center justify-center rounded-sm text-slate-300 hover:text-white hover:bg-white/5"
+            className="inline-flex size-11 items-center justify-center rounded-sm text-on-navy-muted hover:text-on-navy hover:bg-on-navy/5"
           >
             <LogOut size={18} />
           </button>
@@ -176,7 +178,7 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={cn('shrink-0 inline-flex items-center h-9 px-3 rounded-full text-caption', active ? 'bg-white/15 text-white' : 'text-slate-300')}
+                className={cn('shrink-0 inline-flex items-center h-9 px-3 rounded-full text-caption', active ? 'bg-on-navy/15 text-on-navy' : 'text-on-navy-muted')}
               >
                 {item.label}
                 {item.href === '/admin/website' && newLeads > 0 && (

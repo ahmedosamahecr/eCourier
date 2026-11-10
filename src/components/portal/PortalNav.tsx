@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { springSnappy } from '@/lib/motion';
 import { portalPaths } from '@/lib/portal/paths';
 
-/** Sekka mobile bottom navigation, in the vendor's color. */
+/** Mobile bottom navigation in the tenant's action color. */
 export function PortalNav({ slug }: { slug: string }) {
   const pathname = usePathname();
   const items = [

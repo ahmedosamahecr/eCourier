@@ -24,8 +24,8 @@ export function PayslipLines({
 }) {
   const earnings = lines.filter((line) => line.kind === 'earning');
   const deductionLines = lines.filter((line) => line.kind === 'deduction');
-  const muted = dark ? 'text-slate-300' : 'text-muted-foreground';
-  const strong = dark ? 'text-white' : 'text-foreground';
+  const muted = dark ? 'text-on-navy-muted' : 'text-muted-foreground';
+  const strong = dark ? 'text-on-navy' : 'text-foreground';
 
   const Row = ({ line }: { line: PayslipLine }) => (
     <li className="flex items-start justify-between gap-3 py-1.5">
@@ -46,8 +46,8 @@ export function PayslipLines({
   );
 
   return (
-    <div className={cn('text-small', dark ? 'divide-white/10' : 'divide-border')}>
-      <ul className={cn('divide-y', dark ? 'divide-white/10' : 'divide-border')}>
+    <div className={cn('text-small', dark ? 'divide-on-navy/15' : 'divide-border')}>
+      <ul className={cn('divide-y', dark ? 'divide-on-navy/15' : 'divide-border')}>
         {earnings.map((line, index) => (
           <Row key={`${line.code}-${index}`} line={line} />
         ))}
@@ -55,14 +55,14 @@ export function PayslipLines({
       {deductionLines.length > 0 && (
         <>
           <p className={cn('mt-3 mb-1 text-caption', muted)}>الخصومات</p>
-          <ul className={cn('divide-y', dark ? 'divide-white/10' : 'divide-border')}>
+          <ul className={cn('divide-y', dark ? 'divide-on-navy/15' : 'divide-border')}>
             {deductionLines.map((line, index) => (
               <Row key={`${line.code}-${index}`} line={line} />
             ))}
           </ul>
         </>
       )}
-      <dl className={cn('mt-3 border-t pt-3 space-y-1', dark ? 'border-white/10' : 'border-border')}>
+      <dl className={cn('mt-3 border-t pt-3 space-y-1', dark ? 'border-on-navy/15' : 'border-border')}>
         <div className={cn('flex justify-between text-caption font-normal', muted)}>
           <dt>الإجمالي</dt>
           <dd className="tabular-nums">{formatPiasters(gross)}</dd>

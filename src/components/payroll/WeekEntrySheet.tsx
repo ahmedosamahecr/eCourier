@@ -426,12 +426,12 @@ function WeekEntryBody({
       </section>
 
       {/* Live result */}
-      <section className="rounded-lg bg-navy text-white p-5">
-        <p className="text-caption text-slate-300">صافي الأسبوع</p>
+      <section className="rounded-lg bg-navy text-on-navy p-5">
+        <p className="text-caption text-on-navy-muted">صافي الأسبوع</p>
         <p className="text-display font-extrabold tabular-nums">{preview.result ? formatPiasters(preview.result.net_piasters) : '—'}</p>
         {preview.result && (
           <>
-            <p className="text-caption font-normal text-slate-300 mt-1">
+            <p className="text-caption font-normal text-on-navy-muted mt-1">
               {preview.result.worked_days} أيام عمل · {preview.result.total_orders} طلب{preview.result.total_night_orders > 0 ? ` (${preview.result.total_night_orders} ليلي)` : ''}
             </p>
             {preview.extras && (

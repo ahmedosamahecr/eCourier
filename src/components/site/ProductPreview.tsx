@@ -16,7 +16,7 @@ export function ProductPreview({ live }: { live: LiveData }) {
       <div className="relative rounded-lg border bg-card shadow-lg p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3 mb-4 px-1">
           <div className="flex items-center gap-2">
-            <span className="size-8 rounded-sm bg-navy text-white flex items-center justify-center">
+            <span className="size-8 rounded-sm bg-navy text-on-navy flex items-center justify-center">
               <KanbanSquare size={16} aria-hidden />
             </span>
             <p className="text-small font-bold">لوحة المتقدمين</p>
@@ -46,8 +46,8 @@ export function ProductPreview({ live }: { live: LiveData }) {
                   >
                     <p className="text-caption truncate">{name}</p>
                     <div className="mt-2 flex gap-1">
-                      <span className="h-1.5 w-10 rounded-full bg-slate-200" />
-                      <span className="h-1.5 w-6 rounded-full bg-slate-200" />
+                      <span className="h-1.5 w-10 rounded-full bg-border" />
+                      <span className="h-1.5 w-6 rounded-full bg-border" />
                     </div>
                   </motion.div>
                 ))}

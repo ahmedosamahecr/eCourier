@@ -156,7 +156,7 @@ function LogosSection({ section, ctx }: Props) {
           const mark = logo.media_id ? (
             <SiteImg image={{ ...logo, alt: logo.alt || name }} fit="contain" className="h-10 w-auto max-w-[150px] grayscale opacity-80 transition duration-200 hover:grayscale-0 hover:opacity-100" />
           ) : (
-            <span className="text-h3 font-bold text-slate-400">{name}</span>
+            <span className="text-h3 font-bold text-muted-foreground">{name}</span>
           );
           const href = str(item, 'href');
           return (
@@ -212,7 +212,7 @@ function StepsSection({ section }: Props) {
   const dark = str(d, 'style') !== 'light';
   const items = listOf(d, 'items');
   return (
-    <section className={cn('relative overflow-hidden py-20 lg:py-24', dark ? 'bg-navy text-white' : 'bg-subtle border-y')}>
+    <section className={cn('relative overflow-hidden py-20 lg:py-24', dark ? 'bg-navy text-on-navy' : 'bg-subtle border-y')}>
       {dark && <div className="absolute -top-24 -end-24 size-72 rounded-full bg-brand/20 blur-3xl" aria-hidden />}
       <div className="container relative">
         <SectionIntro eyebrow={str(d, 'eyebrow')} title={str(d, 'title')} subtitle={str(d, 'subtitle')} tone={dark ? 'dark' : 'light'} />
@@ -220,10 +220,10 @@ function StepsSection({ section }: Props) {
           {items.map((item, index) => (
             <li key={index}>
               <Reveal delay={Math.min(index, 6) * 0.08} className="h-full">
-                <div className={cn('rounded-md p-6 h-full', dark ? 'border border-white/10 bg-white/5' : 'border bg-card shadow-sm')}>
+                <div className={cn('rounded-md p-6 h-full', dark ? 'border border-on-navy/15 bg-on-navy/5' : 'border bg-card shadow-sm')}>
                   <p className="text-h2 text-brand tabular-nums mb-3">{String(index + 1).padStart(2, '0')}</p>
                   <h3 className="text-h3 mb-2">{str(item, 'title')}</h3>
-                  {str(item, 'description') && <p className={cn('text-small', dark ? 'text-slate-300' : 'text-muted-foreground')}>{str(item, 'description')}</p>}
+                  {str(item, 'description') && <p className={cn('text-small', dark ? 'text-on-navy-muted' : 'text-muted-foreground')}>{str(item, 'description')}</p>}
                 </div>
               </Reveal>
             </li>
@@ -376,11 +376,11 @@ function CtaSection({ section, ctx }: Props) {
   return (
     <section className="container py-16 lg:py-20">
       <Reveal>
-        <div className={cn('relative overflow-hidden rounded-lg px-6 py-12 sm:px-12 sm:py-16 text-center', navy ? 'bg-navy text-white' : 'bg-brand-soft')}>
-          <Pattern name="chevron" fade="radial" className={navy ? 'text-white/[0.06]' : 'text-brand/[0.12]'} />
+        <div className={cn('relative overflow-hidden rounded-lg px-6 py-12 sm:px-12 sm:py-16 text-center', navy ? 'bg-navy text-on-navy' : 'bg-brand-soft')}>
+          <Pattern name="chevron" fade="radial" className={navy ? 'text-on-navy/[0.06]' : 'text-brand/[0.12]'} />
           <div className="relative max-w-2xl mx-auto">
             <h2 className="text-h2 lg:text-h1 text-balance">{str(d, 'title')}</h2>
-            {str(d, 'subtitle') && <p className={cn('mt-4 text-body', navy ? 'text-slate-300' : 'text-muted-foreground')}>{str(d, 'subtitle')}</p>}
+            {str(d, 'subtitle') && <p className={cn('mt-4 text-body', navy ? 'text-on-navy-muted' : 'text-muted-foreground')}>{str(d, 'subtitle')}</p>}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <SiteButton link={linkOf(d, 'primary')} ctx={ctx} />
               <SiteButton link={linkOf(d, 'secondary')} ctx={ctx} variant="outline" />

@@ -120,7 +120,7 @@ export function SectionIntro({ eyebrow, title, subtitle, align = 'center', tone 
     <Reveal className={cn('mb-12', align === 'center' ? 'text-center mx-auto max-w-2xl' : 'max-w-2xl', className)}>
       {eyebrow && <p className={cn('text-caption mb-2', tone === 'dark' ? 'text-brand' : 'text-brand-strong')}>{eyebrow}</p>}
       {title && <h2 className="text-h2 lg:text-h1 text-balance">{title}</h2>}
-      {subtitle && <p className={cn('mt-4 text-body', tone === 'dark' ? 'text-slate-300' : 'text-muted-foreground')}>{subtitle}</p>}
+      {subtitle && <p className={cn('mt-4 text-body', tone === 'dark' ? 'text-on-navy-muted' : 'text-muted-foreground')}>{subtitle}</p>}
     </Reveal>
   );
 }

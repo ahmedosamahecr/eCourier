@@ -7,7 +7,7 @@ export type PatternName = 'route' | 'dots' | 'grid' | 'chevron' | 'parcel' | 'ta
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
-/** Sekka background patterns, drawn with currentColor so a text color sets their tint. */
+/** Low-contrast eCourier background patterns drawn in the caller's semantic color. */
 const TILES: Record<PatternName, { size: number; transform?: string; content: ReactNode }> = {
   // Route: delivery path
   route: {

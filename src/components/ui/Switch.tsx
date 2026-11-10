@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { springSnappy } from '@/lib/motion';
 
-/** Sekka toggle. The whole row (track + label) is the 44px touch target. */
+/** Accessible toggle. The whole row (track + label) is the 44px touch target. */
 export function Switch({
   checked,
   onCheckedChange,
@@ -26,8 +26,8 @@ export function Switch({
     >
       <span
         className={cn(
-          'relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ease-out',
-          checked ? 'bg-primary' : 'bg-slate-300'
+          'relative inline-flex h-6 w-11 shrink-0 rounded-full border transition-colors duration-150 ease-out',
+          checked ? 'border-primary-border bg-primary' : 'border-control bg-muted'
         )}
       >
         <motion.span

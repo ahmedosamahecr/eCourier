@@ -1,23 +1,23 @@
 import Link from 'next/link';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { Logo } from '@/components/brand/Logo';
 import { Pattern } from '@/components/ui/Pattern';
 
-/** Login and first-password pages: no sidebar, no session required. */
+/** Login and first-password pages: no sidebar and no session requirement in the layout. */
 export default function StaffAuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <header className="relative z-10 h-16 border-b bg-card/85 backdrop-blur">
-        <div className="max-w-3xl mx-auto px-5 h-full flex items-center justify-between gap-4">
-          <Link href="/" className="rounded-sm">
-            <Wordmark />
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[42%_58%]">
+      <aside className="relative flex min-h-40 items-center justify-center overflow-hidden bg-navy px-6 py-8 text-on-navy lg:min-h-screen">
+        <Pattern name="route" fade="radial" className="text-on-navy/[0.09]" />
+        <div className="relative text-center">
+          <Link href="/" className="inline-flex rounded-sm" aria-label="eCourier">
+            <Logo variant="horizontal" tone="reversed" size="xl" decorative />
           </Link>
-          <span className="text-caption text-muted-foreground">لوحة الشركة</span>
+          <p className="mt-5 text-small text-on-navy-muted">شغّل فريقك ووصل أسرع</p>
         </div>
-      </header>
-      <div className="relative flex-1 overflow-hidden">
-        <Pattern name="dots" fade="radial" className="text-navy/[0.09]" />
-        <div className="relative max-w-md w-full mx-auto px-5 py-10 lg:py-16">{children}</div>
-      </div>
+      </aside>
+      <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-5 py-10 lg:min-h-screen lg:py-16">
+        <div className="w-full max-w-md">{children}</div>
+      </main>
     </div>
   );
 }

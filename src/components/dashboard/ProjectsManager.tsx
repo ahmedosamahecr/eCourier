@@ -170,7 +170,7 @@ function ProjectRow({
   return (
     <div className={cn('rounded-md border bg-card', !project.is_active && 'opacity-70')}>
       <div className="flex items-start gap-3 p-4">
-        <span className="size-10 shrink-0 rounded-sm bg-navy text-white flex items-center justify-center">
+        <span className="size-10 shrink-0 rounded-sm bg-navy text-on-navy flex items-center justify-center">
           <Store size={18} />
         </span>
         <div className="flex-1 min-w-0">

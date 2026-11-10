@@ -145,7 +145,7 @@ export const DOCUMENT_STATUS_META: Record<DocumentStatus, { label: string; soft:
   expiring: { label: 'ينتهي قريبًا', soft: 'bg-warning-soft', text: 'text-warning-strong', dot: 'bg-warning' },
   expired: { label: 'منتهي الصلاحية', soft: 'bg-danger-soft', text: 'text-danger-strong', dot: 'bg-danger' },
   missing: { label: 'مطلوب', soft: 'bg-urgent-soft', text: 'text-urgent-strong', dot: 'bg-urgent' },
-  not_uploaded: { label: 'اختياري', soft: 'bg-muted', text: 'text-slate-700', dot: 'bg-slate-400' },
+  not_uploaded: { label: 'اختياري', soft: 'bg-muted', text: 'text-muted-foreground', dot: 'bg-muted-foreground' },
 };
 
 /**
