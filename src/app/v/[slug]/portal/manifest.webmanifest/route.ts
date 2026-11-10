@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { unstable_noStore as noStore } from 'next/cache';
 import { getVendorBySlug } from '@/lib/repository';
 import { portalPaths } from '@/lib/portal/paths';
 import { tenantCanOperate } from '@/lib/platform/tenant-access';
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic';
  * app carries the vendor's name and color and opens straight on their portal.
  */
 export async function GET(_req: Request, { params }: { params: { slug: string } }) {
+  noStore();
   const vendor = await getVendorBySlug(params.slug);
   if (!vendor || !tenantCanOperate(vendor)) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const entitlements = await getTenantEntitlements(vendor.id);
