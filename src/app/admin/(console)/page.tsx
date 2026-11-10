@@ -98,7 +98,7 @@ export default async function AdminOverviewPage() {
           href="/admin/website/leads"
           className="mb-5 flex items-center gap-3 rounded-md border border-brand/30 bg-brand-soft p-4 text-start shadow-xs transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-brand text-white">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-brand text-brand-foreground">
             <Inbox size={20} aria-hidden />
           </span>
           <span className="min-w-0">

@@ -706,6 +706,7 @@ function ListView({
   if (applicants.length === 0) {
     return (
       <EmptyState
+        pattern="parcel"
         title="لا توجد نتائج"
         description="جرّب تغيير الفلاتر أو البحث بكود التقديم أو الرقم القومي."
         className="mt-2"

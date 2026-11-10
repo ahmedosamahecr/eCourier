@@ -72,7 +72,7 @@ export function CouponsManager({
         </div>
       )}
       {coupons.length === 0 ? (
-        <EmptyState compact className="m-6" title="لا توجد كوبونات" />
+        <EmptyState pattern="parcel" compact className="m-6" title="لا توجد كوبونات" />
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-small min-w-[920px]">
@@ -109,7 +109,7 @@ export function CouponsManager({
                       <td className={TD}>{c.plan_ids ? c.plan_ids.map(planName).join('، ') : 'كل الباقات'}</td>
                       <td className={TD}>{c.interval === 'annual' ? 'السنوي فقط' : c.interval === 'monthly' ? 'الشهري فقط' : 'أي فترة'}</td>
                       <td className={cn(TD, 'text-caption tabular-nums')}>
-                        {formatDate(c.starts_at)} ← {c.ends_at ? formatDate(new Date(Date.parse(c.ends_at) - 1).toISOString()) : 'بلا نهاية'}
+                        {formatDate(c.starts_at)} إلى {c.ends_at ? formatDate(new Date(Date.parse(c.ends_at) - 1).toISOString()) : 'بلا نهاية'}
                       </td>
                       <td className={TD}>
                         <button type="button" onClick={() => setOpen(expanded ? null : c.id)} aria-expanded={expanded} className="inline-flex items-center gap-1 tabular-nums hover:underline">

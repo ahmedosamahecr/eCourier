@@ -109,7 +109,7 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
                 <span className="relative z-10">{item.label}</span>
                 {item.href === '/admin/website' && newLeads > 0 && (
                   <span
-                    className="relative z-10 ms-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-caption font-bold text-white tabular-nums"
+                    className="relative z-10 ms-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-caption font-bold text-brand-foreground tabular-nums"
                     aria-label={`${newLeads} طلب تواصل جديد`}
                   >
                     {leadCountLabel}
@@ -135,7 +135,11 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
               <span className="inline-flex items-center h-6 px-2 rounded-full bg-on-navy/10 text-caption text-on-navy-muted">
                 {PLATFORM_ROLE_META[operator.role].label}
               </span>
-              {demo && <span className="inline-flex items-center h-6 px-2 rounded-full bg-warning/20 text-caption text-warning">بيانات تجريبية</span>}
+              {demo && (
+                <span className="inline-flex items-center h-6 px-2 rounded-full border border-warning-bright/40 bg-warning-bright/10 text-caption text-warning-bright">
+                  بيانات تجريبية
+                </span>
+              )}
             </div>
           </div>
           <button
@@ -156,8 +160,8 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
       {/* Mobile: top bar with the sections as a scrollable row. */}
       <header className="lg:hidden sticky top-0 z-40 bg-navy text-on-navy">
         <div className="h-14 px-4 flex items-center justify-between gap-4">
-          <Link href="/admin" className="inline-flex items-center gap-1 rounded-sm" aria-label="eCourier Console">
-            <Logo variant="icon" tone="reversed" size="lg" decorative />
+          <Link href="/admin" className="inline-flex items-center gap-2 rounded-sm" aria-label="eCourier Console">
+            <Logo variant="horizontal" tone="reversed" size="sm" decorative />
             <span dir="ltr" lang="en" className="text-caption font-bold text-on-navy-muted">Console</span>
           </Link>
           <button
@@ -182,7 +186,7 @@ export function AdminSidebar({ operator, demo, initialNewLeads }: { operator: Ad
               >
                 {item.label}
                 {item.href === '/admin/website' && newLeads > 0 && (
-                  <span className="ms-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-caption font-bold text-white tabular-nums">
+                  <span className="ms-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-caption font-bold text-brand-foreground tabular-nums">
                     {leadCountLabel}
                   </span>
                 )}

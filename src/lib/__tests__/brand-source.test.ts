@@ -132,6 +132,56 @@ describe('brand implementation guardrails', () => {
     assert.doesNotMatch(settings, /vendorThemeStyle/);
   });
 
+  it('keeps nested patterns opt-in with an explicit set of parcel screen owners', () => {
+    const primitives = readFileSync(fromRoot('src', 'components', 'ui', 'Primitives.tsx'), 'utf8');
+    assert.match(primitives, /pattern = false/);
+    assert.match(primitives, /pattern\?: 'parcel' \| false/);
+    assert.match(primitives, /pattern === 'parcel' && <Pattern name="parcel"/);
+
+    const sections = readFileSync(fromRoot('src', 'components', 'site', 'sections.tsx'), 'utf8');
+    assert.match(sections, /const patternOwner = selectSitePatternOwner\(page\)/);
+    assert.match(sections, /pattern = false/);
+    assert.match(sections, /\{pattern && <Pattern name="grid"/);
+    assert.doesNotMatch(sections, /<Zap\b/);
+
+    const parcelOwners: Record<string, number> = {};
+    const parcelProp = ['pattern=', '"parcel"'].join('');
+    for (const path of filesUnder(fromRoot('src')).filter((path) => /\.(?:ts|tsx)$/.test(path))) {
+      const count = readFileSync(path, 'utf8').split(parcelProp).length - 1;
+      if (count > 0) parcelOwners[relative(ROOT, path).replaceAll('\\', '/')] = count;
+    }
+    assert.deepEqual(parcelOwners, {
+      'src/app/admin/(console)/tenants/new/page.tsx': 1,
+      'src/app/v/[slug]/portal/earnings/page.tsx': 1,
+      'src/app/v/[slug]/portal/services/page.tsx': 2,
+      'src/components/admin/CouponsManager.tsx': 1,
+      'src/components/admin/TenantsTable.tsx': 1,
+      'src/components/admin/site/LeadsTable.tsx': 1,
+      'src/components/dashboard/KanbanBoard.tsx': 1,
+      'src/components/dashboard/ProjectsManager.tsx': 1,
+      'src/components/dashboard/ServicesManager.tsx': 1,
+      'src/components/dashboard/SettingsPanels.tsx': 1,
+      'src/components/dashboard/TeamManager.tsx': 1,
+      'src/components/payroll/PayrollView.tsx': 2,
+    });
+  });
+
+  it('uses accessible contextual roles in the admin and fixed-navy payroll surfaces', () => {
+    const sidebar = readFileSync(fromRoot('src', 'components', 'admin', 'AdminSidebar.tsx'), 'utf8');
+    assert.equal(
+      (sidebar.match(/<Logo variant="horizontal" tone="reversed" size="(?:sm|md)" decorative \/>/g) ?? []).length,
+      2
+    );
+    assert.doesNotMatch(sidebar, /<Logo variant="icon"/);
+    assert.equal((sidebar.match(/text-brand-foreground/g) ?? []).length, 2);
+    assert.match(sidebar, /bg-warning-bright\/10 text-caption text-warning-bright/);
+
+    const adminOverview = readFileSync(fromRoot('src', 'app', 'admin', '(console)', 'page.tsx'), 'utf8');
+    assert.match(adminOverview, /bg-brand text-brand-foreground/);
+    const weekEntry = readFileSync(fromRoot('src', 'components', 'payroll', 'WeekEntrySheet.tsx'), 'utf8');
+    assert.equal((weekEntry.match(/text-warning-bright/g) ?? []).length, 2);
+  });
+
   it('applies the accessible control boundary role to every enabled shared control', () => {
     const expected: Record<string, RegExp[]> = {
       'src/components/ui/Input.tsx': [/border-control/],

@@ -221,7 +221,7 @@ export function TeamManager({ staff, initialSupervisors }: { staff: StaffClientI
       <Card className="p-6">
         <SectionHeading title="أعضاء الفريق" description={`${members.length} عضو · ${activeCount} نشط`} />
         {members.length === 0 ? (
-          <EmptyState compact title="لا يوجد أعضاء" description="أضف عضوًا واحدًا على الأقل." />
+          <EmptyState pattern="parcel" compact title="لا يوجد أعضاء" description="أضف عضوًا واحدًا على الأقل." />
         ) : (
           <ul className="divide-y">
             <AnimatePresence initial={false}>

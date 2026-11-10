@@ -84,6 +84,16 @@ function assertContrast(name: string, foreground: string | Rgb, backgrounds: rea
   }
 }
 
+function composite(foreground: string, background: string, alpha: number): Rgb {
+  const fg = hexToRgb(foreground);
+  const bg = hexToRgb(background);
+  return {
+    r: Math.round(fg.r * alpha + bg.r * (1 - alpha)),
+    g: Math.round(fg.g * alpha + bg.g * (1 - alpha)),
+    b: Math.round(fg.b * alpha + bg.b * (1 - alpha)),
+  };
+}
+
 describe('canonical logo presentation', () => {
   it('maps every variant and tone to an approved static asset', () => {
     for (const variant of VARIANTS) {
@@ -133,6 +143,20 @@ describe('adaptive accessibility roles', () => {
     assertContrast('light focus #B24A00', '#B24A00', lightSurfaces, 3);
     assertContrast('dark control border #5875A5', '#5875A5', darkSurfaces, 3);
     assertContrast('dark focus #7FA6FF', '#7FA6FF', darkSurfaces, 3);
+  });
+
+  it('keeps corrected brand and warning foreground pairs at WCAG AA contrast', () => {
+    assertContrast('light brand-strong hero text', '#B24A00', ['#FFFFFF'], 4.5);
+    assertContrast('dark brand-strong hero text', '#FFA25C', ['#111F38'], 4.5);
+    assertContrast('brand foreground on orange', '#1A0A00', ['#FF7A1A'], 4.5);
+    assertContrast('warning-bright on navy', '#F2C14B', ['#14284B'], 4.5);
+
+    const warningBadgeBackground = composite('#F2C14B', '#14284B', 0.1);
+    const warningBadgeRatio = contrastRatio(hexToRgb('#F2C14B'), warningBadgeBackground);
+    assert.ok(
+      warningBadgeRatio >= 4.5,
+      `warning-bright on its 10% navy badge is ${warningBadgeRatio.toFixed(2)}:1, below 4.5:1`
+    );
   });
 
   it('gives every tenant action a 3:1 boundary and focus indicator on every allowed surface', () => {

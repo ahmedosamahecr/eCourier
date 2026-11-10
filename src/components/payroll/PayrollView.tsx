@@ -272,6 +272,7 @@ export function PayrollView({
           </ul>
         ) : rows.length === 0 ? (
           <EmptyState
+            pattern="parcel"
             compact
             className="m-4"
             icon={<Users size={24} />}
@@ -279,7 +280,7 @@ export function PayrollView({
             description="تظهر هنا التقفيلات الأسبوعية للمناديب الذين وصلوا إلى مرحلة «مفعّل» في لوحة المتقدمين."
           />
         ) : visibleRows.length === 0 ? (
-          <EmptyState compact className="m-4" title="لا نتائج" description="غيّر البحث أو التصفية." />
+          <EmptyState pattern="parcel" compact className="m-4" title="لا نتائج" description="غيّر البحث أو التصفية." />
         ) : (
           <ul className="divide-y">
             {visibleRows.map((row) => (

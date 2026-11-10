@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Download, Eye, EyeOff, Lock, Moon, Plus, RefreshCw, Trash2, Unlock, Wallet } from 'lucide-react';
+import { Check, Download, Eye, EyeOff, Lock, Moon, Plus, RefreshCw, Trash2, TriangleAlert, Unlock, Wallet } from 'lucide-react';
 import type { Branch, DashboardApplicant, PayTerms, Payslip, PayoutMethod, Project, ServiceFee } from '@/types';
 import { cn } from '@/lib/utils';
 import { formatPiasters, piastersToInput } from '@/lib/money';
@@ -448,13 +448,16 @@ function WeekEntryBody({
             {preview.result.exceptions.length > 0 && (
               <ul className="mt-3 space-y-1">
                 {preview.result.exceptions.map((code) => (
-                  <li key={code} className="text-caption text-warning">⚠ {EXCEPTION_LABELS[code]}</li>
+                  <li key={code} className="flex items-start gap-1 text-caption text-warning-bright">
+                    <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />
+                    <span>{EXCEPTION_LABELS[code]}</span>
+                  </li>
                 ))}
               </ul>
             )}
           </>
         )}
-        {preview.error && <p className="text-caption text-warning mt-2">{preview.error.message}</p>}
+        {preview.error && <p className="text-caption text-warning-bright mt-2">{preview.error.message}</p>}
       </section>
 
       {/* Actions */}

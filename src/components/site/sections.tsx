@@ -1,5 +1,6 @@
-import { ArrowLeft, Check, ChevronDown, Clock, Mail, MapPin, MessageCircle, Phone, Quote, Zap } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Clock, Mail, MapPin, MessageCircle, Phone, Quote } from 'lucide-react';
 import type { SiteRenderContext } from '@/lib/site/render';
+import { selectSitePatternOwner, type SitePatternName, type SitePatternOwner, type SitePatternSlot } from '@/lib/site/presentation';
 import type { SitePage, SiteSection } from '@/lib/site/types';
 import { bool, hasLink, imageOf, linkOf, listOf, str } from '@/lib/site/read';
 import { linesOf, parseMarkup } from '@/lib/site/markup';
@@ -12,29 +13,39 @@ import { LiveStat, ProductPreview } from './ProductPreview';
 import { PricingPlans } from './PricingPlans';
 import { ContactForm } from './ContactForm';
 
-type Props = { section: SiteSection; ctx: SiteRenderContext };
+type Props = { section: SiteSection; ctx: SiteRenderContext; patternOwner?: SitePatternOwner | null };
+
+function ownsPattern(
+  owner: SitePatternOwner | null | undefined,
+  sectionId: string,
+  slot: SitePatternSlot,
+  name: SitePatternName
+): boolean {
+  return owner?.sectionId === sectionId && owner.slot === slot && owner.name === name;
+}
 
 /** The visible sections of a page, in order. Each keeps its id as an anchor for the editor preview. */
 export function SitePageView({ page, ctx }: { page: SitePage; ctx: SiteRenderContext }) {
+  const patternOwner = selectSitePatternOwner(page);
   return (
     <>
       {page.sections
         .filter((section) => section.visible)
         .map((section) => (
           <div key={section.id} id={section.id} className="scroll-mt-20">
-            <SiteSectionView section={section} ctx={ctx} />
+            <SiteSectionView section={section} ctx={ctx} patternOwner={patternOwner} />
           </div>
         ))}
     </>
   );
 }
 
-export function SiteSectionView({ section, ctx }: Props) {
+export function SiteSectionView({ section, ctx, patternOwner = null }: Props) {
   switch (section.type) {
     case 'hero':
-      return <HeroSection section={section} ctx={ctx} />;
+      return <HeroSection section={section} ctx={ctx} patternOwner={patternOwner} />;
     case 'page_header':
-      return <PageHeaderSection section={section} ctx={ctx} />;
+      return <PageHeaderSection section={section} ctx={ctx} patternOwner={patternOwner} />;
     case 'logos':
       return <LogosSection section={section} ctx={ctx} />;
     case 'features':
@@ -42,7 +53,7 @@ export function SiteSectionView({ section, ctx }: Props) {
     case 'steps':
       return <StepsSection section={section} ctx={ctx} />;
     case 'showcase':
-      return <ShowcaseSection section={section} ctx={ctx} />;
+      return <ShowcaseSection section={section} ctx={ctx} patternOwner={patternOwner} />;
     case 'stats':
       return <StatsSection section={section} ctx={ctx} />;
     case 'pricing':
@@ -52,23 +63,23 @@ export function SiteSectionView({ section, ctx }: Props) {
     case 'faq':
       return <FaqSection section={section} ctx={ctx} />;
     case 'cta':
-      return <CtaSection section={section} ctx={ctx} />;
+      return <CtaSection section={section} ctx={ctx} patternOwner={patternOwner} />;
     case 'contact':
       return <ContactSection section={section} ctx={ctx} />;
     case 'rich_text':
       return <RichTextSection section={section} ctx={ctx} />;
     case 'image_text':
-      return <ImageTextSection section={section} ctx={ctx} />;
+      return <ImageTextSection section={section} ctx={ctx} patternOwner={patternOwner} />;
     default:
       return null;
   }
 }
 
-/** Shown where an image field is still empty. */
-function ImageFallback({ icon, className }: { icon: string; className?: string }) {
+/** Shown where an image field is still empty. Its nested pattern is opt-in. */
+function ImageFallback({ icon, pattern = false, className }: { icon: string; pattern?: boolean; className?: string }) {
   return (
     <div className={cn('relative aspect-[4/3] rounded-lg border bg-subtle overflow-hidden flex items-center justify-center', className)}>
-      <Pattern name="grid" fade="radial" className="text-navy/[0.08]" />
+      {pattern && <Pattern name="grid" fade="radial" className="text-navy/[0.08]" />}
       <div className="relative size-24 rounded-lg bg-card shadow-md flex items-center justify-center text-brand-strong">
         <SiteIcon name={icon} size={40} />
       </div>
@@ -76,18 +87,20 @@ function ImageFallback({ icon, className }: { icon: string; className?: string }
   );
 }
 
-function HeroSection({ section, ctx }: Props) {
+function HeroSection({ section, ctx, patternOwner }: Props) {
   const d = section.data;
   const image = imageOf(d, 'image');
   const showImage = str(d, 'visual') === 'image' && Boolean(image.media_id);
   return (
     <section className="relative overflow-hidden bg-card border-b">
-      <Pattern name="grid" fade="radial" className="text-navy/[0.07]" />
+      {ownsPattern(patternOwner, section.id, 'section', 'route') && (
+        <Pattern name="route" fade="radial" className="text-navy/[0.07]" />
+      )}
       <div className="container relative pt-14 pb-20 lg:pt-24 lg:pb-28 grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-14 items-center">
         <Reveal y={12}>
           {str(d, 'eyebrow') && (
-            <span className="inline-flex items-center gap-2 h-8 rounded-full bg-brand-soft text-brand-strong px-3 text-caption mb-6">
-              <Zap size={14} aria-hidden /> {str(d, 'eyebrow')}
+            <span className="inline-flex items-center h-8 rounded-full bg-brand-soft text-brand-strong px-3 text-caption mb-6">
+              {str(d, 'eyebrow')}
             </span>
           )}
           <h1 className="text-h1 sm:text-display mb-6 text-balance">
@@ -95,7 +108,7 @@ function HeroSection({ section, ctx }: Props) {
             {str(d, 'highlight') && (
               <>
                 <br />
-                <span className="text-brand">{str(d, 'highlight')}</span>
+                <span className="text-brand-strong">{str(d, 'highlight')}</span>
               </>
             )}
           </h1>
@@ -127,11 +140,13 @@ function HeroSection({ section, ctx }: Props) {
   );
 }
 
-function PageHeaderSection({ section }: Props) {
+function PageHeaderSection({ section, patternOwner }: Props) {
   const d = section.data;
   return (
     <section className="relative overflow-hidden bg-card border-b">
-      <Pattern name="grid" fade="radial" className="text-navy/[0.06]" />
+      {ownsPattern(patternOwner, section.id, 'section', 'route') && (
+        <Pattern name="route" fade="radial" className="text-navy/[0.06]" />
+      )}
       <Reveal y={12} className="container relative py-16 lg:py-20 text-center max-w-3xl">
         {str(d, 'eyebrow') && <p className="text-caption text-brand-strong mb-3">{str(d, 'eyebrow')}</p>}
         <h1 className="text-h1 lg:text-display text-balance">{str(d, 'title')}</h1>
@@ -221,7 +236,9 @@ function StepsSection({ section }: Props) {
             <li key={index}>
               <Reveal delay={Math.min(index, 6) * 0.08} className="h-full">
                 <div className={cn('rounded-md p-6 h-full', dark ? 'border border-on-navy/15 bg-on-navy/5' : 'border bg-card shadow-sm')}>
-                  <p className="text-h2 text-brand tabular-nums mb-3">{String(index + 1).padStart(2, '0')}</p>
+                  <p className={cn('text-h2 tabular-nums mb-3', dark ? 'text-brand' : 'text-brand-strong')}>
+                    {String(index + 1).padStart(2, '0')}
+                  </p>
                   <h3 className="text-h3 mb-2">{str(item, 'title')}</h3>
                   {str(item, 'description') && <p className={cn('text-small', dark ? 'text-on-navy-muted' : 'text-muted-foreground')}>{str(item, 'description')}</p>}
                 </div>
@@ -234,7 +251,7 @@ function StepsSection({ section }: Props) {
   );
 }
 
-function ShowcaseSection({ section, ctx }: Props) {
+function ShowcaseSection({ section, ctx, patternOwner }: Props) {
   const d = section.data;
   return (
     <section className="container py-20 lg:py-24">
@@ -267,7 +284,14 @@ function ShowcaseSection({ section, ctx }: Props) {
                 {hasLink(link) && <SiteButton link={link} ctx={ctx} variant="outline" size="md" className="mt-8" />}
               </Reveal>
               <Reveal delay={0.1} className={cn(flip && 'lg:order-1')}>
-                {image.media_id ? <SiteImg image={image} sizes="(min-width: 1024px) 45vw, 100vw" className="w-full aspect-[4/3] rounded-lg border shadow-lg" /> : <ImageFallback icon={str(item, 'icon')} />}
+                {image.media_id ? (
+                  <SiteImg image={image} sizes="(min-width: 1024px) 45vw, 100vw" className="w-full aspect-[4/3] rounded-lg border shadow-lg" />
+                ) : (
+                  <ImageFallback
+                    icon={str(item, 'icon')}
+                    pattern={ownsPattern(patternOwner, section.id, `image:${index}`, 'grid')}
+                  />
+                )}
               </Reveal>
             </div>
           );
@@ -332,7 +356,7 @@ function TestimonialsSection({ section }: Props) {
           return (
             <Reveal key={index} delay={Math.min(index, 6) * 0.06} className="h-full">
               <figure className="h-full rounded-lg border bg-card p-6 shadow-sm flex flex-col">
-                <Quote size={24} aria-hidden className="text-brand" />
+                <Quote size={24} aria-hidden className="text-brand-strong" />
                 <blockquote className="mt-4 text-body flex-1">{str(item, 'quote')}</blockquote>
                 <figcaption className="mt-6 flex items-center gap-3">
                   {photo.media_id ? <SiteImg image={{ ...photo, alt: photo.alt || name }} className="size-11 rounded-full border" /> : <Avatar name={name} size="lg" className="size-11" />}
@@ -370,14 +394,16 @@ function FaqSection({ section }: Props) {
   );
 }
 
-function CtaSection({ section, ctx }: Props) {
+function CtaSection({ section, ctx, patternOwner }: Props) {
   const d = section.data;
   const navy = str(d, 'style') !== 'brand';
   return (
     <section className="container py-16 lg:py-20">
       <Reveal>
         <div className={cn('relative overflow-hidden rounded-lg px-6 py-12 sm:px-12 sm:py-16 text-center', navy ? 'bg-navy text-on-navy' : 'bg-brand-soft')}>
-          <Pattern name="chevron" fade="radial" className={navy ? 'text-on-navy/[0.06]' : 'text-brand/[0.12]'} />
+          {ownsPattern(patternOwner, section.id, 'section', 'chevron') && (
+            <Pattern name="chevron" fade="radial" className={navy ? 'text-on-navy/[0.06]' : 'text-brand/[0.12]'} />
+          )}
           <div className="relative max-w-2xl mx-auto">
             <h2 className="text-h2 lg:text-h1 text-balance">{str(d, 'title')}</h2>
             {str(d, 'subtitle') && <p className={cn('mt-4 text-body', navy ? 'text-on-navy-muted' : 'text-muted-foreground')}>{str(d, 'subtitle')}</p>}
@@ -454,7 +480,7 @@ function RichTextSection({ section }: Props) {
               {block.text}
             </h3>
           ) : block.type === 'list' ? (
-            <ul key={index} className="list-disc ps-6 space-y-2 marker:text-brand">
+            <ul key={index} className="list-disc ps-6 space-y-2 marker:text-brand-strong">
               {block.items.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
@@ -470,7 +496,7 @@ function RichTextSection({ section }: Props) {
   );
 }
 
-function ImageTextSection({ section, ctx }: Props) {
+function ImageTextSection({ section, ctx, patternOwner }: Props) {
   const d = section.data;
   const image = imageOf(d, 'image');
   const imageFirst = str(d, 'image_side') === 'start';
@@ -491,7 +517,11 @@ function ImageTextSection({ section, ctx }: Props) {
           {hasLink(linkOf(d, 'button')) && <SiteButton link={linkOf(d, 'button')} ctx={ctx} size="md" className="mt-8" />}
         </Reveal>
         <Reveal delay={0.1} className={cn(imageFirst && 'lg:order-1')}>
-          {image.media_id ? <SiteImg image={image} sizes="(min-width: 1024px) 45vw, 100vw" className="w-full aspect-[4/3] rounded-lg border shadow-lg" /> : <ImageFallback icon="globe" />}
+          {image.media_id ? (
+            <SiteImg image={image} sizes="(min-width: 1024px) 45vw, 100vw" className="w-full aspect-[4/3] rounded-lg border shadow-lg" />
+          ) : (
+            <ImageFallback icon="globe" pattern={ownsPattern(patternOwner, section.id, 'image', 'grid')} />
+          )}
         </Reveal>
       </div>
     </section>

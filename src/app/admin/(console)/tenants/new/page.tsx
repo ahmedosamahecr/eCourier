@@ -33,6 +33,7 @@ export default async function NewTenantPage() {
       />
       {plans.length === 0 ? (
         <EmptyState
+          pattern="parcel"
           title="لا توجد باقات متاحة"
           description="أنشئ باقة واحدة على الأقل قبل إضافة شركة."
           action={

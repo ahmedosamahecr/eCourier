@@ -142,7 +142,7 @@ export function SegmentedControl<T extends string>({
 }
 
 // ============================================================
-// Empty state with a low-contrast parcel pattern
+// Empty state with an optional low-contrast parcel pattern
 // ============================================================
 export function EmptyState({
   icon,
@@ -151,6 +151,7 @@ export function EmptyState({
   action,
   className,
   compact = false,
+  pattern = false,
 }: {
   icon?: React.ReactNode;
   title: string;
@@ -158,6 +159,7 @@ export function EmptyState({
   action?: React.ReactNode;
   className?: string;
   compact?: boolean;
+  pattern?: 'parcel' | false;
 }) {
   return (
     <div
@@ -167,7 +169,7 @@ export function EmptyState({
         className
       )}
     >
-      <Pattern name="parcel" fade="radial" className="text-navy/[0.06]" />
+      {pattern === 'parcel' && <Pattern name="parcel" fade="radial" className="text-navy/[0.06]" />}
       <div className="relative size-12 rounded-sm bg-card text-muted-foreground shadow-xs flex items-center justify-center mb-3">
         {icon ?? <Package size={20} />}
       </div>

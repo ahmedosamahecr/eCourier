@@ -20,7 +20,7 @@ import { PayTermsEditor, parseTermsForm, formToTermsBody, termsToForm, type PayT
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
-/** { error, field } from the API → errors keyed by field, plus a toast for anything else. */
+/** Maps API error responses to field errors, plus a toast for anything else. */
 async function readApiError(res: Response): Promise<{ field: string | null; message: string }> {
   try {
     const data = (await res.json()) as { error?: string; field?: string };
@@ -84,6 +84,7 @@ export function ProjectsManager({
 
         {projects.length === 0 ? (
           <EmptyState
+            pattern="parcel"
             icon={<Building2 size={20} />}
             title="لا توجد مشاريع بعد"
             description="أضف أول مشروع (مثل Amazon Now) وحدد شروط محاسبته، ثم أضف فروعه."

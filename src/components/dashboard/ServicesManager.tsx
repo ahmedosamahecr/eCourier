@@ -51,7 +51,7 @@ export function ServicesManager({
         }
       />
       {services.length === 0 ? (
-        <EmptyState icon={<HeartPulse size={20} />} title="لا توجد خدمات بعد" description="أضف خدمة بقيمة اشتراك أسبوعية ليراها المناديب في بورتالهم." />
+        <EmptyState pattern="parcel" icon={<HeartPulse size={20} />} title="لا توجد خدمات بعد" description="أضف خدمة بقيمة اشتراك أسبوعية ليراها المناديب في بورتالهم." />
       ) : (
         <ul className="space-y-2">
           {services.map((service) => (

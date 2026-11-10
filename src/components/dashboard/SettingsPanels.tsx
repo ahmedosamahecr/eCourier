@@ -541,7 +541,7 @@ export function ZonesManager({ vendorId, initialZones }: { vendorId: string; ini
       {duplicate && <FieldError className="-mt-3 mb-4">هذه المنطقة موجودة بالفعل.</FieldError>}
 
       {zones.length === 0 ? (
-        <EmptyState compact title="لا توجد مناطق" description="أضف أول منطقة ليتمكن المناديب من التقديم." />
+        <EmptyState pattern="parcel" compact title="لا توجد مناطق" description="أضف أول منطقة ليتمكن المناديب من التقديم." />
       ) : (
         <ul className="flex flex-wrap gap-2">
           <AnimatePresence initial={false}>

@@ -143,7 +143,7 @@ export function TenantsTable({
       )}
 
       {rows.length === 0 ? (
-        <EmptyState compact className="m-6" title="لا توجد شركات مطابقة" description="غيّر البحث أو التصفية." />
+        <EmptyState pattern="parcel" compact className="m-6" title="لا توجد شركات مطابقة" description="غيّر البحث أو التصفية." />
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-small min-w-[1040px]">
