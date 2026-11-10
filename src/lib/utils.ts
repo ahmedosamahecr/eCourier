@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
-import { normalizeEgyptianMobile } from './egypt/mobile';
+import { normalizeEgyptianMobile } from './egypt/mobile.ts';
 
 const twMerge = extendTailwindMerge({
   extend: {
@@ -70,7 +70,7 @@ export function initials(name: string): string {
 
 /** Stable semantic avatar tones. Their classes adapt through the central light/dark tokens. */
 export type AvatarTone = 'info' | 'teal' | 'brand' | 'warning' | 'success' | 'neutral';
-const AVATAR_TONES: readonly AvatarTone[] = ['info', 'teal', 'brand', 'warning', 'success', 'neutral'];
+export const AVATAR_TONES: readonly AvatarTone[] = ['info', 'teal', 'brand', 'warning', 'success', 'neutral'];
 
 export function avatarColor(seed: string): AvatarTone {
   let hash = 0;

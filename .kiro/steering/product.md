@@ -8,7 +8,7 @@ inclusion: always
 التوصيل، باستخدام Next.js 14.2.5 (App Router) + React 18.3.1 + TypeScript 5.5.4.
 
 ## الهوية البصرية
-- **eCourier Brand Guidelines v2.5** + مكونات وtokens من **Sekka Design System v1.0**.
+- **eCourier route-e identity** uses the supplied master artwork, centralized light/dark tokens, Lexend for Latin, and Alexandria for Arabic.
 - واجهة عربية RTL بالكامل — أي مكوّن جديد لازم يُختبر بـ RTL، مش LTR.
 
 ## الوحدات الستة (Modules)

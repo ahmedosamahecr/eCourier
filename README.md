@@ -3,7 +3,7 @@
 منصة SaaS متكاملة لشركات التوصيل (DSPs) لإدارة توظيف وتفعيل مناديب التوصيل — صفحات تقديم مخصصة،
 لوحة CRM بنظام Kanban، بوابة سوبر أدمن، وبوابة تتبع للمتقدمين.
 
-الهوية: **eCourier Brand Guidelines v2.5**، والمكونات والـ tokens من **Sekka Design System v1.0**.
+UI identity uses the supplied eCourier route-e master artwork, centralized light/dark tokens, Lexend for Latin, and Alexandria for Arabic.
 واجهة عربية RTL بالكامل.
 
 ---
@@ -320,7 +320,7 @@ src/
 │   ├── admin/              # Platform console: table kit, tenants table, tenant sections, onboarding wizard, attention queue, editors
 │   │   └── site/           # Website editor: pages, sections, schema-driven fields, settings, preview frame, versions, leads
 │   ├── site/               # Website renderers: one per section type, header, footer, pricing, contact form
-│   ├── brand/              # Wordmark (the eCourier logo, pure type)
+│   ├── brand/              # Supplied eCourier logo variants and branded loading
 │   ├── ui/                 # Design-system primitives (Button, Card, Badge, Alert, Input, Pattern…)
 │   ├── dashboard/          # Kanban board, applicant drawer, settings panels, projects/services managers
 │   ├── payroll/            # Payroll page, week entry sheet, payslip lines, pay-terms editor
@@ -413,44 +413,41 @@ Only server Route Handlers use `SUPABASE_SERVICE_ROLE_KEY`.
 الألوان معرّفة كـ CSS variables في `src/app/globals.css` وتُقرأ في `tailwind.config.ts`. لوحة الألوان
 مغلقة: أي لون من خارجها (مثل `bg-red-500`) لن يُولَّد، فاستخدم هذه الـ tokens فقط.
 
-**الألوان (نسبة 60-25-10-5):**
+**Core semantic colors:**
 
 | Token | القيمة | الاستخدام |
 |---|---|---|
-| `background` / `card` / `muted` / `border` | Slate `#F8FAFC` / `#FFFFFF` / `#F1F5F9` / `#E2E8F0` | 60%: الخلفيات والهيكل |
-| `navy` / `foreground` | Deep Navy `#0B132B` | 25%: النصوص، السايدبار، الأقسام الداكنة |
-| `brand` | Electric Orange `#FF5A1F` (نص صغير: `brand-strong` `#C23B0A`) | 10%: الأزرار الأساسية والتمييز |
-| `teal` | Active Teal `#14B8A6` | 5%: التحقق والحالات الحية |
-| `success` / `warning` / `danger` / `info` | `#22C55E` / `#F59E0B` / `#EF4444` / `#0EA5E9` | مقبول / قيد المراجعة / مرفوض / طلب جديد |
-| `primary` | يساوي `brand`، وفي صفحات الشركات يساوي لون الشركة | لون الإجراء (أزرار، focus، اختيار) |
+| `background` / `card` / `muted` / `border` | Cloud `#EEF1F7` / White `#FFFFFF` / `#F0F2F8` / `#E2E7F0` | Adaptive page, card, muted, and decorative-line surfaces |
+| `control` | Light `#74849F`; dark `#5875A5` | Enabled control boundaries with at least 3:1 contrast |
+| `navy` / `foreground` | Route Navy `#14284B` / Ink `#0B1B33` | Fixed navy shells and readable light-theme text |
+| `brand` | Dispatch Orange `#FF7A1A` (`brand-strong` `#B24A00`) | Primary light-theme actions and highlights |
+| `teal` | Active Teal `#0FA594` | Verification and live states |
+| `success` / `warning` / `danger` / `info` | `#12935F` / `#B77900` / `#D9363E` / `#2F6FEB` | Accepted / review / rejected / new-request semantics |
+| `primary` | Platform orange in light mode and `#6C97F0` in dark mode; tenant pages use the tenant color | Action color for buttons, focus, and selection |
 
 كل لون حالة له `-soft` (خلفية) و`-strong` (نص بتباين 4.5:1 على الخلفية).
 
 مراحل المتقدم: جديد = `info`، قيد المراجعة = `warning`، مستندات مطلوبة = `urgent` (برتقالي)،
 التدريب والمقابلة = `teal`، تم التفعيل = `success`، مرفوض = `danger` (`src/lib/constants.ts`).
 
-**صفحات الشركات:** الصفحتان `/v/[slug]` و`/track` داخل `vendorThemeStyle(vendor.theme_color)`
-(`src/lib/utils.ts`)، فتأخذ `bg-primary` و`text-primary-strong` و`ring` لون الشركة تلقائيًا.
+Tenant application and portal roots use `vendorThemeProps(vendor.theme_color)` (`src/lib/utils.ts`). The helper keeps the tenant action color while supplying separate accessible light/dark foreground, boundary, and focus roles.
 
-**الخط:** Inter للنص اللاتيني والأرقام، وIBM Plex Sans Arabic للعربي (لا يحتوي Inter على حروف عربية).
+Typography uses Lexend for Latin text and numerals and Alexandria for Arabic. RTL resolves Alexandria first; isolated LTR content resolves Lexend first.
 
-| Token | الحجم / الوزن | الاستخدام |
+| Token | Size / weight | Use |
 |---|---|---|
 | `text-display` | 44 / 800 | عنوان الصفحات الرئيسية (`text-h1` على الموبايل) |
 | `text-h1` | 32 / 700 | عناوين الأقسام والصفحات، والأرقام الكبيرة |
-| `text-h2` | 24 / 600 | عناوين فرعية |
-| `text-h3` | 18 / 600 | عنوان الكارت |
+| `text-h2` | 24 / 700 | عناوين فرعية |
+| `text-h3` | 18 / 700 | عنوان الكارت |
 | `text-body` | 16 / 400 | النص الأساسي، والأزرار، والحقول |
 | `text-small` | 14 / 400 | نص ثانوي، والجداول |
 | `text-caption` | 12 / 600 | الشارات، والـ labels، والتفاصيل |
 | `text-numeric` | 22 / 700 | المبالغ |
 
-**الباقي (Sekka):** مسافات على شبكة 4px · Radius: `rounded-sm` 8 · `rounded-md` 12 · `rounded-lg` 20 ·
-`rounded-full` · ظلال `shadow-sm/md/lg` · الحركة 150ms للتفاعل و200ms للبطاقات (`src/lib/motion.ts`) ·
-Breakpoints: `sm` 640 / `lg` 1024 / `xl` 1280 (لا يوجد `md`) · أقل ارتفاع للعناصر القابلة للمس 44px.
+The remaining foundation uses a 4px spacing grid, canonical 8/12/20px and pill radii, adaptive shadows, 150ms interactions, and 200ms cards (`src/lib/motion.ts`). Supported breakpoints are `sm` 640, `lg` 1024, and `xl` 1280; there is no `md`. Interactive touch targets are at least 44px.
 
-**الشعار:** `<Wordmark />` (`src/components/brand/Wordmark.tsx`): كلمة فقط بدون أيقونة، حرف `e` برتقالي
-دائمًا، و`Courier` كحلي على الخلفيات الفاتحة (`surface="light"`) وأبيض على الكحلي (`surface="dark"`).
+`<Logo />` in `src/components/brand/Logo.tsx` selects the exact supplied horizontal, stacked, icon, or wordmark SVG in color, reversed, black, or white. It preserves aspect ratio and clear space, uses an LTR wrapper, and never recolors artwork with CSS filters. `<Wordmark />` remains only as a compatibility adapter.
 
 **الخلفيات:** `<Pattern />` (route · dots · grid · chevron · parcel · tape)، نمط واحد فقط في كل صفحة
 وبتباين منخفض خلف النص.

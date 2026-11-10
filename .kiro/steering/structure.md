@@ -32,7 +32,7 @@ src/
 │   ├── admin/                 # platform console: kit.tsx + table-styles.ts, TenantsTable, tenant/, onboarding/TenantWizard, AttentionQueue, AuditList
 │   │   └── site/               # website editor: SiteEditor (status, pages, versions), PageEditor (sections, page settings, PreviewFrame), FieldsEditor (schema-driven), SettingsEditor, LeadsTable
 │   ├── site/                  # website renderers: sections.tsx (one per section type), SiteFrame, SiteHeader, PricingPlans, ContactForm, primitives
-│   ├── brand/                 # شعار eCourier (نص فقط، بلا صور)
+│   ├── brand/                 # canonical supplied eCourier artwork and branded loading
 │   ├── ui/                     # مكوّنات التصميم الأساسية (Button, Card, Badge...)
 │   ├── dashboard/               # dashboard views + LandingContentEditor (tenant website CMS)
 │   └── payroll/
@@ -109,7 +109,7 @@ scripts/smoke-site.mjs             # website and editor smoke test against the l
   live in `components/admin/table-styles.ts` (importing them from the `'use client'` `kit.tsx` hands
   the server a client reference, not a string), and money KPIs use `MoneyKpiCard` from `kit.tsx`
   because a `format` function cannot cross that boundary.
-- Tailwind breakpoints are `sm` (640), `lg` (1024) and `xl` (1280) only (Sekka); `md:` classes produce
+- Tailwind breakpoints are `sm` (640), `lg` (1024) and `xl` (1280) only; `md:` classes produce
   no CSS.
 - A table's horizontal scroll wrapper is `relative overflow-x-auto`: without `relative`, absolutely
   positioned `sr-only` cells escape the clip and widen the whole RTL page.
