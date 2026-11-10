@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { unstable_noStore as noStore } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { NextRequest, NextResponse } from 'next/server';
 import type { Applicant, PortalApplicant, Vendor } from '@/types';
@@ -60,6 +61,7 @@ export interface PortalSession {
  * or null when there is no valid session or the courier belongs to another vendor.
  */
 export async function getPortalSession(slug: string): Promise<PortalSession | null> {
+  noStore();
   const vendor = await getVendorBySlug(slug);
   if (!vendor || !tenantCanOperate(vendor)) return null;
   const applicant = await applicantFromCookie(cookies().get(PORTAL_COOKIE)?.value);

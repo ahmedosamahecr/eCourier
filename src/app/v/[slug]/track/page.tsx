@@ -10,6 +10,7 @@ import { TrackingPortal } from '@/components/landing/TrackingPortal';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  noStore();
   const vendor = await getVendorBySlug(params.slug);
   return { title: vendor && tenantCanOperate(vendor) ? `متابعة طلبك | ${vendor.company_name}` : 'الصفحة غير موجودة' };
 }
