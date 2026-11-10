@@ -288,6 +288,10 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  .ec-logo-image {
+    display: block;
+  }
+
   .ec-logo-auto-dark {
     display: none;
   }

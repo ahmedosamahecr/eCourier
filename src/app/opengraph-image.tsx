@@ -1,20 +1,25 @@
 import { ImageResponse } from 'next/og';
+import {
+  LEXEND_BOLD_BASE64,
+  LEXEND_BOLD_SHA256,
+  REVERSED_HORIZONTAL_LOGO_BASE64,
+} from './opengraph-assets/bundled';
 
 export const runtime = 'edge';
 export const alt = 'eCourier — Hire. Deliver. Grow.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const FONT_SHA256 = '3add53e641fbc81da64da4bb254285e2831b52b029527bc0714e2b9610832ee6';
 const LOGO_SHA256 = '2a60325bd6ccf46c42b2e21e0d80c22bcb0f89592a515983845b61a161c0bb06';
 
-const fontPromise = readBundled(new URL('./opengraph-assets/Lexend-Variable.ttf', import.meta.url), FONT_SHA256);
-const logoPromise = readBundled(new URL('./opengraph-assets/ecourier-logo-horizontal-reversed.svg', import.meta.url), LOGO_SHA256);
+const fontPromise = readBundled(LEXEND_BOLD_BASE64, LEXEND_BOLD_SHA256);
+const logoPromise = readBundled(REVERSED_HORIZONTAL_LOGO_BASE64, LOGO_SHA256);
 
-async function readBundled(url: URL, expectedHash: string): Promise<ArrayBuffer> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Bundled social-card asset is unavailable');
-  const data = await response.arrayBuffer();
+async function readBundled(encoded: string, expectedHash: string): Promise<ArrayBuffer> {
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const data = bytes.buffer as ArrayBuffer;
   const digest = await crypto.subtle.digest('SHA-256', data);
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
   if (hash !== expectedHash) throw new Error('Bundled social-card asset hash does not match');

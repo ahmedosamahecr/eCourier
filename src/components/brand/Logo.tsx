@@ -100,7 +100,7 @@ function LogoImage({
       width={dimensions.width}
       height={dimensions.height}
       draggable={false}
-      className={`${className ?? ''} col-start-1 row-start-1 block h-auto max-w-none select-none`}
+      className={`${className ?? ''} ec-logo-image col-start-1 row-start-1 h-auto max-w-none select-none`}
       style={{ width, transform: 'none', filter: 'none' }}
     />
   );
