@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>eCourier — Design System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Alexandria:wght@400;600;700&display=swap">
+<style>
+:root{
+--bg:#F6F7FB;--surface:#fff;--surface2:#EEF1F7;--ink:#0B1B33;--muted:#5B6780;--line:#E2E7F0;
+--primary:#14284B;--on-primary:#fff;--accent:#FF7A1A;--on-accent:#1A0A00;--accent-text:#B24A00;--accent-soft:#FFEDDD;
+--teal:#0FA594;--teal-soft:#DDF6F2;--success:#12935F;--success-soft:#DFF5EA;--warning:#B77900;--warning-soft:#FFF2CC;
+--danger:#D9363E;--danger-soft:#FDE4E5;--info:#2F6FEB;--info-soft:#E3ECFD;--shadow:0 6px 24px rgba(20,40,75,.10);
+--r-sm:8px;--r-md:12px;--r-lg:20px;--r-pill:999px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+--bg:#0A1426;--surface:#111F38;--surface2:#182848;--ink:#EAF0FA;--muted:#9AA9C4;--line:#243557;
+--primary:#6C97F0;--on-primary:#06101F;--accent-text:#FFA25C;--accent-soft:#3A2412;--teal-soft:#0F3430;--success:#3DD68F;--success-soft:#0F3425;
+--warning:#F2C14B;--warning-soft:#3A2D0A;--danger:#FF7A80;--danger-soft:#3E1619;--info:#7FA6FF;--info-soft:#14274F;--shadow:0 6px 24px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{
+--bg:#0A1426;--surface:#111F38;--surface2:#182848;--ink:#EAF0FA;--muted:#9AA9C4;--line:#243557;
+--primary:#6C97F0;--on-primary:#06101F;--accent-text:#FFA25C;--accent-soft:#3A2412;--teal-soft:#0F3430;--success:#3DD68F;--success-soft:#0F3425;
+--warning:#F2C14B;--warning-soft:#3A2D0A;--danger:#FF7A80;--danger-soft:#3E1619;--info:#7FA6FF;--info-soft:#14274F;--shadow:0 6px 24px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}html{height:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Lexend,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hero{background-color:#14284B;color:#fff;padding:48px 0 56px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(36px,6vw,60px);margin:18px 0 8px;line-height:1.1;letter-spacing:-.02em}
+.hero p{max-width:580px;color:#C7D3EA;margin:0}
+.logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:26px;letter-spacing:-.035em;line-height:1}.logo svg{width:1.4em;height:1.4em}
+.mark{width:44px;height:44px;border-radius:14px;background:#FF7A1A;display:grid;place-items:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tbtn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:var(--r-pill);padding:8px 16px;font:inherit;font-size:14px;cursor:pointer}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+nav.toc a{color:#fff;text-decoration:none;font-size:14px;background:rgba(255,255,255,.1);padding:4px 14px;border-radius:var(--r-pill)}
+section{padding:44px 0 8px}
+h2{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}h2 small{display:block;font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0}
+h3{font-size:13px;margin:28px 0 12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.scroll{overflow-x:auto}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);border-radius:var(--r-md);overflow:hidden;margin-bottom:6px}
+.sw{height:64px;border:0;cursor:pointer;font:600 10px/1 monospace;display:flex;align-items:flex-end;justify-content:center;padding:4px 0}
+.sc-name{font-weight:600;margin:14px 0 6px}
+.sem{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sem div{border-radius:var(--r-md);padding:14px;font-weight:600;font-size:14px}
+.t{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dashed var(--line);padding:10px 0;gap:12px}
+.t code{font:12px monospace;color:var(--muted)}
+.sp{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.sp i{display:block;background:var(--accent);border-radius:3px}
+.sp span{display:flex;flex-direction:column;align-items:center;gap:4px;font:11px monospace;color:var(--muted)}
+.demo{width:92px;height:62px;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;font:11px monospace;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid transparent;border-radius:var(--r-md);font:600 15px Lexend,"Segoe UI",sans-serif;padding:11px 20px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}.btn:active{transform:none}
+.btn:focus-visible,.chip:focus-visible,.in:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.b-p{background:var(--primary);color:var(--on-primary)}.b-a{background:var(--accent);color:var(--on-accent)}
+.b-o{background:transparent;border-color:var(--primary);color:var(--primary)}.b-g{background:var(--surface2);color:var(--ink)}
+.b-d{background:var(--danger);color:#fff}.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.sm{padding:6px 14px;font-size:13px;border-radius:var(--r-sm)}.lg{padding:15px 30px;font-size:17px;border-radius:14px}
+.icb{padding:11px;border-radius:50%}
+.spin{width:16px;height:16px;border:2.5px solid currentColor;border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);padding:6px 14px;font:500 14px Lexend,"Segoe UI",sans-serif;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:.15s}
+.chip .ic{width:16px;height:16px}
+.chip[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.chip.vh{border-radius:var(--r-md);flex-direction:column;padding:12px 18px;gap:4px}.chip.vh .ic{width:26px;height:26px}
+.chip.vh[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent)}
+.st{cursor:default;font-size:12.5px;padding:3px 12px;border:0;font-weight:600}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-new{background:var(--info-soft);color:var(--info)}.s-rev{background:var(--warning-soft);color:var(--warning)}
+.s-ok{background:var(--success-soft);color:var(--success)}.s-no{background:var(--danger-soft);color:var(--danger)}
+.s-act{background:var(--teal-soft);color:var(--teal)}.s-hot{background:var(--accent-soft);color:var(--accent-text)}
+.x{border:0;background:none;color:inherit;cursor:pointer;padding:0;display:flex}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
+.in,select.in,textarea.in{display:block;width:100%;margin-top:6px;padding:11px 14px;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit}
+.in:focus{border-color:var(--primary)}.in.err{border-color:var(--danger)}.hint{font-weight:400;font-size:12.5px;color:var(--muted)}.hint.e{color:var(--danger)}
+.tg{display:inline-flex;align-items:center;gap:10px;cursor:pointer;margin-inline-end:18px}
+.sw-t{appearance:none;width:44px;height:26px;background:var(--line);border-radius:var(--r-pill);position:relative;cursor:pointer;margin:0;transition:.2s}
+.sw-t::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw-t:checked{background:var(--teal)}.sw-t:checked::after{inset-inline-start:21px}
+input[type=checkbox].ck,input[type=radio].ck{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.otp{display:flex;gap:8px}.otp input{width:48px;height:56px;text-align:center;font:700 22px monospace;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:var(--r-lg);padding:22px;text-align:center;color:var(--muted);background:var(--surface2)}
+.job{display:flex;flex-direction:column;gap:12px;transition:.2s}.job:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.co{display:flex;gap:12px;align-items:center}.co .lg-i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13.5px}.meta span{display:flex;gap:5px;align-items:center}
+.pay{font-size:22px;font-weight:700}.pay small{font-size:13px;color:var(--muted);font-weight:400}
+.av{width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:20px;flex:none;border:3px solid var(--surface)}
+.avs{display:flex}.avs .av{width:36px;height:36px;font-size:13px;margin-inline-start:-10px}.avs .av:first-child{margin-inline-start:0}.avs .av:nth-child(2){background:var(--teal);color:#fff}.avs .av:nth-child(3){background:var(--primary);color:var(--on-primary)}
+.stat b{font-size:30px;display:block;line-height:1.2}.stat span{color:var(--muted);font-size:14px}.stat .up{color:var(--success);font-size:13px;font-weight:600}
+.bar{height:8px;background:var(--surface2);border-radius:var(--r-pill);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#FFB066);border-radius:inherit}
+.steps{display:flex;list-style:none;margin:0;padding:0}.steps li{flex:1;text-align:center;font-size:12.5px;color:var(--muted);position:relative}
+.steps li::before{content:attr(data-n);display:grid;place-items:center;width:30px;height:30px;margin:0 auto 6px;border-radius:50%;background:var(--surface2);border:2px solid var(--line);font-weight:700;position:relative;z-index:1}
+.steps li::after{content:"";position:absolute;top:14px;inset-inline-start:50%;width:100%;height:2px;background:var(--line)}.steps li:last-child::after{display:none}
+.steps li.d{color:var(--ink)}.steps li.d::before{background:var(--teal);border-color:var(--teal);color:#fff;content:"✓"}.steps li.d::after{background:var(--teal)}
+.steps li.c{color:var(--ink);font-weight:600}.steps li.c::before{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 16px;font:600 15px Lexend,"Segoe UI",sans-serif;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}th{text-align:start;color:var(--muted);font-weight:600;padding:10px;border-bottom:1px solid var(--line)}td{padding:12px 10px;border-bottom:1px solid var(--line)}
+.al{display:flex;gap:12px;padding:14px 16px;border-radius:var(--r-md);align-items:flex-start;border-inline-start:4px solid;margin-bottom:10px;font-size:14.5px}
+.al b{display:block}.al.i{background:var(--info-soft);border-color:var(--info)}.al.s{background:var(--success-soft);border-color:var(--success)}.al.w{background:var(--warning-soft);border-color:var(--warning)}.al.e{background:var(--danger-soft);border-color:var(--danger)}
+.toast{display:inline-flex;gap:10px;align-items:center;background:var(--primary);color:var(--on-primary);padding:12px 18px;border-radius:var(--r-md);box-shadow:var(--shadow)}
+.bn{display:flex;justify-content:space-around;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:8px;max-width:380px}
+.bn a{display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:var(--muted);padding:6px 14px;border-radius:14px;gap:2px}.bn a.on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+.pat{height:140px;border-radius:var(--r-lg);display:flex;align-items:flex-end;padding:12px;color:#fff;font:600 13px Lexend,sans-serif}
+.pat span{background:rgba(10,20,38,.7);padding:2px 12px;border-radius:var(--r-pill)}
+.p-route{background-color:#14284B;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><path d='M0 70C35 10 70 130 140 70' fill='none' stroke='white' stroke-opacity='.22' stroke-width='2' stroke-dasharray='3 8' stroke-linecap='round'/><circle cx='0' cy='70' r='5' fill='%23FF7A1A'/><circle cx='140' cy='70' r='5' fill='%23FF7A1A'/><circle cx='70' cy='70' r='3' fill='white' fill-opacity='.4'/></svg>")}
+.p-dots{background-color:#0E1E3A;background-image:radial-gradient(rgba(255,122,26,.55) 1.6px,transparent 1.8px);background-size:20px 20px}
+.p-grid{background-color:#14284B;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:30px 30px}
+.p-chev{background-color:#FF7A1A;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='34'><path d='M10 6l11 11-11 11' fill='none' stroke='%2314284B' stroke-opacity='.28' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>")}
+.p-box{background-color:#0FA594;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56'><g fill='none' stroke='white' stroke-opacity='.3' stroke-width='1.6' stroke-linejoin='round'><path d='M28 8l14 7v14l-14 7-14-7V15z'/><path d='M14 15l14 7 14-7M28 22v14'/></g></svg>")}
+.p-tape{background:repeating-linear-gradient(-45deg,#FF7A1A 0 16px,#14284B 16px 32px)}
+.cta{padding:30px;border-radius:var(--r-lg);color:#fff;background-color:#14284B;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background-image:radial-gradient(rgba(255,122,26,.5) 1.4px,transparent 1.6px);background-size:18px 18px}
+.cta h4{margin:0;font-size:22px}.cta p{margin:0;color:#C7D3EA}
+footer{padding:40px 0;color:var(--muted);text-align:center;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="m" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" style="fill:var(--mb,#14284B)"/><path d="M17 32H47A15 15 0 1 0 42.6 42.6" fill="none" style="stroke:var(--mf,#fff)" stroke-width="7" stroke-linecap="round"/><path d="M17 32H53M46 25L53 32L46 39" fill="none" style="stroke:var(--ma,#FF7A1A)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="32" r="5.5" style="fill:var(--ma,#FF7A1A)"/></symbol>
+<symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h5l4 8M9.5 9L8 6H6M14.5 9l-3 8"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M7 17h10"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 12h18"/></symbol>
+<symbol id="i-van" viewBox="0 0 24 24"><path d="M2 7h12v10H2zM14 10h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.100 6L12 16.700 6.600 19.600l1.100-6L3.200 9.400l6.100-.8z"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16.500" cy="14.500" r="1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.01"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.01"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5M6 10l6-6 6 6M5 20h14"/></symbol>
+</defs></svg>
+
+<header class="hero p-route">
+<div class="wrap">
+<div class="top">
+<div class="logo" style="--mb:#fff;--mf:#14284B"><svg><use href="#m"/></svg>Courier</div>
+<button class="tbtn" id="themeBtn">🌓 Dark mode</button>
+</div>
+<h1>Design System</h1>
+<p>A complete design system for a delivery courier and logistics hiring platform. A fast, trustworthy, energetic identity built on navy, orange and teal.</p>
+<nav class="toc"><a href="#brand">Brand</a><a href="#color">Color</a><a href="#type">Typography</a><a href="#tokens">Tokens</a><a href="#patterns">Patterns</a><a href="#buttons">Buttons</a><a href="#chips">Chips</a><a href="#forms">Forms</a><a href="#cards">Components</a><a href="#feedback">Feedback</a></nav>
+</div>
+</header>
+
+<main class="wrap">
+
+<section id="brand"><h2>Brand <small>Identity</small></h2>
+<div class="grid g3" style="margin-top:16px">
+<div class="box"><h3 style="margin-top:0">Primary logo</h3><div style="background:#fff;border-radius:12px;padding:16px;color:#14284B"><div class="logo"><svg><use href="#m"/></svg>Courier</div></div><p class="hint">A lowercase “e” built from a delivery route: the pickup dot, the journey bar and the drop-off arrow. With the wordmark it reads eCourier.</p></div>
+<div class="box"><h3 style="margin-top:0">Brand personality</h3><div class="row"><span class="chip st s-act">Fast</span><span class="chip st s-new">Trustworthy</span><span class="chip st s-hot">Energetic</span><span class="chip st s-ok">Fair</span></div><p class="hint">Voice is direct and encouraging: “Start earning today.”</p></div>
+<div class="box"><h3 style="margin-top:0">Logo on backgrounds</h3><div class="row"><svg width="52" height="52"><use href="#m"/></svg><div style="background:#14284B;padding:6px;border-radius:14px;line-height:0"><svg width="40" height="40" style="--mb:#fff;--mf:#14284B"><use href="#m"/></svg></div><div style="background:#FF7A1A;padding:6px;border-radius:14px;line-height:0"><svg width="40" height="40" style="--mb:#14284B;--mf:#fff"><use href="#m"/></svg></div></div></div>
+</div></section>
+
+<section id="color"><h2>Color <small>Click any swatch to copy its hex code</small></h2>
+<div id="scales"></div>
+<h3>Semantic colors</h3>
+<div class="sem">
+<div style="background:var(--success-soft);color:var(--success)">Success · Accepted</div>
+<div style="background:var(--warning-soft);color:var(--warning)">Warning · In review</div>
+<div style="background:var(--danger-soft);color:var(--danger)">Error · Rejected</div>
+<div style="background:var(--info-soft);color:var(--info)">Info · New request</div>
+</div>
+<h3>Usage ratio</h3>
+<div class="bar" style="height:28px;display:flex;border-radius:10px"><i style="width:60%;background:var(--surface2);border:1px solid var(--line)"></i><i style="width:25%;background:#14284B"></i><i style="width:10%;background:#FF7A1A"></i><i style="width:5%;background:#0FA594"></i></div>
+<p class="hint">60% neutral · 25% navy (brand) · 10% orange (primary actions) · 5% teal (verification and active states).</p></section>
+
+<section id="type"><h2>Typography <small>Lexend (English) · Alexandria (Arabic)</small></h2>
+<div class="box" style="margin-top:16px">
+<div class="t"><span style="font-size:44px;font-weight:800;line-height:1.15;letter-spacing:-.02em">Display heading</span><code>Display · 44/800</code></div>
+<div class="t"><span style="font-size:32px;font-weight:700;letter-spacing:-.01em">Section heading</span><code>H1 · 32/700</code></div>
+<div class="t"><span style="font-size:24px;font-weight:600">Subheading</span><code>H2 · 24/600</code></div>
+<div class="t"><span style="font-size:18px;font-weight:600">Card title</span><code>H3 · 18/600</code></div>
+<div class="t"><span>Body text for job descriptions, tasks and requirements</span><code>Body · 16/400</code></div>
+<div class="t"><span style="font-size:14px;color:var(--muted)">Secondary text and details</span><code>Small · 14/400</code></div>
+<div class="t"><span style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.06em">LABEL / CAPTION</span><code>Caption · 12/600</code></div>
+<div class="t"><span style="font-size:22px;font-weight:700">EGP 12,500 / month</span><code>Numbers · 22/700</code></div>
+<div class="t"><span dir="rtl" style="font-size:22px;font-weight:600;font-family:Alexandria,Tahoma,sans-serif">ابدأ شغلك كمندوب توصيل</span><code>Arabic · Alexandria 600</code></div>
+</div></section>
+
+<section id="tokens"><h2>Tokens <small>Spacing · Radius · Shadow · Motion</small></h2>
+<div class="grid g2" style="margin-top:16px">
+<div class="box"><h3 style="margin-top:0">Spacing (4px grid)</h3><div class="sp"><span><i style="width:4px;height:4px"></i>4</span><span><i style="width:8px;height:8px"></i>8</span><span><i style="width:12px;height:12px"></i>12</span><span><i style="width:16px;height:16px"></i>16</span><span><i style="width:24px;height:24px"></i>24</span><span><i style="width:32px;height:32px"></i>32</span><span><i style="width:48px;height:48px"></i>48</span></div></div>
+<div class="box"><h3 style="margin-top:0">Radius</h3><div class="row"><div class="demo" style="border-radius:8px">sm 8</div><div class="demo" style="border-radius:12px">md 12</div><div class="demo" style="border-radius:20px">lg 20</div><div class="demo" style="border-radius:999px">pill</div></div></div>
+<div class="box"><h3 style="margin-top:0">Elevation</h3><div class="row"><div class="demo" style="box-shadow:0 1px 3px rgba(20,40,75,.12)">sm</div><div class="demo" style="box-shadow:var(--shadow)">md</div><div class="demo" style="box-shadow:0 20px 50px rgba(20,40,75,.22)">lg</div></div></div>
+<div class="box"><h3 style="margin-top:0">Motion and layout</h3><p class="hint" style="margin:0">Motion: 150ms for interactions · 200ms for cards · ease-out<br>Breakpoints: 640 / 1024 / 1280<br>Touch targets: 44px minimum</p></div>
+</div></section>
+
+<section id="patterns"><h2>Patterns <small>Backgrounds for heroes, cards and empty states</small></h2>
+<div class="grid g3" style="margin-top:16px">
+<div class="pat p-route"><span>Route · delivery path</span></div>
+<div class="pat p-dots"><span>Dots · live tracking</span></div>
+<div class="pat p-grid"><span>Grid · city map</span></div>
+<div class="pat p-chev"><span>Chevron · speed and direction</span></div>
+<div class="pat p-box"><span>Parcel · shipments</span></div>
+<div class="pat p-tape"><span>Tape · caution and alerts</span></div>
+</div>
+<p class="hint">Use one pattern per screen, at low contrast behind text.</p></section>
+
+<section id="buttons"><h2>Buttons</h2>
+<div class="box" style="margin-top:16px">
+<h3 style="margin-top:0">Variants</h3>
+<div class="row"><button class="btn b-a">Apply now</button><button class="btn b-p">Save</button><button class="btn b-o">View details</button><button class="btn b-g">Cancel</button><button class="btn b-d">Delete</button></div>
+<h3>Sizes and states</h3>
+<div class="row"><button class="btn b-a sm">Small</button><button class="btn b-a">Medium</button><button class="btn b-a lg">Large</button><button class="btn b-a icb" aria-label="Search"><svg class="ic"><use href="#i-search"/></svg></button><button class="btn b-a" disabled>Disabled</button><button class="btn b-p"><span class="spin"></span>Sending</button><button class="btn b-p"><svg class="ic"><use href="#i-up"/></svg>Upload documents</button></div>
+</div></section>
+
+<section id="chips"><h2>Chips and badges</h2>
+<div class="box" style="margin-top:16px">
+<h3 style="margin-top:0">Vehicle type (single select)</h3>
+<div class="row" data-single><button class="chip vh" aria-pressed="true"><svg class="ic"><use href="#i-bike"/></svg>Motorbike</button><button class="chip vh" aria-pressed="false"><svg class="ic"><use href="#i-car"/></svg>Car</button><button class="chip vh" aria-pressed="false"><svg class="ic"><use href="#i-van"/></svg>Cargo van</button></div>
+<h3>Filters (multi select)</h3>
+<div class="row"><button class="chip" aria-pressed="true"><svg class="ic"><use href="#i-pin"/></svg>Cairo</button><button class="chip" aria-pressed="false">Giza</button><button class="chip" aria-pressed="false">Alexandria</button><button class="chip" aria-pressed="true"><svg class="ic"><use href="#i-clock"/></svg>Full time</button><button class="chip" aria-pressed="false">Part time</button><button class="chip" aria-pressed="false"><svg class="ic"><use href="#i-wallet"/></svg>Daily pay</button></div>
+<h3>Application status</h3>
+<div class="row"><span class="chip st s-new">New</span><span class="chip st s-rev">In review</span><span class="chip st s-ok">Accepted</span><span class="chip st s-no">Rejected</span><span class="chip st s-act">Active</span><span class="chip st s-hot">Urgent</span></div>
+<h3>Removable input chips</h3>
+<div class="row"><span class="chip" style="cursor:default">Driver’s license <button class="x" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button></span><span class="chip" style="cursor:default">Knows the area <button class="x" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button></span><span class="chip" style="cursor:default;border-style:dashed;color:var(--muted)">+ Add skill</span></div>
+<h3>Trust badges</h3>
+<div class="row"><span class="chip st s-act"><svg class="ic" style="width:15px;height:15px"><use href="#i-shield"/></svg>ID verified</span><span class="chip st s-ok"><svg class="ic" style="width:15px;height:15px"><use href="#i-star"/></svg>4.9 rating</span><span class="chip st s-new">250+ deliveries</span></div>
+</div></section>
+
+<section id="forms"><h2>Forms</h2>
+<div class="grid g2" style="margin-top:16px">
+<div class="box">
+<label class="f">Full name<input class="in" placeholder="Mohamed Ahmed"></label>
+<label class="f">Mobile number<input class="in" placeholder="01X XXXX XXXX"><span class="hint">We’ll text you a verification code</span></label>
+<label class="f">National ID<input class="in err" value="2980"><span class="hint e">National ID must be 14 digits</span></label>
+<label class="f">Governorate<select class="in"><option>Cairo</option><option>Giza</option></select></label>
+<label class="f">About you<textarea class="in" rows="3" placeholder="Tell us about your experience"></textarea></label>
+</div>
+<div class="box">
+<h3 style="margin-top:0">Verification code</h3><div class="otp"><input maxlength="1" value="4"><input maxlength="1" value="8"><input maxlength="1"><input maxlength="1"></div>
+<h3>Selection controls</h3>
+<div class="row" style="gap:6px 0"><label class="tg"><input type="checkbox" class="ck" checked>I have a license</label><label class="tg"><input type="radio" class="ck" name="r" checked>Full time</label><label class="tg"><input type="radio" class="ck" name="r">Part time</label><label class="tg"><input type="checkbox" class="sw-t" checked>Job alerts</label></div>
+<h3>Document upload</h3>
+<div class="drop"><svg class="ic" style="width:30px;height:30px"><use href="#i-up"/></svg><div><b style="color:var(--ink)">Drag a photo here or click to upload</b></div><div class="hint">ID card · License · PNG or JPG up to 5MB</div></div>
+</div></div></section>
+
+<section id="cards"><h2>Cards and components</h2>
+<div class="grid g2" style="margin-top:16px">
+<div class="box job">
+<div class="co"><div class="lg-i" style="background:#14284B"><svg class="ic"><use href="#i-box"/></svg></div><div style="flex:1"><b>Delivery Courier</b><div class="hint">Nile Freight Co.</div></div><span class="chip st s-hot">Urgent</span></div>
+<div class="meta"><span><svg class="ic" style="width:16px;height:16px"><use href="#i-pin"/></svg>Nasr City</span><span><svg class="ic" style="width:16px;height:16px"><use href="#i-clock"/></svg>Full time</span><span><svg class="ic" style="width:16px;height:16px"><use href="#i-bike"/></svg>Motorbike</span></div>
+<div class="row"><span class="chip st s-act">Weekly pay</span><span class="chip st s-new">Health insurance</span><span class="chip st s-ok">Bonus</span></div>
+<div class="row" style="justify-content:space-between"><div class="pay">EGP 9,000 <small>/ month</small></div><button class="btn b-a">Apply now</button></div>
+</div>
+<div class="box">
+<div class="row" style="gap:14px"><div class="av">O</div><div style="flex:1"><b style="font-size:18px">Omar El-Sayed</b><div class="hint">Courier · Giza</div><div class="row" style="gap:4px;color:var(--warning)"><svg class="ic" style="fill:currentColor;width:16px;height:16px"><use href="#i-star"/></svg><b style="color:var(--ink);font-size:14px">4.9</b><span class="hint">(212 reviews)</span></div></div><span class="chip st s-act">Available</span></div>
+<div class="row" style="margin:14px 0"><span class="chip st s-new">Motorbike</span><span class="chip st s-ok">ID verified</span></div>
+<div class="bar"><i style="width:82%"></i></div><p class="hint" style="margin:6px 0 0">Profile 82% complete</p>
+</div>
+</div>
+<div class="grid g3" style="margin-top:16px">
+<div class="box stat"><span>Applications</span><b>1,284</b><span class="up">▲ 12% this week</span></div>
+<div class="box stat"><span>Active couriers</span><b>356</b><div class="avs" style="margin-top:6px"><div class="av">M</div><div class="av">S</div><div class="av">+9</div></div></div>
+<div class="box stat"><span>Avg. time to hire</span><b>3 days</b><span class="up">▼ 1 day faster</span></div>
+</div>
+<div class="box" style="margin-top:16px"><h3 style="margin-top:0">Application progress</h3>
+<ol class="steps"><li class="d" data-n="1">Submitted</li><li class="d" data-n="2">Documents review</li><li class="c" data-n="3">Interview</li><li data-n="4">Hired</li></ol></div>
+<div class="box" style="margin-top:16px"><div class="tabs" role="tablist"><button aria-selected="true">All</button><button aria-selected="false">New</button><button aria-selected="false">Accepted</button><button aria-selected="false">Rejected</button></div>
+<div class="scroll"><table><thead><tr><th>Applicant</th><th>Vehicle</th><th>Area</th><th>Status</th><th></th></tr></thead><tbody>
+<tr><td><b>Omar El-Sayed</b></td><td>Motorbike</td><td>Giza</td><td><span class="chip st s-rev">In review</span></td><td><button class="btn b-g sm">View</button></td></tr>
+<tr><td><b>Karim Hassan</b></td><td>Car</td><td>Cairo</td><td><span class="chip st s-ok">Accepted</span></td><td><button class="btn b-g sm">View</button></td></tr>
+<tr><td><b>Yasser Ali</b></td><td>Cargo van</td><td>Alexandria</td><td><span class="chip st s-no">Rejected</span></td><td><button class="btn b-g sm">View</button></td></tr></tbody></table></div></div>
+<div class="box" style="margin-top:16px"><h3 style="margin-top:0">Mobile bottom navigation</h3>
+<div class="bn"><a class="on"><svg class="ic"><use href="#i-home"/></svg>Home</a><a><svg class="ic"><use href="#i-search"/></svg>Jobs</a><a><svg class="ic"><use href="#i-wallet"/></svg>Earnings</a><a><svg class="ic"><use href="#i-user"/></svg>Profile</a></div></div>
+<div class="box" style="margin-top:16px;text-align:center"><div class="pat p-box" style="height:110px;margin-bottom:14px"></div><b style="font-size:18px">No applications yet</b><p class="hint" style="margin:4px 0 14px">Apply to your first delivery job to get started</p><button class="btn b-a">Browse jobs</button></div>
+<div class="cta" style="margin-top:16px"><div><h4>Ready to start earning as a courier?</h4><p>Sign up in two minutes and get your first order within 72 hours.</p></div><button class="btn b-a lg">Sign up now</button></div>
+</section>
+
+<section id="feedback"><h2>Feedback <small>Alerts and toasts</small></h2>
+<div style="margin-top:16px">
+<div class="al s"><svg class="ic"><use href="#i-check"/></svg><div><b>Your application was accepted</b>We’ll contact you to schedule your onboarding.</div></div>
+<div class="al i"><svg class="ic"><use href="#i-info"/></svg><div><b>Missing document</b>Upload your license photo to complete your profile.</div></div>
+<div class="al w"><svg class="ic"><use href="#i-alert"/></svg><div><b>Your license is about to expire</b>Renew it within 15 days.</div></div>
+<div class="al e"><svg class="ic"><use href="#i-x"/></svg><div><b>Couldn’t submit your application</b>Check your connection and try again.</div></div>
+<div class="toast"><svg class="ic"><use href="#i-check"/></svg>Changes saved</div>
+</div></section>
+</main>
+
+<footer class="wrap">eCourier Design System · v1.1 · Aligned with the eCourier Brand Identity</footer>
+
+<script>
+(function(){
+var S={"Navy · Primary":["#EEF2FA","#D3DDF0","#A8BADF","#7C96CC","#4F6FB0","#2F4C8A","#1F3868","#14284B","#0D1B35","#07101F"],
+"Orange · Accent":["#FFF4EA","#FFE3CC","#FFC999","#FFAA63","#FF8F38","#FF7A1A","#E06308","#B24A00","#7F3400","#4D1F00"],
+"Teal · Secondary":["#E8FBF8","#C6F4EE","#93E7DC","#5AD4C6","#2FBFAE","#0FA594","#0B8678","#086A5F","#054B44","#032E2A"],
+"Slate · Neutral":["#F8F9FC","#F0F2F8","#E2E7F0","#C8D0DF","#9AA6BD","#6E7B95","#5B6780","#3A4560","#1C2840","#0B1B33"]};
+var steps=[50,100,200,300,400,500,600,700,800,900],h="";
+for(var k in S){h+='<div class="sc-name">'+k+'</div><div class="scale">';
+S[k].forEach(function(c,i){var l=parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11;
+h+='<button class="sw" data-c="'+c+'" style="background:'+c+';color:'+(l>150?"#0B1B33":"#fff")+'" title="'+c+'">'+steps[i]+'</button>'});h+='</div>'}
+document.getElementById("scales").innerHTML=h;
+document.addEventListener("click",function(e){
+var s=e.target.closest(".sw");if(s){try{navigator.clipboard.writeText(s.dataset.c)}catch(x){}var o=s.textContent;s.textContent=s.dataset.c.slice(1);setTimeout(function(){s.textContent=o},900)}
+var c=e.target.closest(".chip[aria-pressed]");if(c){var g=c.closest("[data-single]");if(g){g.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed","false")});c.setAttribute("aria-pressed","true")}else c.setAttribute("aria-pressed",c.getAttribute("aria-pressed")==="true"?"false":"true")}
+var t=e.target.closest(".tabs button");if(t){t.parentNode.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-selected","false")});t.setAttribute("aria-selected","true")}
+});
+var d=false;try{d=matchMedia("(prefers-color-scheme: dark)").matches}catch(x){}
+document.getElementById("themeBtn").onclick=function(){var r=document.documentElement;var cur=r.getAttribute("data-theme")||(d?"dark":"light");d=cur!=="dark";r.setAttribute("data-theme",d?"dark":"light");this.textContent=d?"☀️ Light mode":"🌓 Dark mode"};
+})();
+</script>
+</body>
+</html>

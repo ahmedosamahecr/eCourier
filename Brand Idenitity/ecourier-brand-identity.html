@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>eCourier — Brand Identity Guidelines</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#F6F7FB;--surface:#fff;--ink:#0B1B33;--muted:#5B6780;--line:#E2E7F0;--navy:#14284B;--or:#FF7A1A;--teal:#0FA594;--r:20px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1426;--surface:#111F38;--ink:#EAF0FA;--muted:#9AA9C4;--line:#243557;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0A1426;--surface:#111F38;--ink:#EAF0FA;--muted:#9AA9C4;--line:#243557;color-scheme:dark}
+*{box-sizing:border-box}html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+section{padding:48px 0 4px}
+h2{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}.sub{color:var(--muted);margin:0 0 20px;max-width:640px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.tile{border-radius:var(--r);min-height:190px;display:grid;place-items:center;padding:20px;position:relative;border:1px solid var(--line)}
+.tile>small{position:absolute;bottom:10px;inset-inline-start:14px;font-size:12px;opacity:.7}
+.lk{display:inline-flex;align-items:center;gap:.3em;font-weight:800;letter-spacing:-.035em;line-height:1}
+.lk svg{width:1.25em;height:1.25em}.lk.st{flex-direction:column;gap:.18em}.lk.st svg{width:1.7em;height:1.7em}
+.hero{background-color:var(--navy);color:#fff;padding:56px 0 64px;text-align:center;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><path d='M0 70C35 10 70 130 140 70' fill='none' stroke='white' stroke-opacity='.14' stroke-width='2' stroke-dasharray='3 8' stroke-linecap='round'/><circle cx='0' cy='70' r='5' fill='%23FF7A1A'/><circle cx='140' cy='70' r='5' fill='%23FF7A1A'/></svg>")}
+.hero .lk{font-size:clamp(48px,11vw,96px);color:#fff;--mb:#fff;--mf:#14284B}
+.hero p{color:#C7D3EA;margin:14px auto 0;max-width:520px}
+.tg{display:inline-block;margin-top:22px;border:1px solid rgba(255,255,255,.3);padding:6px 18px;border-radius:999px;font-weight:600;font-size:14px}
+.tbtn{position:absolute;top:14px;inset-inline-end:14px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.sw{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.sw i{display:block;height:92px}.sw div{padding:12px 14px;font-size:13px;color:var(--muted);line-height:1.5}.sw b{display:block;color:var(--ink);font-size:15px}
+.clear{border:2px dashed var(--or);padding:34px;border-radius:8px;display:inline-block;position:relative}
+.clear::after{content:"x";position:absolute;top:6px;inset-inline-start:50%;font:700 12px monospace;color:var(--or)}
+.no{position:relative}.no::before{content:"✕";position:absolute;top:10px;inset-inline-end:12px;background:#D9363E;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;z-index:2}
+.p-tape{background:repeating-linear-gradient(-45deg,#FF7A1A 0 14px,#14284B 14px 28px)}
+.app{width:132px;height:132px;border-radius:30px;box-shadow:0 14px 34px rgba(20,40,75,.3)}
+.card{width:100%;max-width:340px;aspect-ratio:1.75;border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 34px rgba(20,40,75,.22)}
+.id{width:190px;border-radius:18px;overflow:hidden;background:#fff;color:#0B1B33;box-shadow:0 14px 34px rgba(20,40,75,.25);text-align:center}
+.id .top{background:var(--navy);height:78px}.id .av{width:70px;height:70px;border-radius:50%;background:var(--or);margin:-35px auto 8px;border:4px solid #fff;display:grid;place-items:center;font-weight:800;font-size:24px}
+.id .v{display:inline-block;background:#DDF6F2;color:#086A5F;font-size:11px;font-weight:700;padding:2px 10px;border-radius:99px;margin:6px 0 14px}
+ul.r{margin:0;padding-inline-start:18px;color:var(--muted)}ul.r li{margin:4px 0}
+.t{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dashed var(--line);padding:10px 0;gap:10px}.t code{font:12px monospace;color:var(--muted)}
+footer{padding:44px 0;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="m" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" style="fill:var(--mb,#14284B)"/><path d="M17 32H47A15 15 0 1 0 42.6 42.6" fill="none" style="stroke:var(--mf,#fff)" stroke-width="7" stroke-linecap="round"/><path d="M17 32H53M46 25L53 32L46 39" fill="none" style="stroke:var(--ma,#FF7A1A)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="32" r="5.5" style="fill:var(--ma,#FF7A1A)"/></symbol>
+</defs></svg>
+
+<header class="hero" style="position:relative"><button class="tbtn" id="tb">🌓 Dark mode</button>
+<div class="wrap"><div class="lk"><svg><use href="#m"/></svg>Courier</div>
+<p>Brand Identity Guidelines · Version 1.0</p><span class="tg">Hire. Deliver. Grow.</span></div></header>
+
+<main class="wrap">
+<section><h2>Brand story</h2><p class="sub">eCourier connects delivery couriers with logistics companies that need them. The brand should feel fast, trustworthy and human, a platform where a courier can start earning within days and a company can hire without friction.</p>
+<div class="grid g3">
+<div class="box"><h3>Mission</h3>Make logistics hiring fast, fair and transparent.</div>
+<div class="box"><h3>Personality</h3>Fast · Reliable · Energetic · Fair</div>
+<div class="box"><h3>Audience</h3>Couriers and drivers, fleet managers and logistics HR teams.</div></div></section>
+
+<section><h2>The logo</h2><p class="sub">The mark is a lowercase “e” built from a delivery route. The orange dot is the pickup, the arrow is the drop-off, and the bar between them is the journey. Read with the wordmark, it spells eCourier.</p>
+<div class="grid g2">
+<div class="tile" style="background:var(--surface)"><div class="lk" style="font-size:54px"><svg><use href="#m"/></svg>Courier</div><small>Primary lockup (horizontal)</small></div>
+<div class="tile" style="background:var(--surface)"><div class="lk st" style="font-size:40px"><svg><use href="#m"/></svg>Courier</div><small>Stacked lockup</small></div>
+<div class="tile" style="background:var(--surface)"><svg width="110" height="110"><use href="#m"/></svg><small>Symbol only (app icon, favicon, avatar)</small></div>
+<div class="tile" style="background:var(--surface)"><div class="lk" style="font-size:40px"><svg><use href="#m"/></svg>Courier<span style="font-family:'Segoe UI',Tahoma,sans-serif;font-weight:600;font-size:.42em;margin-inline-start:.8em;padding-inline-start:.8em;border-inline-start:2px solid var(--line);color:var(--muted);letter-spacing:0">إي كورير</span></div><small>Bilingual lockup (Arabic name)</small></div>
+</div></section>
+
+<section><h2>Color versions</h2><p class="sub">Always use an approved version. Pick the one that gives the strongest contrast with the background.</p>
+<div class="grid g3">
+<div class="tile" style="background:#fff;color:#0B1B33"><div class="lk" style="font-size:34px"><svg><use href="#m"/></svg>Courier</div><small style="color:#0B1B33">Full color on white</small></div>
+<div class="tile" style="background:#14284B;color:#fff;--mb:#fff;--mf:#14284B"><div class="lk" style="font-size:34px"><svg><use href="#m"/></svg>Courier</div><small>Reversed on navy</small></div>
+<div class="tile" style="background:#FF7A1A;color:#14284B;--mb:#14284B;--mf:#fff;--ma:#FF7A1A"><div class="lk" style="font-size:34px"><svg><use href="#m"/></svg>Courier</div><small>On orange</small></div>
+<div class="tile" style="background:#fff;color:#0B1B33;--mb:transparent;--mf:#0B1B33;--ma:#0B1B33"><div class="lk" style="font-size:34px"><svg><use href="#m"/></svg>Courier</div><small style="color:#0B1B33">Mono black</small></div>
+<div class="tile" style="background:#0B1B33;color:#fff;--mb:transparent;--mf:#fff;--ma:#fff"><div class="lk" style="font-size:34px"><svg><use href="#m"/></svg>Courier</div><small>Mono white</small></div>
+<div class="tile" style="background:#0FA594;color:#fff;--mb:#fff;--mf:#0FA594;--ma:#FF7A1A"><div class="lk" style="font-size:34px"><svg><use href="#m"/></svg>Courier</div><small>On teal</small></div>
+</div></section>
+
+<section><h2>Clear space and minimum size</h2><p class="sub">Keep a margin around the logo equal to x, the height of the orange dot. Never place text or images inside it.</p>
+<div class="grid g2"><div class="tile" style="background:var(--surface)"><div class="clear"><div class="lk" style="font-size:40px"><svg><use href="#m"/></svg>Courier</div></div></div>
+<div class="box"><h3>Minimum sizes</h3><div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap"><div class="lk" style="font-size:20px"><svg><use href="#m"/></svg>Courier</div><svg width="24" height="24"><use href="#m"/></svg><svg width="16" height="16"><use href="#m"/></svg></div><ul class="r" style="margin-top:14px"><li>Horizontal lockup: 96px wide on screen, 25mm in print</li><li>Symbol only: 16px on screen, 6mm in print</li></ul></div></div></section>
+
+<section><h2>Logo misuse</h2><p class="sub">Protect the logo. Do not alter it in any of these ways.</p>
+<div class="grid g3">
+<div class="tile no" style="background:var(--surface)"><div class="lk" style="font-size:28px;transform:scaleX(1.5)"><svg><use href="#m"/></svg>Courier</div><small>Don’t stretch or squash</small></div>
+<div class="tile no" style="background:var(--surface)"><div class="lk" style="font-size:28px;transform:rotate(-14deg)"><svg><use href="#m"/></svg>Courier</div><small>Don’t rotate</small></div>
+<div class="tile no" style="background:var(--surface)"><div class="lk" style="font-size:28px;filter:hue-rotate(140deg)"><svg><use href="#m"/></svg>Courier</div><small>Don’t recolor</small></div>
+<div class="tile no p-tape"><div class="lk" style="font-size:28px;color:#fff"><svg><use href="#m"/></svg>Courier</div><small style="color:#fff">Don’t use on busy backgrounds</small></div>
+<div class="tile no" style="background:#1F3868;color:#2F4C8A;--mb:#1F3868;--mf:#2F4C8A;--ma:#2F4C8A"><div class="lk" style="font-size:28px"><svg><use href="#m"/></svg>Courier</div><small style="color:#7C96CC">Don’t use low contrast</small></div>
+<div class="tile no" style="background:var(--surface)"><div class="lk" style="font-size:28px;filter:drop-shadow(4px 6px 3px rgba(0,0,0,.5))"><svg><use href="#m"/></svg>Courier</div><small>Don’t add effects or shadows</small></div>
+</div></section>
+
+<section><h2>Color palette</h2><p class="sub">Navy leads, orange drives action, teal signals trust and verification.</p>
+<div class="grid g3">
+<div class="sw"><i style="background:#14284B"></i><div><b>Route Navy</b>HEX #14284B<br>RGB 20 40 75<br>CMYK 73 47 0 71</div></div>
+<div class="sw"><i style="background:#FF7A1A"></i><div><b>Dispatch Orange</b>HEX #FF7A1A<br>RGB 255 122 26<br>CMYK 0 52 90 0</div></div>
+<div class="sw"><i style="background:#0FA594"></i><div><b>Verified Teal</b>HEX #0FA594<br>RGB 15 165 148<br>CMYK 91 0 10 35</div></div>
+<div class="sw"><i style="background:#0B1B33"></i><div><b>Night Ink</b>HEX #0B1B33<br>RGB 11 27 51<br>CMYK 78 47 0 80</div></div>
+<div class="sw"><i style="background:#EEF1F7"></i><div><b>Cloud</b>HEX #EEF1F7<br>RGB 238 241 247<br>CMYK 4 2 0 3</div></div>
+<div class="sw"><i style="background:#FFFFFF"></i><div><b>White</b>HEX #FFFFFF<br>RGB 255 255 255<br>CMYK 0 0 0 0</div></div>
+</div></section>
+
+<section><h2>Typography</h2><p class="sub">Inter is used for English. For Arabic, use IBM Plex Sans Arabic at matching weights.</p>
+<div class="box"><div class="t"><span style="font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.1">Deliver faster</span><code>Headline · Inter ExtraBold</code></div>
+<div class="t"><span style="font-size:22px;font-weight:600">Find your next route</span><code>Subhead · SemiBold</code></div>
+<div class="t"><span>Apply in two minutes and start your first delivery this week.</span><code>Body · Regular 16/1.6</code></div>
+<div class="t"><span style="font-size:20px;font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif" dir="rtl">ابدأ شغلك كمندوب توصيل</span><code>Arabic · IBM Plex Sans Arabic</code></div></div></section>
+
+<section><h2>Brand applications</h2><p class="sub">Examples of the identity in use.</p>
+<div class="grid g3" style="align-items:center;justify-items:center">
+<svg class="app" width="132" height="132"><use href="#m"/></svg>
+<div class="card" style="background:var(--navy);color:#fff;--mb:#fff;--mf:#14284B;background-image:radial-gradient(rgba(255,122,26,.5) 1.4px,transparent 1.6px);background-size:18px 18px"><div class="lk" style="font-size:24px"><svg><use href="#m"/></svg>Courier</div><div style="font-size:12px;color:#C7D3EA">Hire. Deliver. Grow.<br>ecourier.app</div></div>
+<div class="id"><div class="top"></div><div class="av">OS</div><b>Omar El-Sayed</b><div style="font-size:12px;color:#5B6780">Courier · Cairo</div><span class="v">✓ VERIFIED COURIER</span><div style="background:#14284B;color:#fff;padding:8px;font-size:11px;--mb:#fff;--mf:#14284B"><span class="lk" style="font-size:14px"><svg><use href="#m"/></svg>Courier</span></div></div>
+</div></section>
+
+<section><h2>Voice and tone</h2><div class="grid g3">
+<div class="box"><h3>Direct</h3>Short sentences. Say what happens next. “Upload your ID. We’ll review it in 24 hours.”</div>
+<div class="box"><h3>Encouraging</h3>Celebrate progress. “You’re approved. Your first order is waiting.”</div>
+<div class="box"><h3>Respectful</h3>Never talk down to couriers. Be clear about pay, rules and timelines.</div></div></section>
+</main>
+
+<footer class="wrap">eCourier Brand Identity Guidelines · v1.0</footer>
+<script>
+(function(){var d=false;try{d=matchMedia("(prefers-color-scheme: dark)").matches}catch(x){}
+document.getElementById("tb").onclick=function(){var r=document.documentElement,c=r.getAttribute("data-theme")||(d?"dark":"light");d=c!=="dark";r.setAttribute("data-theme",d?"dark":"light");this.textContent=d?"☀️ Light mode":"🌓 Dark mode"}})();
+</script>
+</body>
+</html>
