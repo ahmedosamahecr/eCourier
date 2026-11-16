@@ -3,11 +3,14 @@ import { afterEach, describe, it } from 'node:test';
 import { BodyTooLarge, clientIp, isSameOriginRequest, readLimitedBody } from '../request-guards.ts';
 
 const env = process.env as Record<string, string | undefined>;
-const originalSiteUrl = env.NEXT_PUBLIC_SITE_URL;
+const SITE_VARS = ['NEXT_PUBLIC_SITE_URL', 'VERCEL_URL', 'VERCEL_BRANCH_URL'] as const;
+const originalEnv = Object.fromEntries(SITE_VARS.map((name) => [name, env[name]]));
 
 afterEach(() => {
-  if (originalSiteUrl === undefined) delete env.NEXT_PUBLIC_SITE_URL;
-  else env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
+  for (const name of SITE_VARS) {
+    if (originalEnv[name] === undefined) delete env[name];
+    else env[name] = originalEnv[name];
+  }
 });
 
 const request = (headers: Record<string, string>) => new Request('https://app.example/api/x', { headers });
@@ -30,6 +33,19 @@ describe('clientIp', () => {
 });
 
 describe('isSameOriginRequest', () => {
+  it('accepts the hosts Vercel assigns to a preview deployment, and nothing else', () => {
+    env.NEXT_PUBLIC_SITE_URL = 'https://app.example';
+    env.VERCEL_URL = 'ecourier-abc123-team.vercel.app';
+    env.VERCEL_BRANCH_URL = 'ecourier-git-fix-team.vercel.app';
+    assert.equal(isSameOriginRequest(request({ origin: 'https://app.example' })), true);
+    assert.equal(isSameOriginRequest(request({ origin: 'https://ecourier-abc123-team.vercel.app' })), true);
+    assert.equal(isSameOriginRequest(request({ origin: 'https://ecourier-git-fix-team.vercel.app' })), true);
+    assert.equal(
+      isSameOriginRequest(request({ origin: 'https://evil.vercel.app', host: 'evil.vercel.app', 'x-forwarded-host': 'evil.vercel.app' })),
+      false
+    );
+  });
+
   it('matches the configured site host, ignoring a forged forwarded host', () => {
     env.NEXT_PUBLIC_SITE_URL = 'https://app.example';
     assert.equal(isSameOriginRequest(request({ origin: 'https://app.example' })), true);

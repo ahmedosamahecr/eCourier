@@ -2,15 +2,30 @@
  * Guards for route handlers that accept uploads (ported from Couriers System `src/lib/http/request-guards.ts`).
  */
 
-/** The site's own host, when NEXT_PUBLIC_SITE_URL is configured (production). */
-function configuredHost(): string | null {
-  const configured = (process.env['NEXT_PUBLIC_SITE_URL'] ?? '').trim();
-  if (!configured) return null;
+function hostOf(url: string): string | null {
+  const value = url.trim();
+  if (!value) return null;
   try {
-    return new URL(configured).host;
+    return new URL(value.includes('://') ? value : `https://${value}`).host;
   } catch {
     return null;
   }
+}
+
+/**
+ * The site's own hosts, when NEXT_PUBLIC_SITE_URL is configured: that domain plus the hosts Vercel
+ * assigns to this deployment (VERCEL_URL, VERCEL_BRANCH_URL), so a preview deployment still accepts
+ * its own pages. All come from the environment, never from the request.
+ */
+function configuredHosts(): string[] | null {
+  const site = hostOf(process.env['NEXT_PUBLIC_SITE_URL'] ?? '');
+  if (!site) return null;
+  const hosts = [site];
+  for (const name of ['VERCEL_URL', 'VERCEL_BRANCH_URL']) {
+    const host = hostOf(process.env[name] ?? '');
+    if (host && !hosts.includes(host)) hosts.push(host);
+  }
+  return hosts;
 }
 
 /**
@@ -18,8 +33,8 @@ function configuredHost(): string | null {
  * this host; without one, Sec-Fetch-Site must say same-origin. Stops other sites from posting
  * forms (and files) into the API.
  *
- * The accepted host is NEXT_PUBLIC_SITE_URL when it is set, so a forged x-forwarded-host cannot
- * widen the check; otherwise (development, preview deployments) the request's own host headers are
+ * The accepted hosts are NEXT_PUBLIC_SITE_URL and this deployment's Vercel hosts when the site URL
+ * is set, so a forged x-forwarded-host cannot widen the check; otherwise (development, preview deployments) the request's own host headers are
  * used, as the deployment URL is not known ahead of time.
  */
 export function isSameOriginRequest(request: Request): boolean {
@@ -31,8 +46,8 @@ export function isSameOriginRequest(request: Request): boolean {
     } catch {
       return false;
     }
-    const expected = configuredHost();
-    if (expected) return originHost === expected;
+    const expected = configuredHosts();
+    if (expected) return expected.includes(originHost);
     const hosts = [request.headers.get('host'), request.headers.get('x-forwarded-host')];
     return hosts.some((host) => host !== null && host === originHost);
   }
