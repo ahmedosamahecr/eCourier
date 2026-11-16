@@ -15,7 +15,7 @@ const SEGMENTS = [
   { size: 1, color: 'bg-navy', label: 'القرن' },
   { size: 6, color: 'bg-info', label: 'تاريخ الميلاد' },
   { size: 2, color: 'bg-teal', label: 'المحافظة' },
-  { size: 3, color: 'bg-slate-400', label: 'مسلسل' },
+  { size: 3, color: 'bg-muted-foreground', label: 'مسلسل' },
   { size: 1, color: 'bg-warning', label: 'النوع' },
   { size: 1, color: 'bg-success', label: 'التحقق' },
 ] as const;

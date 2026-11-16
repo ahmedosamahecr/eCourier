@@ -7,7 +7,7 @@ import { Calculator, Check, ExternalLink, HeartPulse, ImagePlus, MapPin, Palette
 import type { Branch, CalculatorSettings, OptionalService, Project, ServiceZone, TeamSupervisor, Vendor } from '@/types';
 import type { StaffClientInfo } from '@/lib/staff/session';
 import { staffErrorMessage } from '@/lib/staff/client';
-import { cn, contrastText, formatCurrency, vendorThemeStyle } from '@/lib/utils';
+import { cn, contrastText, formatCurrency, vendorThemeProps } from '@/lib/utils';
 import { calculateWeeklyEarnings } from '@/lib/calculator';
 import { THEME_PRESETS } from '@/lib/constants';
 import { DURATION, EASE_OUT, springSnappy } from '@/lib/motion';
@@ -200,14 +200,14 @@ export function CalculatorSettingsPanel({ vendor }: { vendor: Vendor }) {
         </div>
       </Card>
 
-      <Card className="p-6 bg-navy text-white border-transparent">
-        <p className="text-caption text-slate-300 mb-1">معاينة حية — شيفتان يوميًا × 6 أيام</p>
+      <Card className="p-6 bg-navy text-on-navy border-transparent">
+        <p className="text-caption text-on-navy-muted mb-1">معاينة حية — شيفتان يوميًا × 6 أيام</p>
         <p className="text-h1 font-extrabold tracking-tight tabular-nums">
           <AnimatedNumber value={preview.totalWeekly} format={formatCurrency} duration={0.6} />
         </p>
-        <p className="text-caption font-normal text-slate-300 mt-1">دخل أسبوعي تقديري</p>
+        <p className="text-caption font-normal text-on-navy-muted mt-1">دخل أسبوعي تقديري</p>
         <dl className="mt-6 space-y-3 text-small">
-          <PreviewRow label="الأساسي" value={preview.baseSalary} total={preview.totalWeekly} bar="bg-slate-300" />
+          <PreviewRow label="الأساسي" value={preview.baseSalary} total={preview.totalWeekly} bar="bg-on-navy-muted" />
           <PreviewRow label="عمولة الطلبات" value={preview.orderBonus} total={preview.totalWeekly} bar="bg-primary" />
           <PreviewRow label="بونص الذروة" value={preview.peakBonus} total={preview.totalWeekly} bar="bg-teal-bright" />
         </dl>
@@ -221,10 +221,10 @@ function PreviewRow({ label, value, total, bar }: { label: string; value: number
   return (
     <div>
       <div className="flex items-center justify-between gap-3 mb-2">
-        <dt className="text-slate-300">{label}</dt>
+        <dt className="text-on-navy-muted">{label}</dt>
         <dd className="font-bold tabular-nums">{formatCurrency(value)}</dd>
       </div>
-      <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+      <div className="h-1.5 rounded-full bg-on-navy/10 overflow-hidden">
         <motion.div
           className={cn('h-full rounded-full', bar)}
           animate={{ width: `${pct}%` }}
@@ -325,6 +325,7 @@ export function ThemeColorPanel({ vendor, customBranding }: { vendor: Vendor; cu
   }
 
   const safe = validHex ? color : saved;
+  const previewTheme = vendorThemeProps(safe);
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-5 items-start">
@@ -380,7 +381,7 @@ export function ThemeColorPanel({ vendor, customBranding }: { vendor: Vendor; cu
                 onClick={() => setColor(c)}
                 aria-label={`اللون ${c}`}
                 aria-pressed={active}
-                className="relative size-11 rounded-full transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring"
+                className="relative size-11 rounded-full border-2 border-control transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring"
                 style={{ backgroundColor: c }}
               >
                 {active && (
@@ -397,7 +398,7 @@ export function ThemeColorPanel({ vendor, customBranding }: { vendor: Vendor; cu
         </div>
 
         {/* U+2066…U+2069 isolate the Latin code so it keeps its "#" in front inside Arabic text. */}
-        <Field label="لون مخصص" hint={'أدخل كود HEX مثل \u2066#FF5A1F\u2069'} error={!validHex ? 'كود اللون غير صحيح' : undefined}>
+        <Field label="لون مخصص" hint={'أدخل كود HEX مثل \u2066#FF7A1A\u2069'} error={!validHex ? 'كود اللون غير صحيح' : undefined}>
           {(a11y) => (
             <div className="flex gap-2">
               <input
@@ -405,7 +406,7 @@ export function ThemeColorPanel({ vendor, customBranding }: { vendor: Vendor; cu
                 aria-label="اختيار لون"
                 value={safe}
                 onChange={(e) => setColor(e.target.value.toUpperCase())}
-                className="h-11 w-14 shrink-0 rounded-sm border border-input bg-card p-1 cursor-pointer"
+                className="h-11 w-14 shrink-0 rounded-sm border border-control bg-card p-1 cursor-pointer"
               />
               <Input
                 {...a11y}
@@ -434,8 +435,9 @@ export function ThemeColorPanel({ vendor, customBranding }: { vendor: Vendor; cu
       <Card className="overflow-hidden">
         <div className="px-5 py-3 border-b bg-subtle text-caption text-muted-foreground">معاينة صفحة التقديم</div>
         <div
+          {...previewTheme}
           className="p-6 transition-colors duration-200"
-          style={{ ...vendorThemeStyle(safe), background: 'linear-gradient(180deg, hsl(var(--primary) / 0.1), transparent)' }}
+          style={{ ...previewTheme.style, background: 'linear-gradient(180deg, hsl(var(--primary) / 0.1), transparent)' }}
         >
           <div className="flex items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-2 min-w-0">
@@ -539,7 +541,7 @@ export function ZonesManager({ vendorId, initialZones }: { vendorId: string; ini
       {duplicate && <FieldError className="-mt-3 mb-4">هذه المنطقة موجودة بالفعل.</FieldError>}
 
       {zones.length === 0 ? (
-        <EmptyState compact title="لا توجد مناطق" description="أضف أول منطقة ليتمكن المناديب من التقديم." />
+        <EmptyState pattern="parcel" compact title="لا توجد مناطق" description="أضف أول منطقة ليتمكن المناديب من التقديم." />
       ) : (
         <ul className="flex flex-wrap gap-2">
           <AnimatePresence initial={false}>

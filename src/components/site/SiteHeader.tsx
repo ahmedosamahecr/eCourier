@@ -6,8 +6,8 @@ import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SiteRenderContext } from '@/lib/site/render';
 import type { SiteImage, SiteLink as SiteLinkValue } from '@/lib/site/types';
-import { Wordmark } from '@/components/brand/Wordmark';
-import { SiteButton, SiteImg, SiteLink } from './primitives';
+import { Logo } from '@/components/brand/Logo';
+import { SiteButton, SiteLink } from './primitives';
 
 export interface HeaderNavItem {
   label: string;
@@ -15,14 +15,14 @@ export interface HeaderNavItem {
 }
 
 /** Sticky header: logo, the pages chosen for the menu, and the two header buttons; a panel on phones. */
-export function SiteHeader({ brandName, logo, nav, primary, secondary, ctx }: { brandName: string; logo: SiteImage; nav: HeaderNavItem[]; primary: SiteLinkValue; secondary: SiteLinkValue; ctx: SiteRenderContext }) {
+export function SiteHeader({ nav, primary, secondary, ctx }: { brandName: string; logo: SiteImage; nav: HeaderNavItem[]; primary: SiteLinkValue; secondary: SiteLinkValue; ctx: SiteRenderContext }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
 
   const brand = (
-    <SiteLink href="/" ctx={ctx} className="inline-flex items-center gap-2 rounded-sm">
-      {logo.media_id ? <SiteImg image={{ ...logo, alt: logo.alt || brandName }} fit="contain" className="h-9 w-auto max-w-[160px]" /> : <Wordmark />}
+    <SiteLink href="/" ctx={ctx} className="inline-flex items-center rounded-sm">
+      <Logo variant="horizontal" size="md" />
     </SiteLink>
   );
 

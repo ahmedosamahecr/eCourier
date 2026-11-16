@@ -23,7 +23,7 @@ export function EarningsCalculator({ settings }: { settings: CalculatorSettings 
     {
       label: 'الأساسي',
       value: result.baseSalary,
-      bar: 'bg-slate-300',
+      bar: 'bg-on-navy-muted',
       note: `${totalShifts} شيفت × ${formatCurrency(settings.base_shift_rate)}`,
     },
     {
@@ -73,15 +73,15 @@ export function EarningsCalculator({ settings }: { settings: CalculatorSettings 
         </div>
 
         {/* Result */}
-        <div className="relative p-6 sm:p-10 bg-navy text-white overflow-hidden">
+        <div className="relative p-6 sm:p-10 bg-navy text-on-navy overflow-hidden">
           <div className="absolute -bottom-20 -start-20 size-64 rounded-full blur-3xl bg-primary/30" aria-hidden />
           <div className="relative">
-            <p className="text-small text-slate-300 mb-2">دخلك الأسبوعي المتوقع</p>
+            <p className="text-small text-on-navy-muted mb-2">دخلك الأسبوعي المتوقع</p>
             <p className="text-display tracking-tight tabular-nums">
               <AnimatedNumber value={result.totalWeekly} format={formatCurrency} duration={0.7} />
             </p>
-            <p className="mt-3 text-small text-slate-300">
-              ≈ <AnimatedNumber value={monthly} format={formatNumber} duration={0.7} className="font-bold text-white" /> ج.م شهريًا ·{' '}
+            <p className="mt-3 text-small text-on-navy-muted">
+              ≈ <AnimatedNumber value={monthly} format={formatNumber} duration={0.7} className="font-bold text-on-navy" /> ج.م شهريًا ·{' '}
               <span className="tabular-nums">{totalShifts}</span> شيفت في الأسبوع
             </p>
 
@@ -93,13 +93,13 @@ export function EarningsCalculator({ settings }: { settings: CalculatorSettings 
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
                         <dt className="text-small font-semibold">{b.label}</dt>
-                        <dd className="text-caption font-normal text-slate-400 tabular-nums">{b.note}</dd>
+                        <dd className="text-caption font-normal text-on-navy-subtle tabular-nums">{b.note}</dd>
                       </div>
                       <dd className="text-small font-bold tabular-nums whitespace-nowrap">
                         <AnimatedNumber value={b.value} format={formatCurrency} duration={0.6} />
                       </dd>
                     </div>
-                    <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-2 rounded-full bg-on-navy/10 overflow-hidden">
                       <motion.div
                         className={cn('h-full rounded-full', b.bar)}
                         initial={{ width: 0 }}

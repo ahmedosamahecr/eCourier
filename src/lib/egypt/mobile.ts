@@ -1,4 +1,4 @@
-import { toWesternDigits } from './digits';
+import { toWesternDigits } from './digits.ts';
 
 /**
  * An Egyptian mobile number, `01[0125]` + 8 digits, written locally (`0...`), with `+20`, `0020`

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, Info } from 'lucide-react';
 import { formatPiasters } from '@/lib/money';
 import { weekDatesLabel, weekLabel } from '@/lib/payroll/engine';
+import { SALARY_COPY, salaryDaysHeading } from '@/lib/payroll/presentation';
 import { branchFullName, describeTerms } from '@/lib/payroll/format';
 import { maskAccount, PAYOUT_METHOD_META } from '@/lib/payroll/rules';
 import { formatDate } from '@/lib/utils';
@@ -15,6 +16,7 @@ import { PayslipDaysTable, PayslipStatusChip, UpdatedBadge } from '@/components/
 import { MarkPayslipSeen } from '@/components/portal/NewPayslipBanner';
 import { payslipVersion } from '@/components/portal/portal-helpers';
 import { PayslipLines } from '@/components/payroll/PayslipLines';
+import { SalaryBreakdownSummary } from '@/components/payroll/SalaryBreakdown';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 
@@ -35,20 +37,20 @@ export default async function PayslipPage({ params }: { params: { slug: string; 
         <ArrowRight size={16} aria-hidden /> كل الحسابات
       </Link>
 
-      <Card className="relative overflow-hidden p-6 bg-navy text-white border-transparent mb-4">
+      <Card className="relative overflow-hidden p-6 bg-navy text-on-navy border-transparent mb-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-h3">{weekLabel(payslip.week_start)}</h1>
-            <p className="text-caption font-normal text-slate-400"><bdi>{weekDatesLabel(payslip.week_start)}</bdi></p>
+            <p className="text-caption font-normal text-on-navy-subtle"><bdi>{weekDatesLabel(payslip.week_start)}</bdi></p>
           </div>
           <div className="flex items-center gap-2">
             <UpdatedBadge payslip={payslip} />
             <PayslipStatusChip payslip={payslip} />
           </div>
         </div>
-        <p className="mt-4 text-caption text-slate-300">صافي الأسبوع</p>
+        <p className="mt-4 text-caption text-on-navy-muted">صافي الأسبوع</p>
         <p className="text-display tabular-nums">{formatPiasters(payslip.result.net_piasters)}</p>
-        <p className="text-small text-slate-300 mt-1">
+        <p className="text-small text-on-navy-muted mt-1">
           {payslip.result.worked_days} أيام عمل · {payslip.result.total_orders} طلب
           {payslip.terms_snapshot.night_enabled && payslip.result.total_night_orders > 0 ? ` (${payslip.result.total_night_orders} ليلي)` : ''}
         </p>
@@ -87,9 +89,12 @@ export default async function PayslipPage({ params }: { params: { slug: string; 
 
       <section className="mb-4" aria-labelledby="days-heading">
         <h2 id="days-heading" className="text-caption text-muted-foreground mb-2 px-1">
-          أيام الأسبوع
+          {salaryDaysHeading(payslip.week_start)}
         </h2>
         <PayslipDaysTable payslip={payslip} />
+        <p className="mt-2 px-1 text-caption font-normal leading-relaxed text-muted-foreground">
+          {SALARY_COPY.dayAmountExplanation}
+        </p>
       </section>
 
       <section className="mb-4" aria-labelledby="lines-heading">
@@ -97,6 +102,8 @@ export default async function PayslipPage({ params }: { params: { slug: string; 
           تفاصيل الحساب
         </h2>
         <Card className="p-4">
+          <SalaryBreakdownSummary extras={payslip.extras} result={payslip.result} />
+          <div className="my-4 border-t" aria-hidden="true" />
           <PayslipLines lines={payslip.result.lines} gross={payslip.result.gross_piasters} deductions={payslip.result.deductions_piasters} net={payslip.result.net_piasters} explain />
         </Card>
       </section>

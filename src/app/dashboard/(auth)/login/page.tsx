@@ -4,8 +4,9 @@ import { KeyRound } from 'lucide-react';
 import { getStaffSession, safeNextPath } from '@/lib/staff/session';
 import { DEMO_STAFF_ACCOUNTS, DEMO_STAFF_PASSWORD } from '@/lib/mockData';
 import { StaffLoginForm } from '@/components/dashboard/StaffAuthForms';
+import { Logo } from '@/components/brand/Logo';
 
-export const metadata: Metadata = { title: 'دخول الفريق | eCourier' };
+export const metadata: Metadata = { title: 'دخول الفريق' };
 export const dynamic = 'force-dynamic';
 
 /** The seeded team is only offered while the app runs on mock data (never against a real database). */
@@ -21,6 +22,9 @@ export default async function StaffLoginPage({ searchParams }: { searchParams: {
 
   return (
     <div className="rounded-lg border bg-card shadow-lg p-6 sm:p-8">
+      <div className="mb-5 flex justify-center">
+        <Logo variant="stacked" size="sm" />
+      </div>
       <div className="size-12 rounded-md flex items-center justify-center mb-6 bg-primary-soft text-primary-strong">
         <KeyRound size={22} />
       </div>

@@ -113,12 +113,12 @@ export function PayTermsEditor({
       </div>
 
       {/* Live preview from the engine itself, so it can never disagree with a real payslip. */}
-      <div className={cn('rounded-md p-4 text-small', preview ? 'bg-navy text-white' : 'border border-dashed border-border-strong text-muted-foreground')}>
+      <div className={cn('rounded-md p-4 text-small', preview ? 'bg-navy text-on-navy' : 'border border-dashed border-control text-muted-foreground')}>
         {preview ? (
           <>
-            <p className="text-caption text-slate-300 mb-1">مثال: {SAMPLE.worked_days} أيام عمل · {SAMPLE.day_orders} طلب نهاري · {SAMPLE.night_orders} طلب ليلي</p>
+            <p className="text-caption text-on-navy-muted mb-1">مثال: {SAMPLE.worked_days} أيام عمل · {SAMPLE.day_orders} طلب نهاري · {SAMPLE.night_orders} طلب ليلي</p>
             <p className="text-h2 font-extrabold tabular-nums">{formatPiasters(preview.net_piasters)}</p>
-            <ul className="mt-2 space-y-1 text-caption font-normal text-slate-300">
+            <ul className="mt-2 space-y-1 text-caption font-normal text-on-navy-muted">
               {preview.lines.map((line) => (
                 <li key={line.code} className="flex items-center justify-between gap-3">
                   <span>
@@ -127,7 +127,7 @@ export function PayTermsEditor({
                       <span className="tabular-nums"> · {line.quantity} × {formatPiasters(line.unit_piasters)}</span>
                     )}
                   </span>
-                  <span className="tabular-nums text-white">{formatPiasters(line.amount_piasters)}</span>
+                  <span className="tabular-nums text-on-navy">{formatPiasters(line.amount_piasters)}</span>
                 </li>
               ))}
             </ul>

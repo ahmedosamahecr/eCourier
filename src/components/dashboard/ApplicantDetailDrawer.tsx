@@ -262,7 +262,7 @@ function DrawerBody({
                 title={locked ? 'التفعيل والرفض من صلاحية مسؤول التفعيلات' : undefined}
                 className={cn(
                   'relative flex h-11 items-center gap-2 rounded-sm border px-3 text-caption text-start transition-colors duration-150',
-                  active ? cn(meta.soft, meta.text, 'border-transparent') : 'bg-card hover:bg-accent text-slate-700',
+                  active ? cn(meta.soft, meta.text, 'border-transparent') : 'bg-card hover:bg-accent text-foreground',
                   locked && 'opacity-50 cursor-not-allowed hover:bg-card'
                 )}
               >
@@ -437,7 +437,7 @@ function DrawerBody({
                       · {timeAgo(n.created_at)}
                     </span>
                   </div>
-                  <p className="text-slate-700">{n.message}</p>
+                  <p className="text-foreground">{n.message}</p>
                 </motion.div>
               ))}
             </AnimatePresence>

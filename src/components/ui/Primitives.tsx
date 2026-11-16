@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Package } from 'lucide-react';
-import { avatarColor, cn, contrastText, initials } from '@/lib/utils';
+import { avatarColor, cn, contrastText, initials, type AvatarTone } from '@/lib/utils';
 import { DURATION, EASE_OUT, springSnappy } from '@/lib/motion';
 import { Pattern } from './Pattern';
 
@@ -22,7 +22,15 @@ export function Avatar({
   /** Override with a vendor theme color. */
   color?: string;
 }) {
-  const palette = avatarColor(name);
+  const tone = avatarColor(name);
+  const toneClasses: Record<AvatarTone, string> = {
+    info: 'bg-info-soft text-info-strong',
+    teal: 'bg-teal-soft text-teal-strong',
+    brand: 'bg-brand-soft text-brand-strong',
+    warning: 'bg-warning-soft text-warning-strong',
+    success: 'bg-success-soft text-success-strong',
+    neutral: 'bg-muted text-foreground',
+  };
   const sizes = {
     xs: 'size-6 text-caption',
     sm: 'size-8 text-caption',
@@ -35,10 +43,11 @@ export function Avatar({
       aria-hidden
       className={cn(
         'inline-flex items-center justify-center rounded-full font-bold leading-none shrink-0 select-none',
+        !color && toneClasses[tone],
         sizes[size],
         className
       )}
-      style={color ? { backgroundColor: color, color: contrastText(color) } : { backgroundColor: palette.bg, color: palette.fg }}
+      style={color ? { backgroundColor: color, color: contrastText(color) } : undefined}
     >
       {initials(name)}
     </span>
@@ -118,7 +127,7 @@ export function SegmentedControl<T extends string>({
                 <span
                   className={cn(
                     'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-caption tabular-nums',
-                    active ? 'bg-primary-soft text-primary-strong' : 'bg-slate-200 text-slate-700'
+                    active ? 'bg-primary-soft text-primary-strong' : 'bg-muted text-foreground'
                   )}
                 >
                   {opt.count}
@@ -133,7 +142,7 @@ export function SegmentedControl<T extends string>({
 }
 
 // ============================================================
-// Empty state (Sekka: parcel pattern at low contrast)
+// Empty state with an optional low-contrast parcel pattern
 // ============================================================
 export function EmptyState({
   icon,
@@ -142,6 +151,7 @@ export function EmptyState({
   action,
   className,
   compact = false,
+  pattern = false,
 }: {
   icon?: React.ReactNode;
   title: string;
@@ -149,6 +159,7 @@ export function EmptyState({
   action?: React.ReactNode;
   className?: string;
   compact?: boolean;
+  pattern?: 'parcel' | false;
 }) {
   return (
     <div
@@ -158,7 +169,7 @@ export function EmptyState({
         className
       )}
     >
-      <Pattern name="parcel" fade="radial" className="text-navy/[0.06]" />
+      {pattern === 'parcel' && <Pattern name="parcel" fade="radial" className="text-navy/[0.06]" />}
       <div className="relative size-12 rounded-sm bg-card text-muted-foreground shadow-xs flex items-center justify-center mb-3">
         {icon ?? <Package size={20} />}
       </div>

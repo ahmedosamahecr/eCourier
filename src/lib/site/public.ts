@@ -9,6 +9,9 @@ import { annualSavingsPercent } from '@/lib/platform/billing';
 import { ENTITLEMENTS } from '@/lib/platform/entitlements';
 import { planEntitlementValues } from '@/lib/platform/onboarding';
 import type { ApplicantStatus } from '@/types';
+import { BRAND_NAME } from '@/lib/constants';
+import { withECourierTitle } from '@/lib/branding/presentation';
+import { publicSiteOrigin } from './origin';
 import { readSiteDocument } from './store';
 import type { SiteContent, SitePage } from './types';
 import type { LiveData, PublicPlan, SiteRenderContext } from './render';
@@ -38,22 +41,31 @@ export async function renderContextFor(content: SiteContent, page: SitePage | nu
   };
 }
 
-/** The site's public origin for absolute links (sitemap, share images). */
-export function siteOrigin(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
-}
-
-/** Title, description and share image of a page; the title skips the root layout's template. */
+/** Title, description and share image of a public website page. */
 export function pageMetadata(content: SiteContent, page: SitePage) {
-  const brand = str(content.settings, 'brand_name') || 'eCourier';
-  const title = page.seo_title || (page.kind === 'home' ? str(content.settings, 'seo_title') || brand : `${page.title} | ${brand}`);
+  const authoredTitle = page.seo_title || (page.kind === 'home' ? str(content.settings, 'seo_title') || BRAND_NAME : page.title);
+  const title = withECourierTitle(authoredTitle);
   const description = page.seo_description || str(content.settings, 'seo_description') || undefined;
   const share = mediaSrc(imageOf(content.settings, 'seo_image'));
+  const image = share ? `${publicSiteOrigin()}${share}` : `${publicSiteOrigin()}/opengraph-image`;
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: `${siteOrigin()}${pagePath(page)}` },
-    openGraph: { title, description, siteName: brand, locale: 'ar_EG', type: 'website' as const, ...(share ? { images: [`${siteOrigin()}${share}`] } : {}) },
+    alternates: { canonical: `${publicSiteOrigin()}${pagePath(page)}` },
+    openGraph: {
+      title,
+      description,
+      siteName: BRAND_NAME,
+      locale: 'ar_EG',
+      type: 'website' as const,
+      images: [image],
+    },
+    twitter: {
+      card: 'summary_large_image' as const,
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 

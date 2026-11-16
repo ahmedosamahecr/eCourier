@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { requireAdminPage } from '@/lib/platform/session';
 import { AdminChangePasswordForm } from '@/components/admin/AdminAuthForms';
+import { Logo } from '@/components/brand/Logo';
 
 export const metadata: Metadata = { title: 'تغيير كلمة المرور | إدارة المنصة' };
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,10 @@ export default async function AdminChangePasswordPage() {
 
   return (
     <div className="rounded-lg border bg-card shadow-lg p-6 sm:p-8">
-      <div className="size-12 rounded-md flex items-center justify-center mb-6 bg-navy text-white">
+      <div className="mb-5 flex justify-center">
+        <Logo variant="stacked" size="sm" />
+      </div>
+      <div className="size-12 rounded-md flex items-center justify-center mb-6 bg-navy text-on-navy">
         <LockKeyhole size={22} />
       </div>
       <h1 className="text-h2 font-bold mb-2">{firstTime ? 'اختر كلمة مرورك' : 'تغيير كلمة المرور'}</h1>

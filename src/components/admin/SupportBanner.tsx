@@ -36,7 +36,7 @@ export function SupportBanner({ companyName, adminEmail, expiresAt }: { companyN
           type="button"
           onClick={end}
           disabled={busy}
-          className="inline-flex min-h-9 items-center gap-2 rounded-sm bg-navy px-3 text-caption font-bold text-white hover:bg-navy/90 disabled:opacity-60"
+          className="inline-flex min-h-9 items-center gap-2 rounded-sm border border-control bg-navy px-3 text-caption font-bold text-on-navy hover:bg-navy-hover disabled:opacity-60"
         >
           <LogOut size={14} /> {busy ? 'جارٍ الإنهاء…' : 'إنهاء جلسة الدعم'}
         </button>

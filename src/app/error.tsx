@@ -4,19 +4,21 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { Pattern } from '@/components/ui/Pattern';
+import { Logo } from '@/components/brand/Logo';
 
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error(error);
-  }, [error]);
+    console.error('eCourier route error', error.digest ?? 'no-digest');
+  }, [error.digest]);
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-12 p-6">
-      <Link href="/" className="rounded-sm">
-        <Wordmark size="lg" />
+    <main className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center gap-8 p-6">
+      <Pattern name="tape" fade="radial" className="text-danger/[0.07]" />
+      <Link href="/" className="relative rounded-sm" aria-label="eCourier">
+        <Logo variant="icon" size="xl" decorative />
       </Link>
-      <div className="text-center max-w-md">
+      <div className="relative text-center max-w-md">
         <div className="mx-auto mb-6 size-14 rounded-md bg-danger-soft text-danger-strong flex items-center justify-center">
           <TriangleAlert size={26} />
         </div>

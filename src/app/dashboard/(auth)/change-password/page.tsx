@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { requireStaffPage } from '@/lib/staff/session';
 import { StaffChangePasswordForm } from '@/components/dashboard/StaffAuthForms';
+import { Logo } from '@/components/brand/Logo';
 
-export const metadata: Metadata = { title: 'تغيير كلمة المرور | eCourier' };
+export const metadata: Metadata = { title: 'تغيير كلمة المرور' };
 export const dynamic = 'force-dynamic';
 
 /** First-login password change (one-time password from the owner) and the member's own later changes. */
@@ -14,6 +15,9 @@ export default async function StaffChangePasswordPage() {
 
   return (
     <div className="rounded-lg border bg-card shadow-lg p-6 sm:p-8">
+      <div className="mb-5 flex justify-center">
+        <Logo variant="stacked" size="sm" />
+      </div>
       <div className="size-12 rounded-md flex items-center justify-center mb-6 bg-primary-soft text-primary-strong">
         <LockKeyhole size={22} />
       </div>

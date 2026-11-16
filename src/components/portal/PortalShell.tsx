@@ -4,6 +4,7 @@ import type { PortalApplicant, Vendor } from '@/types';
 import { portalPaths } from '@/lib/portal/paths';
 import { Avatar } from '@/components/ui/Primitives';
 import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
+import { Logo } from '@/components/brand/Logo';
 import { PortalNav } from './PortalNav';
 
 /**
@@ -15,13 +16,18 @@ export function PortalShell({ vendor, applicant, children }: { vendor: Vendor; a
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-30 bg-card/90 backdrop-blur border-b">
         <div className="max-w-2xl mx-auto px-5 h-14 flex items-center justify-between gap-3">
-          <Link href={portalPaths.home(vendor.slug)} className="flex items-center gap-3 min-w-0 rounded-sm">
-            <TenantBrandMark vendor={vendor} size="sm" />
-            <span className="min-w-0 leading-tight">
-              <span className="block text-small font-bold truncate">{vendor.company_name}</span>
-              <span className="block text-caption font-normal text-muted-foreground">بورتال المندوب</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <Link href={portalPaths.home(vendor.slug)} className="flex items-center gap-3 min-w-0 rounded-sm">
+              <TenantBrandMark vendor={vendor} size="sm" />
+              <span className="min-w-0 leading-tight">
+                <span className="block text-small font-bold truncate">{vendor.company_name}</span>
+                <span className="block text-caption font-normal text-muted-foreground">بورتال المندوب</span>
+              </span>
+            </Link>
+            <span className="shrink-0 border-s ps-2" aria-label="مدعوم من eCourier">
+              <Logo variant="icon" size="md" decorative />
             </span>
-          </Link>
+          </div>
           <Link href={portalPaths.account(vendor.slug)} aria-label="حسابي" className="flex items-center gap-2 rounded-sm min-h-11">
             <span className="hidden sm:block text-small font-medium truncate max-w-40">{applicant.full_name}</span>
             <Avatar name={applicant.full_name} size="sm" />

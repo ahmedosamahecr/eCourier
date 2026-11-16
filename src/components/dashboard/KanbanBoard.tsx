@@ -670,7 +670,7 @@ export function ApplicantCard({
 
       <div className="mt-3 pt-3 border-t flex items-center justify-between gap-2">
         {supervisor ? (
-          <span className="inline-flex items-center gap-2 text-caption font-medium text-slate-700 min-w-0">
+          <span className="inline-flex items-center gap-2 text-caption font-medium text-foreground min-w-0">
             <Avatar name={supervisor.name} size="xs" />
             <span className="truncate">{supervisor.name}</span>
           </span>
@@ -706,6 +706,7 @@ function ListView({
   if (applicants.length === 0) {
     return (
       <EmptyState
+        pattern="parcel"
         title="لا توجد نتائج"
         description="جرّب تغيير الفلاتر أو البحث بكود التقديم أو الرقم القومي."
         className="mt-2"
@@ -715,7 +716,7 @@ function ListView({
 
   return (
     <div className="rounded-md border bg-card shadow-sm overflow-hidden">
-      {/* Sekka table header */}
+      {/* Shared table header */}
       <div className="hidden xl:grid grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_176px] gap-4 px-5 py-3 text-caption text-muted-foreground border-b bg-subtle">
         <span>المتقدم</span>
         <span>المنطقة</span>
@@ -750,8 +751,8 @@ function ListView({
                     </span>
                   </span>
                 </button>
-                <span className="text-small text-slate-700 hidden xl:block truncate">{zone?.zone_name ?? '—'}</span>
-                <span className="text-small text-slate-700 hidden xl:flex items-center gap-2 truncate">
+                <span className="text-small text-foreground hidden xl:block truncate">{zone?.zone_name ?? '—'}</span>
+                <span className="text-small text-foreground hidden xl:flex items-center gap-2 truncate">
                   {supervisor ? (
                     <>
                       <Avatar name={supervisor.name} size="xs" />

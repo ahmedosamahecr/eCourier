@@ -5,9 +5,9 @@ import { getAdminSession, safeAdminNextPath } from '@/lib/platform/session';
 import { BOOTSTRAP_EMAIL_VAR, BOOTSTRAP_PASSWORD_VAR, bootstrapState } from '@/lib/platform/bootstrap';
 import { Alert } from '@/components/ui/Alert';
 import { AdminLoginForm } from '@/components/admin/AdminAuthForms';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { Logo } from '@/components/brand/Logo';
 
-export const metadata: Metadata = { title: 'دخول إدارة المنصة | eCourier' };
+export const metadata: Metadata = { title: 'دخول إدارة المنصة' };
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: { next?: string } }) {
@@ -22,8 +22,8 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: {
   return (
     <div className="rounded-lg border bg-card shadow-lg p-6 sm:p-8">
       <div className="flex items-center justify-between gap-3 mb-8">
-        <Wordmark />
-        <span className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-navy text-white text-caption">
+        <Logo variant="stacked" size="sm" />
+        <span className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-navy text-on-navy text-caption">
           <ShieldCheck size={14} aria-hidden /> إدارة المنصة
         </span>
       </div>

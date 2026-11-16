@@ -1,8 +1,10 @@
 import { Skeleton } from '@/components/ui/Primitives';
+import { BrandedLoader } from '@/components/brand/BrandedLoader';
 
 export default function DashboardLoading() {
   return (
     <div className="p-5 lg:p-8 space-y-8" aria-busy="true" aria-label="جارٍ التحميل">
+      <BrandedLoader compact announce={false} />
       <div className="space-y-2">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-80" />

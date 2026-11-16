@@ -21,6 +21,7 @@ import { ApplicantStatusBadge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Primitives';
 import { Pattern } from '@/components/ui/Pattern';
 import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
+import { Logo } from '@/components/brand/Logo';
 import { DocumentList, type UploadDocumentFn } from '@/components/documents/DocumentList';
 
 // Runs inside the vendor page's theme scope: `primary` is the vendor's color.
@@ -74,28 +75,31 @@ export function TrackingPortal({ vendor, initialCode }: { vendor: Vendor; initia
   return (
     <div className="min-h-screen flex flex-col">
       <header className="relative z-10 h-16 border-b bg-card/85 backdrop-blur">
-        <div className="max-w-3xl mx-auto px-5 h-full flex items-center justify-between gap-4">
-          <Link href={`/v/${vendor.slug}`} className="flex items-center gap-3 min-w-0 rounded-sm">
+        <div className="max-w-3xl mx-auto px-5 h-full flex items-center justify-between gap-2">
+          <Link href={`/v/${vendor.slug}`} className="flex min-w-0 flex-1 items-center gap-2 rounded-sm">
             <TenantBrandMark vendor={vendor} size="md" />
             <span className="text-body font-bold truncate">{vendor.company_name}</span>
           </Link>
+          <Logo variant="horizontal" size="sm" />
           {result ? (
-            <Button variant="ghost" size="sm" onClick={() => logout()}>
-              <LogOut size={16} /> خروج
+            <Button variant="ghost" size="icon-sm" onClick={() => logout()} aria-label="خروج" title="خروج">
+              <LogOut size={16} />
             </Button>
           ) : (
             <Link
               href={`/v/${vendor.slug}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-sm text-small font-medium text-muted-foreground hover:text-foreground transition-colors duration-150"
+              aria-label="صفحة التقديم"
+              title="صفحة التقديم"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors duration-150"
             >
-              <ArrowRight size={16} /> صفحة التقديم
+              <ArrowRight size={16} />
             </Link>
           )}
         </div>
       </header>
 
       <div className="relative flex-1 overflow-hidden">
-        {/* Sekka "dots" pattern: live tracking, at low contrast. */}
+        {/* Dots pattern: live tracking, at low contrast. */}
         <Pattern name="dots" fade="radial" className="text-navy/[0.09]" />
         <div className="relative max-w-3xl w-full mx-auto px-5 py-10 lg:py-16">
           <AnimatePresence mode="wait">
@@ -199,6 +203,12 @@ export function TrackingPortal({ vendor, initialCode }: { vendor: Vendor; initia
           </AnimatePresence>
         </div>
       </div>
+      <footer className="border-t bg-card px-5 py-4">
+        <Link href="/" className="mx-auto flex min-h-11 w-fit items-center gap-2 rounded-sm text-caption text-muted-foreground hover:text-foreground" aria-label="مشغّل بواسطة eCourier">
+          <Logo variant="icon" size="sm" decorative />
+          <span>مشغّل بواسطة إي كورير</span>
+        </Link>
+      </footer>
     </div>
   );
 }
@@ -296,7 +306,7 @@ function StatusView({ result, vendor, onSessionExpired }: { result: TrackResult;
         )}
       </motion.section>
 
-      {/* Journey (Sekka application progress) */}
+      {/* Application journey progress */}
       {!isRejected && (
         <motion.section variants={fadeUp} className="rounded-md border bg-card shadow-sm p-6 sm:p-8">
           <h2 className="text-h3 mb-6">رحلة طلبك</h2>
@@ -425,7 +435,7 @@ function StatusView({ result, vendor, onSessionExpired }: { result: TrackResult;
                   <span className="text-caption font-bold">{n.author_name}</span>
                   <span className="text-caption font-normal text-muted-foreground">{timeAgo(n.created_at)}</span>
                 </div>
-                <p className="text-slate-700">{n.message}</p>
+                <p className="text-foreground">{n.message}</p>
               </li>
             ))}
           </ul>

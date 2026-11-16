@@ -45,7 +45,7 @@ export default async function EarningsPage({ params }: { params: { slug: string 
         </Card>
       </div>
       {payslips.length === 0 ? (
-        <EmptyState icon={<Wallet size={24} />} title="لا توجد تقفيلات بعد" description="تظهر هنا تقفيلاتك بعد أن يراجعها الفريق وينشرها." />
+        <EmptyState pattern="parcel" icon={<Wallet size={24} />} title="لا توجد تقفيلات بعد" description="تظهر هنا تقفيلاتك بعد أن يراجعها الفريق وينشرها." />
       ) : (
         <div className="space-y-6">
           {groups.map((group) => (

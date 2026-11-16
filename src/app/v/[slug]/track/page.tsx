@@ -4,7 +4,7 @@ import { unstable_noStore as noStore } from 'next/cache';
 import { getVendorBySlug } from '@/lib/repository';
 import { tenantCanOperate } from '@/lib/platform/tenant-access';
 import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
-import { vendorThemeStyle } from '@/lib/utils';
+import { vendorThemeProps } from '@/lib/utils';
 import { TrackingPortal } from '@/components/landing/TrackingPortal';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +29,7 @@ export default async function TrackPage({
   const publicVendor = entitlements.has('custom_branding') ? vendor : { ...vendor, logo_url: null, logo_file_id: null };
 
   return (
-    <main className="min-h-screen bg-background" style={vendorThemeStyle(vendor.theme_color)}>
+    <main className="min-h-screen bg-background" {...vendorThemeProps(vendor.theme_color)}>
       <TrackingPortal vendor={publicVendor} initialCode={searchParams.code ?? ''} />
     </main>
   );

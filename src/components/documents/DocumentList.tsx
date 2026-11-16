@@ -225,16 +225,16 @@ function DocumentThumb({
   if (view.sample) {
     // A stylized card for seeded demo documents, which have no file.
     return (
-      <div className={cn(base, 'bg-gradient-to-br from-slate-100 to-slate-300 p-1')} title="مستند تجريبي" aria-hidden>
+      <div className={cn(base, 'bg-gradient-to-br from-muted to-border-strong p-1')} title="مستند تجريبي" aria-hidden>
         <div className="h-full rounded-xs bg-card/90 p-1 flex gap-1">
-          <span className="w-3 h-4 rounded-xs bg-slate-300" />
+          <span className="w-3 h-4 rounded-xs bg-border-strong" />
           <span className="flex-1 space-y-1 pt-px">
-            <span className="block h-0.5 rounded-full bg-slate-300" />
-            <span className="block h-0.5 w-2/3 rounded-full bg-slate-300" />
-            <span className="block h-0.5 w-1/2 rounded-full bg-slate-200" />
+            <span className="block h-0.5 rounded-full bg-border-strong" />
+            <span className="block h-0.5 w-2/3 rounded-full bg-border-strong" />
+            <span className="block h-0.5 w-1/2 rounded-full bg-border" />
           </span>
         </div>
-        <span className="absolute bottom-0 inset-x-0 bg-navy/75 text-center text-caption leading-5 text-white">تجريبي</span>
+        <span className="absolute bottom-0 inset-x-0 bg-navy/75 text-center text-caption leading-5 text-on-navy">تجريبي</span>
       </div>
     );
   }
@@ -244,7 +244,7 @@ function DocumentThumb({
         {/* A signed, short-lived link to a private file; next/image cannot optimize it. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={view.url} alt="" className="w-full h-full object-cover transition-transform duration-200 ease-out group-hover:scale-110" />
-        <span className="absolute inset-0 flex items-center justify-center bg-navy/0 text-white opacity-0 transition duration-150 group-hover:bg-navy/30 group-hover:opacity-100">
+        <span className="absolute inset-0 flex items-center justify-center bg-navy/0 text-on-navy opacity-0 transition duration-150 group-hover:bg-navy/30 group-hover:opacity-100">
           <Maximize2 size={16} />
         </span>
       </button>
@@ -255,7 +255,7 @@ function DocumentThumb({
       href={view.url ?? undefined}
       target="_blank"
       rel="noreferrer"
-      className={cn(base, 'flex flex-col items-center justify-center gap-1 bg-muted text-slate-700')}
+      className={cn(base, 'flex flex-col items-center justify-center gap-1 bg-muted text-foreground')}
       aria-label={`فتح ${label}`}
     >
       <FileText size={18} />
@@ -433,14 +433,14 @@ export function DocumentLightbox({ item, onClose }: { item: { url: string; label
           transition={{ duration: DURATION.base }}
           onClick={onClose}
         >
-          <div className="flex items-center justify-between gap-3 px-5 py-4 text-white" onClick={(event) => event.stopPropagation()}>
+          <div className="flex items-center justify-between gap-3 px-5 py-4 text-on-navy" onClick={(event) => event.stopPropagation()}>
             <p className="text-body font-bold truncate">{item.label}</p>
             <div className="flex items-center gap-2 shrink-0">
               <a
                 href={item.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-sm px-3 h-11 text-small font-semibold text-white/80 hover:bg-white/10 hover:text-white transition-colors duration-150"
+                className="inline-flex items-center gap-2 rounded-sm px-3 h-11 text-small font-semibold text-on-navy/80 hover:bg-on-navy/10 hover:text-on-navy transition-colors duration-150"
               >
                 <ExternalLink size={16} /> فتح في نافذة
               </a>
@@ -449,7 +449,7 @@ export function DocumentLightbox({ item, onClose }: { item: { url: string; label
                 type="button"
                 onClick={onClose}
                 aria-label="إغلاق المعاينة"
-                className="size-11 rounded-sm bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors duration-150"
+                className="size-11 rounded-sm bg-on-navy/10 hover:bg-on-navy/20 flex items-center justify-center transition-colors duration-150"
               >
                 <X size={18} />
               </button>

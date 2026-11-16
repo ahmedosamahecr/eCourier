@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Input';
 import { Pattern } from '@/components/ui/Pattern';
 import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
+import { Logo } from '@/components/brand/Logo';
 
 /** Username + password login for activated couriers. Runs inside the vendor's theme scope. */
 export function PortalLoginForm({ vendor, reason }: { vendor: Vendor; reason?: 'expired' | 'logged-out' }) {
@@ -49,10 +50,15 @@ export function PortalLoginForm({ vendor, reason }: { vendor: Vendor; reason?: '
     <div className="min-h-screen flex flex-col">
       <header className="relative z-10 h-16 border-b bg-card/85 backdrop-blur">
         <div className="max-w-3xl mx-auto px-5 h-full flex items-center justify-between gap-4">
-          <Link href={`/v/${vendor.slug}`} className="flex items-center gap-3 min-w-0 rounded-sm">
-            <TenantBrandMark vendor={vendor} size="md" />
-            <span className="text-body font-bold truncate">{vendor.company_name}</span>
-          </Link>
+          <div className="flex min-w-0 items-center gap-2">
+            <Link href={`/v/${vendor.slug}`} className="flex items-center gap-3 min-w-0 rounded-sm">
+              <TenantBrandMark vendor={vendor} size="md" />
+              <span className="text-body font-bold truncate">{vendor.company_name}</span>
+            </Link>
+            <span className="shrink-0 border-s ps-2" aria-label="مدعوم من eCourier">
+              <Logo variant="icon" size="md" decorative />
+            </span>
+          </div>
           <Link
             href={`/v/${vendor.slug}/track`}
             className="inline-flex min-h-11 items-center gap-2 rounded-sm text-small font-medium text-muted-foreground hover:text-foreground transition-colors duration-150"

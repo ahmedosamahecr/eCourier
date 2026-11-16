@@ -3,10 +3,11 @@ import { Facebook, Instagram, Linkedin, Music2, Twitter, Youtube, type LucideIco
 import type { SiteRenderContext } from '@/lib/site/render';
 import type { SiteContent } from '@/lib/site/types';
 import { bool, hasLink, imageOf, linkOf, listOf, str } from '@/lib/site/read';
+import { BRAND_NAME } from '@/lib/constants';
 import { navPages, pagePath } from '@/lib/site/operations';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { Logo } from '@/components/brand/Logo';
 import { SiteHeader } from './SiteHeader';
-import { SiteImg, SiteLink } from './primitives';
+import { SiteLink } from './primitives';
 
 const SOCIAL: { key: string; label: string; icon: LucideIcon }[] = [
   { key: 'social_facebook', label: 'فيسبوك', icon: Facebook },
@@ -25,7 +26,7 @@ export function SiteFrame({ content, ctx, children }: { content: SiteContent; ct
   return (
     <div className="min-h-screen flex flex-col">
       {bool(s, 'announcement_visible') && str(s, 'announcement_text') && (
-        <div className="bg-navy text-white text-small">
+        <div className="bg-navy text-on-navy text-small">
           <div className="container py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
             <span>{str(s, 'announcement_text')}</span>
             {hasLink(announcement) && (
@@ -47,23 +48,22 @@ export function SiteFrame({ content, ctx, children }: { content: SiteContent; ct
 
 function SiteFooter({ content, ctx }: { content: SiteContent; ctx: SiteRenderContext }) {
   const s = content.settings;
-  const logo = imageOf(s, 'logo');
   const social = SOCIAL.filter((item) => str(s, item.key));
   const columns = listOf(s, 'footer_columns');
   return (
-    <footer className="bg-card border-t">
+    <footer className="bg-navy text-on-navy border-t border-on-navy/15">
       <div className="container py-12 flex flex-col lg:flex-row lg:justify-between gap-10">
         <div className="lg:max-w-sm">
           <SiteLink href="/" ctx={ctx} className="inline-flex rounded-sm">
-            {logo.media_id ? <SiteImg image={{ ...logo, alt: logo.alt || str(s, 'brand_name') }} fit="contain" className="h-9 w-auto max-w-[160px]" /> : <Wordmark />}
+            <Logo variant="horizontal" tone="reversed" size="md" />
           </SiteLink>
           {str(s, 'tagline') && <p className="mt-3 text-small font-semibold">{str(s, 'tagline')}</p>}
-          {str(s, 'footer_about') && <p className="mt-2 text-small text-muted-foreground">{str(s, 'footer_about')}</p>}
+          {str(s, 'footer_about') && <p className="mt-2 text-small text-on-navy-muted">{str(s, 'footer_about')}</p>}
           {social.length > 0 && (
             <ul className="mt-5 flex flex-wrap gap-2" aria-label="حساباتنا">
               {social.map(({ key, label, icon: Icon }) => (
                 <li key={key}>
-                  <SiteLink href={str(s, key)} ctx={ctx} className="inline-flex size-10 items-center justify-center rounded-sm border text-muted-foreground hover:text-foreground hover:bg-accent">
+                  <SiteLink href={str(s, key)} ctx={ctx} className="inline-flex size-10 items-center justify-center rounded-sm border border-on-navy-subtle text-on-navy-muted hover:text-on-navy hover:bg-on-navy/10">
                     <Icon size={18} aria-hidden />
                     <span className="sr-only">{label}</span>
                   </SiteLink>
@@ -77,12 +77,12 @@ function SiteFooter({ content, ctx }: { content: SiteContent; ctx: SiteRenderCon
             {columns.map((column, index) => (
               <div key={index}>
                 <p className="text-small font-bold mb-4">{str(column, 'title')}</p>
-                <ul className="space-y-2.5 text-small text-muted-foreground">
+                <ul className="space-y-2.5 text-small text-on-navy-muted">
                   {listOf(column, 'links').map((item, i) => {
                     const link = linkOf(item, 'link');
                     return hasLink(link) ? (
                       <li key={i}>
-                        <SiteLink href={link.href} ctx={ctx} className="hover:text-foreground">
+                        <SiteLink href={link.href} ctx={ctx} className="hover:text-on-navy">
                           {link.label}
                         </SiteLink>
                       </li>
@@ -94,10 +94,10 @@ function SiteFooter({ content, ctx }: { content: SiteContent; ctx: SiteRenderCon
           </div>
         )}
       </div>
-      <div className="border-t">
-        <div className="container py-5 text-caption text-muted-foreground text-center sm:text-start">
+      <div className="border-t border-on-navy/15">
+        <div className="container py-5 text-caption text-on-navy-muted text-center sm:text-start">
           <span dir="ltr" className="tabular-nums">
-            © {new Date().getFullYear()} {str(s, 'brand_name')}
+            © {new Date().getFullYear()} {BRAND_NAME}
           </span>
           {str(s, 'footer_copyright') && <span>. {str(s, 'footer_copyright')}</span>}
         </div>

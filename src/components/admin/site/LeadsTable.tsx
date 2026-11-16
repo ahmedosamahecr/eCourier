@@ -48,7 +48,7 @@ export function LeadsTable({ initial, canEdit }: { initial: SiteLead[]; canEdit:
         />
       </div>
       {shown.length === 0 ? (
-        <EmptyState compact className="m-6" title="لا توجد طلبات" description="تصل الطلبات من نموذج «اطلب عرضًا» في صفحة التواصل." />
+        <EmptyState pattern="parcel" compact className="m-6" title="لا توجد طلبات" description="تصل الطلبات من نموذج «اطلب عرضًا» في صفحة التواصل." />
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-small min-w-[900px]">

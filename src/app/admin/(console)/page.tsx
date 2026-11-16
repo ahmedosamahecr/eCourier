@@ -9,6 +9,7 @@ import { loadTenantRows } from '@/lib/platform/data';
 import { attentionQueue } from '@/lib/platform/queries';
 import { countNewLeads } from '@/lib/site/store';
 import { cn } from '@/lib/utils';
+import { DEFAULT_TENANT_THEME_COLOR } from '@/lib/constants';
 import { Card, SectionHeading } from '@/components/ui/Card';
 import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
 import { Button } from '@/components/ui/Button';
@@ -63,7 +64,7 @@ export default async function AdminOverviewPage() {
       vendor_id: item.vendor_id,
       company_name: item.company_name,
       logo_url: row?.logo_url ?? null,
-      theme_color: row?.theme_color ?? '#FF5A1F',
+      theme_color: row?.theme_color ?? DEFAULT_TENANT_THEME_COLOR,
       reason: item.reason,
       days_left: item.days_left,
       status: row?.status ?? item.stored_status,
@@ -97,7 +98,7 @@ export default async function AdminOverviewPage() {
           href="/admin/website/leads"
           className="mb-5 flex items-center gap-3 rounded-md border border-brand/30 bg-brand-soft p-4 text-start shadow-xs transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-brand text-white">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-brand text-brand-foreground">
             <Inbox size={20} aria-hidden />
           </span>
           <span className="min-w-0">

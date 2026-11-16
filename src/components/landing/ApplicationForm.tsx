@@ -312,7 +312,7 @@ export function ApplicationForm({ vendor, zones }: { vendor: Vendor; zones: Serv
   return (
     <Reveal className="max-w-xl mx-auto">
       <div className="rounded-lg border bg-background shadow-lg overflow-hidden">
-        {/* Stepper (Sekka application progress) */}
+        {/* Application progress stepper */}
         <div className="px-6 sm:px-8 pt-8">
           <div className="flex items-center justify-between gap-3 text-caption mb-3">
             <span className="text-muted-foreground">
@@ -395,7 +395,7 @@ export function ApplicationForm({ vendor, zones }: { vendor: Vendor; zones: Serv
                     <p className="text-small font-semibold mb-2">
                       وسيلة النقل <span className="text-danger-strong">*</span>
                     </p>
-                    {/* Sekka vehicle type chips (single select) */}
+                    {/* Vehicle type chips (single select) */}
                     <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="وسيلة النقل">
                       {vehicleOrder.map((v) => {
                         const active = form.vehicle_type === v;
@@ -467,7 +467,7 @@ export function ApplicationForm({ vendor, zones }: { vendor: Vendor; zones: Serv
                             <span
                               className={cn(
                                 'inline-flex h-6 items-center rounded-full px-2 text-caption',
-                                requirement === 'apply' ? 'bg-urgent-soft text-urgent-strong' : 'bg-muted text-slate-700'
+                                requirement === 'apply' ? 'bg-urgent-soft text-urgent-strong' : 'bg-muted text-muted-foreground'
                               )}
                             >
                               {requirement === 'activate' ? 'يمكن رفعه لاحقًا' : REQUIREMENT_LABELS[requirement]}

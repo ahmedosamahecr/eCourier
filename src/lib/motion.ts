@@ -1,6 +1,6 @@
 import type { Transition, Variants } from 'framer-motion';
 
-/** Shared motion vocabulary so every surface moves the same way (Sekka: ease-out, 150ms / 200ms). */
+/** Shared motion vocabulary: ease-out with 150ms interactions and 200ms cards. */
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 export const EASE_IN_OUT: [number, number, number, number] = [0.76, 0, 0.24, 1];
 

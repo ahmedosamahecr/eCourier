@@ -78,7 +78,7 @@ export function planProblems(choice: WizardPlanChoice): Problems {
 
 /** Step 3. The logo is optional and checked when picked. */
 export function brandingProblems(themeColor: string): Problems {
-  return THEME_COLOR_PATTERN.test(themeColor.trim()) ? {} : { theme_color: 'اكتب كود اللون بالشكل #FF5A1F' };
+  return THEME_COLOR_PATTERN.test(themeColor.trim()) ? {} : { theme_color: 'اكتب كود اللون بالشكل #FF7A1A' };
 }
 
 /** The plan's value for every catalogue key; a key the plan leaves unset takes the permissive default. */

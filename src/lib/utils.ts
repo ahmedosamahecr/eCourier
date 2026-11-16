@@ -1,10 +1,8 @@
 import type { CSSProperties } from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
-import { normalizeEgyptianMobile } from './egypt/mobile';
+import { normalizeEgyptianMobile } from './egypt/mobile.ts';
 
-// Teach tailwind-merge the design-system type scale: without it, `text-caption` and a color like
-// `text-muted-foreground` look like the same group and one silently drops the other.
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
@@ -18,9 +16,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// ---------------- Numbers ----------------
-// Western digits with comma grouping: the convention used by Egyptian
-// operational dashboards and what the UI's tabular-nums expects.
 const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 export function formatNumber(value: number): string {
@@ -31,8 +26,6 @@ export function formatCurrency(value: number): string {
   return `${formatNumber(value)} ج.م`;
 }
 
-// ---------------- Dates ----------------
-/** Arabic counted noun: 1 → the noun, 2 → the dual, 3–10 → the plural, 11+ → the singular after the number. */
 function counted(n: number, one: string, two: string, few: string): string {
   if (n === 1) return one;
   if (n === 2) return two;
@@ -62,14 +55,12 @@ export function formatDate(dateString: string): string {
   });
 }
 
-/** Days until a date (negative when in the past). */
 export function daysUntil(dateString: string | null | undefined): number | null {
   if (!dateString) return null;
   const diff = new Date(dateString).getTime() - Date.now();
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
 
-// ---------------- People ----------------
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '؟';
@@ -77,23 +68,16 @@ export function initials(name: string): string {
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`;
 }
 
-/** Initials tints from the eCourier palette (soft fill + strong text, 4.5:1 or better). */
-const avatarPalette = [
-  { bg: '#E0F2FE', fg: '#0369A1' },
-  { bg: '#CCFBF1', fg: '#0F766E' },
-  { bg: '#FFECE6', fg: '#C23B0A' },
-  { bg: '#FEF3C7', fg: '#B45309' },
-  { bg: '#DCFCE7', fg: '#15803D' },
-  { bg: '#E2E8F0', fg: '#334155' },
-];
+/** Stable semantic avatar tones. Their classes adapt through the central light/dark tokens. */
+export type AvatarTone = 'info' | 'teal' | 'brand' | 'warning' | 'success' | 'neutral';
+export const AVATAR_TONES: readonly AvatarTone[] = ['info', 'teal', 'brand', 'warning', 'success', 'neutral'];
 
-export function avatarColor(seed: string) {
+export function avatarColor(seed: string): AvatarTone {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  return avatarPalette[Math.abs(hash) % avatarPalette.length];
+  return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
 }
 
-// ---------------- Color helpers (vendor theme colors) ----------------
 export interface Rgb {
   r: number;
   g: number;
@@ -101,23 +85,20 @@ export interface Rgb {
 }
 
 const WHITE: Rgb = { r: 255, g: 255, b: 255 };
-/** Deep Navy #0B132B as HSL channels. */
-const NAVY_CHANNELS = '225 59% 11%';
+const INK: Rgb = { r: 11, g: 27, b: 51 };
+const BUTTON_INK: Rgb = { r: 6, g: 16, b: 31 };
+const CLOUD: Rgb = { r: 238, g: 241, b: 247 };
+const DARK_BACKGROUND: Rgb = { r: 10, g: 20, b: 38 };
+const DARK_SURFACE: Rgb = { r: 17, g: 31, b: 56 };
+const DARK_SURFACE_2: Rgb = { r: 24, g: 40, b: 72 };
+const DARK_TEXT: Rgb = { r: 234, g: 240, b: 250 };
 
 export function hexToRgb(hex: string): Rgb {
   const clean = hex.replace('#', '');
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
   const num = parseInt(full, 16);
-  // Fall back to Electric Orange for anything unparseable.
-  if (Number.isNaN(num)) return { r: 255, g: 90, b: 31 };
+  if (Number.isNaN(num)) return { r: 255, g: 122, b: 26 };
   return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
-}
-
-/** Picks navy or white text for a given background, using YIQ brightness. */
-export function contrastText(hex: string): string {
-  const { r, g, b } = hexToRgb(hex);
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-  return yiq >= 150 ? '#0B132B' : '#FFFFFF';
 }
 
 function toLinear(channel: number): number {
@@ -135,27 +116,18 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/**
- * Vendor colors like #FF9900 are fine as fills but unreadable as small text: darkens the color in
- * small steps until it reaches `minRatio` against `background`.
- */
-function readableRgb(hex: string, background: string, minRatio: number): Rgb {
-  const bg = hexToRgb(background);
-  let color = hexToRgb(hex);
-  for (let i = 0; i < 24 && contrastRatio(color, bg) < minRatio; i++) {
-    color = { r: Math.round(color.r * 0.92), g: Math.round(color.g * 0.92), b: Math.round(color.b * 0.92) };
-  }
-  return color;
+/** Picks the higher-contrast accessible foreground for a colored control or avatar. */
+export function contrastText(hex: string): string {
+  const background = hexToRgb(hex);
+  return contrastRatio(WHITE, background) >= contrastRatio(BUTTON_INK, background) ? '#FFFFFF' : '#06101F';
 }
 
-/** Darkens a hex color by a factor (0–1), e.g. for hover states on vendor colors. */
 export function shade(hex: string, factor = 0.12): string {
   const { r, g, b } = hexToRgb(hex);
   const d = (c: number) => Math.max(0, Math.round(c * (1 - factor)));
   return `rgb(${d(r)}, ${d(g)}, ${d(b)})`;
 }
 
-/** "H S% L%" channels, the format the design tokens use: hsl(var(--x) / alpha). */
 export function toHslChannels({ r, g, b }: Rgb): string {
   const rn = r / 255;
   const gn = g / 255;
@@ -183,27 +155,58 @@ function mixRgb(a: Rgb, b: Rgb, weightOfB: number): Rgb {
   return { r: m(a.r, b.r), g: m(a.g, b.g), b: m(a.b, b.b) };
 }
 
-/**
- * Re-themes the action color inside a vendor's public pages: buttons, focus rings, selected states
- * and accents use the vendor's color, while the rest of the eCourier system stays the same.
- * Put it on the page's root element: <main style={vendorThemeStyle(vendor.theme_color)}>.
- */
-export function vendorThemeStyle(hex: string): CSSProperties {
-  const base = hexToRgb(hex);
-  const d = (c: number) => Math.max(0, Math.round(c * 0.9));
-  return {
-    '--primary': toHslChannels(base),
-    '--primary-hover': toHslChannels({ r: d(base.r), g: d(base.g), b: d(base.b) }),
-    '--primary-foreground': contrastText(hex) === '#FFFFFF' ? '0 0% 100%' : NAVY_CHANNELS,
-    '--primary-soft': toHslChannels(mixRgb(base, WHITE, 0.88)),
-    // 5:1 on white keeps the text readable on the soft tint as well.
-    '--primary-strong': toHslChannels(readableRgb(hex, '#FFFFFF', 5)),
-    '--ring': toHslChannels(base),
-  } as CSSProperties;
+function adjustedForContrast(base: Rgb, target: Rgb, backgrounds: readonly Rgb[], minRatio: number): Rgb {
+  for (let step = 0; step <= 24; step += 1) {
+    const candidate = mixRgb(base, target, step / 24);
+    if (backgrounds.every((background) => contrastRatio(candidate, background) >= minRatio)) return candidate;
+  }
+  return target;
 }
 
-// ---------------- Validation ----------------
-/** Same rule as the server: 01[0125] + 8 digits, with +20/0020 prefixes, spaces or Arabic-Indic digits allowed. */
+function bestForeground(background: Rgb): Rgb {
+  return contrastRatio(WHITE, background) >= contrastRatio(BUTTON_INK, background) ? WHITE : BUTTON_INK;
+}
+
+export type VendorThemeProps = {
+  style: CSSProperties;
+  'data-tenant-theme': '';
+};
+
+/** Returns the theme variables together with the required activation attribute. */
+export function vendorThemeProps(hex: string): VendorThemeProps {
+  const base = hexToRgb(hex);
+  const lightHover = { r: Math.round(base.r * 0.9), g: Math.round(base.g * 0.9), b: Math.round(base.b * 0.9) };
+  const lightSoft = mixRgb(base, WHITE, 0.88);
+  const lightStrong = adjustedForContrast(base, INK, [WHITE, CLOUD, lightSoft], 4.5);
+  const lightBoundary = adjustedForContrast(base, INK, [WHITE, CLOUD], 3);
+
+  const darkBase = adjustedForContrast(base, DARK_TEXT, [DARK_BACKGROUND, DARK_SURFACE, DARK_SURFACE_2], 3);
+  const darkHover = mixRgb(darkBase, DARK_TEXT, 0.08);
+  const darkSoft = mixRgb(DARK_SURFACE, darkBase, 0.14);
+  const darkStrong = adjustedForContrast(darkBase, DARK_TEXT, [DARK_SURFACE, DARK_SURFACE_2, darkSoft], 4.5);
+  const darkBoundary = adjustedForContrast(darkBase, DARK_TEXT, [DARK_BACKGROUND, DARK_SURFACE, DARK_SURFACE_2], 3);
+
+  return {
+    'data-tenant-theme': '',
+    style: {
+      '--tenant-primary-light': toHslChannels(base),
+      '--tenant-primary-light-hover': toHslChannels(lightHover),
+      '--tenant-primary-light-foreground': toHslChannels(bestForeground(base)),
+      '--tenant-primary-light-soft': toHslChannels(lightSoft),
+      '--tenant-primary-light-strong': toHslChannels(lightStrong),
+      '--tenant-primary-light-border': toHslChannels(lightBoundary),
+      '--tenant-primary-light-ring': toHslChannels(lightBoundary),
+      '--tenant-primary-dark': toHslChannels(darkBase),
+      '--tenant-primary-dark-hover': toHslChannels(darkHover),
+      '--tenant-primary-dark-foreground': toHslChannels(bestForeground(darkBase)),
+      '--tenant-primary-dark-soft': toHslChannels(darkSoft),
+      '--tenant-primary-dark-strong': toHslChannels(darkStrong),
+      '--tenant-primary-dark-border': toHslChannels(darkBoundary),
+      '--tenant-primary-dark-ring': toHslChannels(darkBoundary),
+    } as CSSProperties,
+  };
+}
+
 export const isEgyptianPhone = (value: string) => normalizeEgyptianMobile(value) !== null;
 
 /**

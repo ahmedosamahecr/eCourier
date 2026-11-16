@@ -2,70 +2,225 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================================
-   eCourier design tokens
-   HSL channels consumed by tailwind.config.ts as hsl(var(--x) / <alpha>).
-   Contrast notes are against white unless stated.
-   ============================================================ */
+/* Central eCourier color, type, radius, shadow, and direction tokens. */
 @layer base {
   :root {
-    /* Neutral slate (60%): backgrounds and structure */
-    --background: 210 40% 98%; /* slate-50 #F8FAFC */
-    --subtle: 210 40% 98%; /* nested panels inside cards */
+    color-scheme: light;
+
+    --background: 220 36% 95.1%; /* #EEF1F7 */
+    --subtle: 225 40% 98%; /* #F8F9FC */
     --card: 0 0% 100%;
-    --card-foreground: 225 59% 11%;
+    --card-foreground: 216 64.5% 12.2%;
     --popover: 0 0% 100%;
-    --popover-foreground: 225 59% 11%;
-    --muted: 210 40% 96%; /* slate-100 #F1F5F9: fills, tracks */
-    --muted-foreground: 215 17% 43%; /* #5B6B80: 5.4:1, and 5:1 on slate-100 */
-    --accent: 210 40% 96%; /* hover wash */
-    --accent-foreground: 225 59% 11%;
-    --border: 214 32% 91%; /* slate-200 #E2E8F0 */
-    --border-strong: 213 27% 84%; /* slate-300 #CBD5E1 */
-    --input: 213 27% 84%;
+    --popover-foreground: 216 64.5% 12.2%;
+    --muted: 225 36.4% 95.7%; /* #F0F2F8 */
+    --muted-foreground: 220.5 16.9% 42.9%; /* #5B6780 */
+    --accent: 225 36.4% 95.7%;
+    --accent-foreground: 216 64.5% 12.2%;
+    --border: 218.6 31.8% 91.4%; /* decorative line #E2E7F0 */
+    --border-strong: 219.1 26.4% 82.9%;
+    --control-border: 217.7 18.3% 53.9%; /* #74849F, >=3:1 on light surfaces */
+    --input: var(--control-border);
 
-    /* Deep Navy (25%): brand foundation and text */
-    --foreground: 225 59% 11%; /* #0B132B */
-    --navy: 225 59% 11%;
-    --navy-hover: 224 51% 16%; /* #141F3D */
+    --foreground: 216 64.5% 12.2%; /* Ink #0B1B33 */
+    --navy: 218.2 57.9% 18.6%; /* #14284B */
+    --navy-hover: 219 60.6% 12.9%; /* #0D1B35 */
 
-    /* Electric Orange (10%): primary actions and highlights */
-    --brand: 16 100% 56%; /* #FF5A1F */
-    --brand-hover: 16 90% 50%; /* #F24A0D */
-    --brand-soft: 14 100% 95%; /* #FFECE6 */
-    --brand-strong: 16 90% 40%; /* #C23B0A: orange text, 5.3:1 */
+    --brand: 25.2 100% 55.1%; /* #FF7A1A */
+    --brand-hover: 25.3 93.1% 45.5%; /* #E06308 */
+    --brand-soft: 28.2 100% 93.3%; /* #FFEDDD */
+    --brand-strong: 24.9 100% 34.9%; /* #B24A00 */
+    --brand-foreground: 23.1 100% 5.1%; /* #1A0A00 */
 
-    /* Active Teal (5%): verification and live states */
-    --teal: 173 80% 40%; /* #14B8A6 */
-    --teal-bright: 172 66% 50%; /* #2DD4BF: teal text on navy */
-    --teal-soft: 167 85% 89%; /* #CCFBF1 */
-    --teal-strong: 175 77% 26%; /* #0F766E */
+    --teal: 173.2 83.3% 35.3%; /* #0FA594 */
+    --teal-bright: 173.1 58.7% 59.2%;
+    --teal-soft: 170.4 58.1% 91.6%;
+    --teal-strong: 173.3 86% 22.4%;
 
-    /* Semantic states: strong text passes 4.5:1 on its soft fill */
-    --success: 142 71% 45%; /* #22C55E · accepted */
-    --success-soft: 141 84% 93%;
-    --success-strong: 142 72% 29%;
-    --warning: 38 92% 50%; /* #F59E0B · in review */
-    --warning-soft: 48 96% 89%;
-    --warning-strong: 26 90% 37%;
-    --danger: 0 84% 60%; /* #EF4444 · rejected */
-    --danger-soft: 0 93% 94%;
-    --danger-strong: 0 74% 42%;
-    --info: 199 89% 48%; /* #0EA5E9 · new request */
-    --info-soft: 204 94% 94%;
-    --info-strong: 201 96% 32%;
+    --success: 155.8 78.2% 32.4%; /* #12935F */
+    --success-soft: 150 52.4% 91.8%;
+    --success-strong: 155.7 82.5% 22.4%;
+    --success-bright: 152.2 65.1% 53.9%;
+    --warning: 39.7 100% 35.9%; /* #B77900 */
+    --warning-soft: 44.7 100% 90%;
+    --warning-strong: 38.9 100% 23.9%;
+    --warning-bright: 42.4 86.5% 62.2%;
+    --danger: 357.1 68.2% 53.1%; /* #D9363E */
+    --danger-soft: 357.6 86.2% 94.3%;
+    --danger-strong: 356.4 68.4% 38.4%;
+    --danger-bright: 357.3 100% 73.9%;
+    --danger-foreground: 0 0% 100%;
+    --info: 219.6 82.5% 55.3%; /* #2F6FEB */
+    --info-soft: 219.2 86.7% 94.1%;
+    --info-strong: 218.1 71.4% 38.4%;
+    --info-bright: 221.7 100% 74.9%;
 
-    /* Action color. Vendor pages override these six with the vendor's theme color. */
-    --primary: 16 100% 56%;
-    --primary-hover: 16 90% 50%;
-    --primary-foreground: 0 0% 100%;
-    --primary-soft: 14 100% 95%;
-    --primary-strong: 16 90% 40%;
-    --ring: 16 100% 56%;
+    --primary: var(--brand);
+    --primary-hover: var(--brand-hover);
+    --primary-foreground: var(--brand-foreground);
+    --primary-soft: var(--brand-soft);
+    --primary-strong: var(--brand-strong);
+    --primary-border: var(--brand-strong);
+    --ring: 24.9 100% 34.9%; /* #B24A00 */
+
+    --on-navy: 0 0% 100%;
+    --on-navy-muted: 218 36.6% 83.9%; /* #C7D2E5 */
+    --on-navy-subtle: 218.6 26.3% 68.6%; /* #9AA9C4 */
+
+    --skeleton-highlight: 218.6 31.8% 94%;
+    --shadow-xs: 0 1px 2px rgb(20 40 75 / 0.06);
+    --shadow-sm: 0 1px 3px rgb(20 40 75 / 0.10);
+    --shadow-md: 0 6px 24px rgb(20 40 75 / 0.10);
+    --shadow-lg: 0 20px 50px rgb(20 40 75 / 0.22);
+
+    --dark-background: 218.6 58.3% 9.4%; /* #0A1426 */
+    --dark-surface: 218.5 53.4% 14.3%; /* #111F38 */
+    --dark-surface-2: 220 50% 18.8%; /* #182848 */
+    --dark-line: 220 41.5% 24.1%; /* #243557 */
+    --dark-control-border: 217.4 30.4% 49.6%; /* #5875A5, >=3:1 on dark surfaces */
+    --dark-text: 217.5 61.5% 94.9%; /* #EAF0FA */
+    --dark-muted: 218.6 26.3% 68.6%; /* #9AA9C4 */
+    --dark-primary: 220.5 81.5% 68.2%; /* #6C97F0 */
+    --dark-primary-foreground: 216 67.6% 7.3%; /* #06101F */
+    --dark-primary-soft: 220.7 59.6% 19.4%;
+    --dark-primary-strong: 221.7 100% 74.9%;
+    --dark-brand-soft: 27 52.6% 14.9%;
+    --dark-brand-strong: 25.8 100% 68%;
+    --dark-teal-soft: 173.5 55.2% 13.1%;
+    --dark-teal-strong: 173.1 58.7% 59.2%;
+    --dark-success-soft: 155.7 55.2% 13.1%;
+    --dark-success-strong: 152.2 65.1% 53.9%;
+    --dark-warning-soft: 43.8 70.6% 13.3%;
+    --dark-warning-strong: 42.4 86.5% 62.2%;
+    --dark-danger-soft: 355.5 47.6% 16.5%;
+    --dark-danger-strong: 357.3 100% 73.9%;
+    --dark-info-soft: 220.7 59.6% 19.4%;
+    --dark-info-strong: 221.7 100% 74.9%;
   }
-}
 
-@layer base {
+  [data-tenant-theme] {
+    --primary: var(--tenant-primary-light);
+    --primary-hover: var(--tenant-primary-light-hover);
+    --primary-foreground: var(--tenant-primary-light-foreground);
+    --primary-soft: var(--tenant-primary-light-soft);
+    --primary-strong: var(--tenant-primary-light-strong);
+    --primary-border: var(--tenant-primary-light-border);
+    --ring: var(--tenant-primary-light-ring);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) [data-tenant-theme] {
+      --primary: var(--tenant-primary-dark);
+      --primary-hover: var(--tenant-primary-dark-hover);
+      --primary-foreground: var(--tenant-primary-dark-foreground);
+      --primary-soft: var(--tenant-primary-dark-soft);
+      --primary-strong: var(--tenant-primary-dark-strong);
+      --primary-border: var(--tenant-primary-dark-border);
+      --ring: var(--tenant-primary-dark-ring);
+    }
+  }
+
+  :root[data-theme='dark'] [data-tenant-theme] {
+    --primary: var(--tenant-primary-dark);
+    --primary-hover: var(--tenant-primary-dark-hover);
+    --primary-foreground: var(--tenant-primary-dark-foreground);
+    --primary-soft: var(--tenant-primary-dark-soft);
+    --primary-strong: var(--tenant-primary-dark-strong);
+    --primary-border: var(--tenant-primary-dark-border);
+    --ring: var(--tenant-primary-dark-ring);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --background: var(--dark-background);
+      --subtle: var(--dark-surface-2);
+      --card: var(--dark-surface);
+      --card-foreground: var(--dark-text);
+      --popover: var(--dark-surface);
+      --popover-foreground: var(--dark-text);
+      --muted: var(--dark-surface-2);
+      --muted-foreground: var(--dark-muted);
+      --accent: var(--dark-surface-2);
+      --accent-foreground: var(--dark-text);
+      --border: var(--dark-line);
+      --border-strong: var(--dark-control-border);
+      --control-border: var(--dark-control-border);
+      --input: var(--dark-control-border);
+      --foreground: var(--dark-text);
+      --primary: var(--dark-primary);
+      --primary-hover: var(--dark-primary-strong);
+      --primary-foreground: var(--dark-primary-foreground);
+      --primary-soft: var(--dark-primary-soft);
+      --primary-strong: var(--dark-primary-strong);
+      --primary-border: var(--dark-primary);
+      --ring: var(--dark-primary-strong);
+      --brand-soft: var(--dark-brand-soft);
+      --brand-strong: var(--dark-brand-strong);
+      --teal-soft: var(--dark-teal-soft);
+      --teal-strong: var(--dark-teal-strong);
+      --success-soft: var(--dark-success-soft);
+      --success-strong: var(--dark-success-strong);
+      --warning-soft: var(--dark-warning-soft);
+      --warning-strong: var(--dark-warning-strong);
+      --danger-soft: var(--dark-danger-soft);
+      --danger-strong: var(--dark-danger-strong);
+      --info-soft: var(--dark-info-soft);
+      --info-strong: var(--dark-info-strong);
+      --skeleton-highlight: 220 41.5% 28%;
+      --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.18);
+      --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.24);
+      --shadow-md: 0 6px 24px rgb(0 0 0 / 0.40);
+      --shadow-lg: 0 20px 50px rgb(0 0 0 / 0.48);
+    }
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --background: var(--dark-background);
+    --subtle: var(--dark-surface-2);
+    --card: var(--dark-surface);
+    --card-foreground: var(--dark-text);
+    --popover: var(--dark-surface);
+    --popover-foreground: var(--dark-text);
+    --muted: var(--dark-surface-2);
+    --muted-foreground: var(--dark-muted);
+    --accent: var(--dark-surface-2);
+    --accent-foreground: var(--dark-text);
+    --border: var(--dark-line);
+    --border-strong: var(--dark-control-border);
+    --control-border: var(--dark-control-border);
+    --input: var(--dark-control-border);
+    --foreground: var(--dark-text);
+    --primary: var(--dark-primary);
+    --primary-hover: var(--dark-primary-strong);
+    --primary-foreground: var(--dark-primary-foreground);
+    --primary-soft: var(--dark-primary-soft);
+    --primary-strong: var(--dark-primary-strong);
+    --ring: var(--dark-primary-strong);
+    --brand-soft: var(--dark-brand-soft);
+    --brand-strong: var(--dark-brand-strong);
+    --teal-soft: var(--dark-teal-soft);
+    --teal-strong: var(--dark-teal-strong);
+    --success-soft: var(--dark-success-soft);
+    --success-strong: var(--dark-success-strong);
+    --warning-soft: var(--dark-warning-soft);
+    --warning-strong: var(--dark-warning-strong);
+    --danger-soft: var(--dark-danger-soft);
+    --danger-strong: var(--dark-danger-strong);
+    --info-soft: var(--dark-info-soft);
+    --info-strong: var(--dark-info-strong);
+    --skeleton-highlight: 220 41.5% 28%;
+    --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.18);
+    --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.24);
+    --shadow-md: 0 6px 24px rgb(0 0 0 / 0.40);
+    --shadow-lg: 0 20px 50px rgb(0 0 0 / 0.48);
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
   * {
     border-color: hsl(var(--border));
   }
@@ -81,20 +236,48 @@
     color: hsl(var(--foreground));
   }
 
+  body,
+  [dir='rtl'] {
+    --font-ui: var(--font-ar), var(--font-en), system-ui, sans-serif;
+  }
+
+  [dir='ltr'] {
+    --font-ui: var(--font-en), var(--font-ar), system-ui, sans-serif;
+  }
+
   body {
-    font-family: var(--font-inter), var(--font-plex-arabic), system-ui, sans-serif;
+    font-family: var(--font-ui);
     font-size: 1rem;
-    line-height: 1.6;
+    font-weight: 400;
+    line-height: 1.7;
     font-feature-settings: 'calt' 1;
     text-rendering: optimizeLegibility;
   }
 
-  ::selection {
-    background: hsl(var(--brand-soft));
-    color: hsl(var(--navy));
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+    text-wrap: balance;
   }
 
-  /* Visible focus for keyboard users only; the outline follows each element's own radius. */
+  [dir='ltr'] h1,
+  [dir='ltr'] h2,
+  [dir='ltr'] h3,
+  [dir='ltr'] h4 {
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: hsl(var(--brand-soft));
+    color: hsl(var(--foreground));
+  }
+
   :focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
@@ -105,15 +288,34 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    text-wrap: balance;
+  .ec-logo-image {
+    display: block;
   }
 
-  p {
-    text-wrap: pretty;
+  .ec-logo-auto-dark {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .ec-logo-auto-light {
+      display: none;
+    }
+    :root:not([data-theme='light']) .ec-logo-auto-dark {
+      display: block;
+    }
+  }
+
+  :root[data-theme='dark'] .ec-logo-auto-light {
+    display: none;
+  }
+  :root[data-theme='dark'] .ec-logo-auto-dark {
+    display: block;
+  }
+  :root[data-theme='light'] .ec-logo-auto-light {
+    display: block;
+  }
+  :root[data-theme='light'] .ec-logo-auto-dark {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -131,7 +333,6 @@
 }
 
 @layer components {
-  /* Range slider: the filled part follows the action color and --range-pct (fills from the RTL start). */
   .range {
     --range-color: hsl(var(--primary));
     --range-pct: 50%;
@@ -152,7 +353,8 @@
     transition: box-shadow 0.15s ease-out;
   }
   .range:focus-visible {
-    outline: none;
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
     box-shadow: 0 0 0 4px hsl(var(--ring) / 0.25);
   }
   .range::-webkit-slider-thumb {
@@ -163,7 +365,7 @@
     border-radius: 50%;
     background: #ffffff;
     border: 3px solid var(--range-color);
-    box-shadow: 0 2px 8px rgb(11 19 43 / 0.18);
+    box-shadow: var(--shadow-sm);
     cursor: grab;
     transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -185,24 +387,27 @@
     border-radius: 50%;
     background: #ffffff;
     border: 3px solid var(--range-color);
-    box-shadow: 0 2px 8px rgb(11 19 43 / 0.18);
+    box-shadow: var(--shadow-sm);
     cursor: grab;
   }
 
-  /* Skeleton shimmer (keyframes below, so it works without a Tailwind utility). */
   .skeleton {
-    background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(214 32% 93%) 50%, hsl(var(--muted)) 100%);
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 0%,
+      hsl(var(--skeleton-highlight)) 50%,
+      hsl(var(--muted)) 100%
+    );
     background-size: 200% 100%;
     animation: ec-shimmer 1.8s linear infinite;
   }
 
-  /* Thin scrollbar for horizontally scrolling boards. */
   .scrollbar-thin::-webkit-scrollbar {
     height: 8px;
     width: 8px;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: hsl(var(--border-strong));
+    background: hsl(var(--control-border));
     border-radius: 9999px;
   }
   .scrollbar-thin::-webkit-scrollbar-track {
@@ -224,7 +429,7 @@
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--border-strong));
+  background: hsl(var(--control-border));
   border-radius: 9999px;
   border: 2px solid hsl(var(--background));
 }

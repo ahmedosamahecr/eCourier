@@ -4,7 +4,7 @@ import { unstable_noStore as noStore } from 'next/cache';
 import { getApplicantsByVendor, getVendorBySlug, getZonesByVendor } from '@/lib/repository';
 import { tenantCanOperate } from '@/lib/platform/tenant-access';
 import { getTenantEntitlements } from '@/lib/platform/entitlements-server';
-import { vendorThemeStyle } from '@/lib/utils';
+import { vendorThemeProps } from '@/lib/utils';
 import { navLinksFor, resolveLandingContent } from '@/lib/landing/content';
 import { EarningsCalculator } from '@/components/landing/EarningsCalculator';
 import { ApplicationForm } from '@/components/landing/ApplicationForm';
@@ -44,7 +44,7 @@ export default async function VendorLandingPage({ params }: { params: { slug: st
 
   return (
     // The vendor's color drives the action color (buttons, focus, accents) on this page only.
-    <main className="min-h-screen bg-background" style={vendorThemeStyle(vendor.theme_color)}>
+    <main className="min-h-screen bg-background" {...vendorThemeProps(vendor.theme_color)}>
       <LandingHeader vendor={publicVendor} courierPortal={entitlements.has('courier_portal')} navLinks={navLinks} />
       <LandingHero vendor={publicVendor} content={content.hero} zonesCount={zones.length} activeCouriers={activeCouriers} />
 

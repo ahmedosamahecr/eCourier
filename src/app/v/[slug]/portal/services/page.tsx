@@ -18,7 +18,7 @@ export default async function ServicesPage({ params }: { params: { slug: string 
     return (
       <PortalShell vendor={vendor} applicant={toPortalApplicant(applicant)}>
         <PortalHeading title="الخدمات الاختيارية" description="هذه الميزة غير متاحة ضمن باقة الشركة الحالية." />
-        <EmptyState icon={<HeartHandshake size={24} />} title="الخدمات غير متاحة" description="يمكن لإدارة الشركة التواصل مع إدارة المنصة لتفعيل هذه الميزة." />
+        <EmptyState pattern="parcel" icon={<HeartHandshake size={24} />} title="الخدمات غير متاحة" description="يمكن لإدارة الشركة التواصل مع إدارة المنصة لتفعيل هذه الميزة." />
       </PortalShell>
     );
   }
@@ -34,7 +34,7 @@ export default async function ServicesPage({ params }: { params: { slug: string 
         </Alert>
       )}
       {items.length === 0 ? (
-        <EmptyState icon={<HeartHandshake size={24} />} title="لا توجد خدمات متاحة حاليًا" description="عندما يضيف الفريق خدمات مثل التأمين الصحي أو صندوق الطوارئ ستظهر هنا." />
+        <EmptyState pattern="parcel" icon={<HeartHandshake size={24} />} title="لا توجد خدمات متاحة حاليًا" description="عندما يضيف الفريق خدمات مثل التأمين الصحي أو صندوق الطوارئ ستظهر هنا." />
       ) : (
         <ServicesList slug={vendor.slug} items={items} effectiveWeek={weeks.effective_week} currentWeek={weeks.current_week} />
       )}

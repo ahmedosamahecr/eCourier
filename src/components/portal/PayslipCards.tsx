@@ -4,8 +4,10 @@ import type { Payslip } from '@/types';
 import { cn } from '@/lib/utils';
 import { formatPiasters } from '@/lib/money';
 import { weekDatesLabel, weekLabel } from '@/lib/payroll/engine';
+import { classifyDayOrders } from '@/lib/payroll/presentation';
 import { PAYSLIP_STATUS_META, shortDayMonth, weekdayName } from '@/lib/payroll/format';
 import { portalPaths } from '@/lib/portal/paths';
+import { DayOrderStateBadge } from '@/components/payroll/SalaryBreakdown';
 
 /** The courier-facing status: "قيد الدفع" for published, "تم الدفع" for paid. */
 export function PayslipStatusChip({ payslip, className }: { payslip: Payslip; className?: string }) {
@@ -53,11 +55,12 @@ export function PayslipRow({ slug, payslip }: { slug: string; payslip: Payslip }
   );
 }
 
-/** The 7-day grid of a payslip: orders and the day's amount, days off greyed. */
+/** The 7-day grid of a payslip: orders, order state, and the engine-provided day amount. */
 export function PayslipDaysTable({ payslip }: { payslip: Payslip }) {
   const night = payslip.terms_snapshot.night_enabled;
+  const classifiedDays = classifyDayOrders(payslip.result.days);
   return (
-    <div className="rounded-md border overflow-hidden">
+    <div className="relative overflow-x-auto rounded-md border">
       <table className="w-full text-small">
         <thead>
           <tr className="bg-subtle text-caption text-muted-foreground">
@@ -78,19 +81,25 @@ export function PayslipDaysTable({ payslip }: { payslip: Payslip }) {
           </tr>
         </thead>
         <tbody className="divide-y">
-          {payslip.result.days.map((day) => (
-            <tr key={day.date} className={cn(!day.worked && 'text-muted-foreground')}>
-              <td className="px-4 py-2.5">
-                <span className="font-semibold">{weekdayName(day.date)}</span>
-                <span className="text-caption font-normal text-muted-foreground ms-2" dir="ltr">
-                  {shortDayMonth(day.date)}
-                </span>
-              </td>
-              <td className="text-center tabular-nums px-2 py-2.5">{day.worked ? day.day_orders : '—'}</td>
-              {night && <td className="text-center tabular-nums px-2 py-2.5">{day.worked ? day.night_orders : '—'}</td>}
-              <td className="text-end tabular-nums px-4 py-2.5 font-semibold">{day.worked ? formatPiasters(day.total_piasters) : 'إجازة'}</td>
-            </tr>
-          ))}
+          {payslip.result.days.map((day, index) => {
+            const orderState = classifiedDays[index];
+            return (
+              <tr key={day.date} className={cn(!day.worked && 'text-muted-foreground')}>
+                <td className="px-4 py-2.5">
+                  <span className="font-semibold">{weekdayName(day.date)}</span>
+                  <span className="text-caption font-normal text-muted-foreground ms-2" dir="ltr">
+                    {shortDayMonth(day.date)}
+                  </span>
+                  <div className="mt-1.5">
+                    <DayOrderStateBadge state={orderState.state} orders={orderState.orders} />
+                  </div>
+                </td>
+                <td className="text-center tabular-nums px-2 py-2.5">{day.worked ? day.day_orders : '—'}</td>
+                {night && <td className="text-center tabular-nums px-2 py-2.5">{day.worked ? day.night_orders : '—'}</td>}
+                <td className="text-end tabular-nums px-4 py-2.5 font-semibold">{day.worked ? formatPiasters(day.total_piasters) : 'إجازة'}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

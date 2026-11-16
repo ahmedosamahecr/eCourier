@@ -22,13 +22,13 @@ import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Reveal } from '@/components/ui/Primitives';
 import { Button } from '@/components/ui/Button';
 import { Pattern } from '@/components/ui/Pattern';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { Logo } from '@/components/brand/Logo';
 import { TenantBrandMark } from '@/components/brand/TenantBrandMark';
 import { portalPaths } from '@/lib/portal/paths';
 import { companyText } from '@/lib/landing/content';
 import { LANDING_ICON_COMPONENTS } from './landing-icons';
 
-// Vendor pages run inside vendorThemeStyle(): `primary` here is the vendor's own color.
+// Vendor pages run inside vendorThemeProps(): `primary` here is the vendor's own color.
 
 function CompanyTitle({ template, company }: { template: string; company: string }) {
   const marker = '{company}';
@@ -164,7 +164,7 @@ export function LandingHero({
         style={{ background: 'radial-gradient(60% 50% at 70% 20%, hsl(var(--primary) / 0.14), transparent 70%)' }}
         aria-hidden
       />
-      {/* Sekka "route" pattern: the delivery path, at low contrast. */}
+      {/* Route pattern: the delivery path, at low contrast. */}
       <Pattern name="route" fade="bottom" className="text-navy/[0.07]" />
       <div className="relative max-w-6xl mx-auto px-5 pt-12 pb-20 lg:pt-20 lg:pb-28 grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-12 lg:gap-16 items-center">
         <motion.div variants={staggerContainer(0.08)} initial="hidden" animate="show">
@@ -222,7 +222,7 @@ function EarningsPreview({ vendor }: { vendor: Vendor }) {
   const week = calculateWeeklyEarnings(2, 6, s);
   const share = (v: number) => (week.totalWeekly > 0 ? (v / week.totalWeekly) * 100 : 0);
   const bars = [
-    { label: 'أساسي', value: week.baseSalary, bar: 'bg-slate-300' },
+    { label: 'أساسي', value: week.baseSalary, bar: 'bg-on-navy-muted' },
     { label: 'عمولة الطلبات', value: week.orderBonus, bar: 'bg-primary' },
     { label: 'بونص الذروة', value: week.peakBonus, bar: 'bg-teal-bright' },
   ];
@@ -235,28 +235,28 @@ function EarningsPreview({ vendor }: { vendor: Vendor }) {
       className="relative mx-auto w-full max-w-md"
     >
       <div className="absolute -inset-6 rounded-lg bg-primary/20 blur-3xl" aria-hidden />
-      <div className="relative rounded-lg bg-navy text-white p-6 sm:p-8 shadow-lg overflow-hidden">
+      <div className="relative rounded-lg bg-navy text-on-navy p-6 sm:p-8 shadow-lg overflow-hidden">
         <div className="absolute -top-16 -end-16 size-48 rounded-full bg-primary/25" aria-hidden />
         <div className="relative">
           <div className="flex items-center justify-between gap-3 mb-6">
-            <span className="inline-flex items-center gap-2 text-caption text-slate-300">
+            <span className="inline-flex items-center gap-2 text-caption text-on-navy-muted">
               <Wallet size={14} /> أسبوع عمل نموذجي
             </span>
-            <span className="text-caption font-normal text-slate-400">شيفتان × 6 أيام</span>
+            <span className="text-caption font-normal text-on-navy-subtle">شيفتان × 6 أيام</span>
           </div>
           <p className="text-display tracking-tight tabular-nums">
             <AnimatedNumber value={week.totalWeekly} format={formatCurrency} duration={1.4} delay={0.4} />
           </p>
-          <p className="text-small text-slate-300 mt-2">دخل أسبوعي تقديري</p>
+          <p className="text-small text-on-navy-muted mt-2">دخل أسبوعي تقديري</p>
 
           <div className="mt-8 space-y-4">
             {bars.map((b, i) => (
               <div key={b.label}>
                 <div className="flex items-center justify-between text-caption mb-2">
-                  <span className="font-normal text-slate-300">{b.label}</span>
+                  <span className="font-normal text-on-navy-muted">{b.label}</span>
                   <span className="font-bold tabular-nums">{formatCurrency(b.value)}</span>
                 </div>
-                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                <div className="h-2 rounded-full bg-on-navy/10 overflow-hidden">
                   <motion.div
                     className={cn('h-full rounded-full', b.bar)}
                     initial={{ width: 0 }}
@@ -328,13 +328,13 @@ export function SectionIntro({
       <span
         className={cn(
           'inline-flex items-center h-7 rounded-full px-3 text-caption mb-3',
-          dark ? 'bg-white/10 text-white' : 'bg-primary-soft text-primary-strong'
+          dark ? 'bg-on-navy/10 text-on-navy' : 'bg-primary-soft text-primary-strong'
         )}
       >
         {eyebrow}
       </span>
       <h2 className="text-h2 lg:text-h1">{title}</h2>
-      {description && <p className={cn('mt-3 text-body', dark ? 'text-slate-300' : 'text-muted-foreground')}>{description}</p>}
+      {description && <p className={cn('mt-3 text-body', dark ? 'text-on-navy-muted' : 'text-muted-foreground')}>{description}</p>}
     </Reveal>
   );
 }
@@ -380,7 +380,7 @@ export function WhyJoinUs({ vendor, content }: { vendor: Vendor; content: Landin
 // ============================================================
 export function HowItWorks({ content }: { content: LandingContent['how_it_works'] }) {
   return (
-    <section id="how" className="relative py-20 lg:py-24 px-5 bg-navy text-white overflow-hidden">
+    <section id="how" className="relative py-20 lg:py-24 px-5 bg-navy text-on-navy overflow-hidden">
       <div className="absolute -top-32 -start-20 size-96 rounded-full blur-3xl bg-primary/20" aria-hidden />
       <div className="max-w-6xl mx-auto relative">
         <SectionIntro
@@ -408,13 +408,13 @@ export function HowItWorks({ content }: { content: LandingContent['how_it_works'
                   <div className="size-14 rounded-md flex items-center justify-center shadow-md bg-primary text-primary-foreground">
                     <Icon size={20} />
                   </div>
-                  <span className="absolute -top-2 -end-2 size-6 rounded-full bg-white text-navy text-caption font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-2 -end-2 size-6 rounded-full bg-on-navy text-navy text-caption font-bold flex items-center justify-center tabular-nums">
                     {i + 1}
                   </span>
                 </div>
                 <div>
                   <h3 className="text-h3 mb-1">{step.title}</h3>
-                  <p className="text-small text-slate-300 max-w-[220px] whitespace-pre-line">{step.description}</p>
+                  <p className="text-small text-on-navy-muted max-w-[220px] whitespace-pre-line">{step.description}</p>
                 </div>
               </div>
             </Reveal>
@@ -509,21 +509,21 @@ export function CustomSection({ section }: { section: LandingCustomSection }) {
 // ============================================================
 export function LandingFooter({ vendor, courierPortal, navLinks }: { vendor: Vendor; courierPortal: boolean; navLinks: { href: string; label: string }[] }) {
   return (
-    <footer className="bg-navy text-slate-300 pt-16 pb-8 px-5">
+    <footer className="bg-navy text-on-navy-muted pt-16 pb-8 px-5">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.4fr_1fr_1fr] gap-10 mb-10">
         <div>
           <div className="flex items-center gap-3 mb-3">
             <TenantBrandMark vendor={vendor} size="md" />
-            <span className="text-body font-bold text-white">{vendor.company_name}</span>
+            <span className="text-body font-bold text-on-navy">{vendor.company_name}</span>
           </div>
           <p className="text-small max-w-xs">نوظّف مناديب توصيل ونفعّلهم خلال أيام، بدخل أسبوعي واضح ومشرف يتابعك من أول يوم.</p>
         </div>
         <div>
-          <h4 className="text-small font-bold text-white mb-2">روابط</h4>
+          <h4 className="text-small font-bold text-on-navy mb-2">روابط</h4>
           <ul className="text-small">
             {navLinks.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="inline-flex min-h-11 items-center hover:text-white transition-colors duration-150">
+                <a href={l.href} className="inline-flex min-h-11 items-center hover:text-on-navy transition-colors duration-150">
                   {l.label}
                 </a>
               </li>
@@ -531,7 +531,7 @@ export function LandingFooter({ vendor, courierPortal, navLinks }: { vendor: Ven
             <li>
               <Link
                 href={`/v/${vendor.slug}/track`}
-                className="inline-flex min-h-11 items-center hover:text-white transition-colors duration-150"
+                className="inline-flex min-h-11 items-center hover:text-on-navy transition-colors duration-150"
               >
                 تابع طلبك
               </Link>
@@ -540,7 +540,7 @@ export function LandingFooter({ vendor, courierPortal, navLinks }: { vendor: Ven
               <li>
                 <Link
                   href={portalPaths.login(vendor.slug)}
-                  className="inline-flex min-h-11 items-center hover:text-white transition-colors duration-150"
+                  className="inline-flex min-h-11 items-center hover:text-on-navy transition-colors duration-150"
                 >
                   دخول المندوبين
                 </Link>
@@ -549,10 +549,10 @@ export function LandingFooter({ vendor, courierPortal, navLinks }: { vendor: Ven
           </ul>
         </div>
         <div>
-          <h4 className="text-small font-bold text-white mb-2">تواصل معنا</h4>
+          <h4 className="text-small font-bold text-on-navy mb-2">تواصل معنا</h4>
           <a
             href={`tel:${vendor.phone}`}
-            className="inline-flex min-h-11 items-center gap-2 text-small hover:text-white transition-colors duration-150"
+            className="inline-flex min-h-11 items-center gap-2 text-small hover:text-on-navy transition-colors duration-150"
           >
             <Phone size={16} />{' '}
             <span dir="ltr" className="tabular-nums">
@@ -561,12 +561,13 @@ export function LandingFooter({ vendor, courierPortal, navLinks }: { vendor: Ven
           </a>
         </div>
       </div>
-      <div className="max-w-6xl mx-auto border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-caption font-normal text-slate-400">
+      <div className="max-w-6xl mx-auto border-t border-on-navy/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-caption font-normal text-on-navy-subtle">
         <span>
           © {new Date().getFullYear()} {vendor.company_name}
         </span>
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-sm hover:text-white transition-colors duration-150">
-          بدعم من <Wordmark surface="dark" size="sm" />
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-sm hover:text-on-navy transition-colors duration-150" aria-label="بدعم من eCourier">
+          <span>بدعم من</span>
+          <Logo variant="horizontal" tone="reversed" size="sm" decorative />
         </Link>
       </div>
     </footer>

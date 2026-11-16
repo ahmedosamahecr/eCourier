@@ -69,11 +69,11 @@ export default async function PortalHomePage({ params }: { params: { slug: strin
         </h2>
         {latest ? (
           <Link href={portalPaths.payslip(slug, latest.id)} className="block rounded-lg">
-            <Card className="relative overflow-hidden p-6 bg-navy text-white border-transparent hover:shadow-md transition-shadow duration-200">
+            <Card className="relative overflow-hidden p-6 bg-navy text-on-navy border-transparent hover:shadow-md transition-shadow duration-200">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-caption text-slate-300">{weekLabel(latest.week_start)} · آخر تقفيلة</p>
-                  <p className="text-caption font-normal text-slate-400"><bdi>{weekDatesLabel(latest.week_start)}</bdi></p>
+                  <p className="text-caption text-on-navy-muted">{weekLabel(latest.week_start)} · آخر تقفيلة</p>
+                  <p className="text-caption font-normal text-on-navy-subtle"><bdi>{weekDatesLabel(latest.week_start)}</bdi></p>
                 </div>
                 <div className="flex items-center gap-2">
                   <UpdatedBadge payslip={latest} />
@@ -81,10 +81,10 @@ export default async function PortalHomePage({ params }: { params: { slug: strin
                 </div>
               </div>
               <p className="mt-4 text-display tabular-nums">{formatPiasters(latest.result.net_piasters)}</p>
-              <p className="text-small text-slate-300 mt-1">
+              <p className="text-small text-on-navy-muted mt-1">
                 {latest.result.worked_days} أيام عمل · {latest.result.total_orders} طلب
               </p>
-              <span className="mt-4 inline-flex items-center gap-1 text-small font-semibold text-white">
+              <span className="mt-4 inline-flex items-center gap-1 text-small font-semibold text-on-navy">
                 التفاصيل <ChevronLeft size={16} aria-hidden />
               </span>
             </Card>

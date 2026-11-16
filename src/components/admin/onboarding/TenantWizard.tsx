@@ -24,8 +24,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { BillingInterval, EntitlementValue, EntitlementValues, Plan, Vendor } from '@/types';
-import { cn, formatDate, isEgyptianPhone, vendorThemeStyle } from '@/lib/utils';
-import { THEME_PRESETS } from '@/lib/constants';
+import { cn, contrastText, formatDate, isEgyptianPhone, vendorThemeProps } from '@/lib/utils';
+import { DEFAULT_TENANT_THEME_COLOR, THEME_PRESETS } from '@/lib/constants';
 import { formatPiasters } from '@/lib/money';
 import { addBillingInterval, annualSavingsPercent, listPriceFor } from '@/lib/platform/billing';
 import { ENTITLEMENTS, ENTITLEMENT_GROUP_LABELS, LIMIT_MAX, type EntitlementKey } from '@/lib/platform/entitlements';
@@ -58,6 +58,7 @@ import { Switch } from '@/components/ui/Switch';
 import { Avatar, ProgressBar, SegmentedControl } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Toast';
 import { CredentialsHandoff, type IssuedCredentials } from '../CredentialsHandoff';
+import { Logo } from '@/components/brand/Logo';
 import { describeEntitlement } from '../EntitlementsEditor';
 import { TD, TH, THEAD_ROW, TR } from '../table-styles';
 
@@ -151,7 +152,7 @@ function Wizard({ plans, onRestart }: { plans: Plan[]; onRestart: () => void }) 
   const [choice, setChoice] = useState<ChoiceState>({ plan_id: null, interval: 'monthly', start: 'trial', trial_days: '14', coupon_input: '' });
   const [coupon, setCoupon] = useState<CouponPreview | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
-  const [themeColor, setThemeColor] = useState<string>(THEME_PRESETS[0]);
+  const [themeColor, setThemeColor] = useState<string>(DEFAULT_TENANT_THEME_COLOR);
   const [logo, setLogo] = useState<File | null>(null);
   const [chosen, setChosen] = useState<EntitlementValues>({});
   const [overridesReason, setOverridesReason] = useState('');
@@ -642,7 +643,7 @@ function PlanStep({ plans, choice, onChoice, onSelectPlan, problems, coupon, cou
               key={option.value}
               className={cn(
                 'flex gap-3 cursor-pointer rounded-md border p-4 transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-                choice.start === option.value ? 'border-primary bg-primary-soft/40' : 'hover:border-slate-400'
+                choice.start === option.value ? 'border-primary-border bg-primary-soft/40' : 'border-control hover:border-ring'
               )}
             >
               <input type="radio" name="start" value={option.value} checked={choice.start === option.value} onChange={() => onChoice({ ...choice, start: option.value })} className="mt-1 size-4 accent-primary" />
@@ -720,8 +721,8 @@ function PlanCard({ plan, interval, selected, onSelect }: { plan: Plan; interval
   return (
     <label
       className={cn(
-        'relative block cursor-pointer rounded-md border bg-card p-5 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-slate-400 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-        selected && 'border-primary ring-2 ring-primary/25 hover:border-primary'
+        'relative block cursor-pointer rounded-md border border-control bg-card p-5 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-ring has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+        selected && 'border-primary-border ring-2 ring-ring/25 hover:border-primary-border'
       )}
     >
       <input type="radio" name="plan" value={plan.id} checked={selected} onChange={onSelect} className="sr-only" />
@@ -851,10 +852,10 @@ function BrandingStep({ companyName, color, onColor, logo, logoUrl, onPickLogo, 
                   aria-checked={active}
                   aria-label={preset}
                   onClick={() => onColor(preset)}
-                  className={cn('size-9 rounded-sm border-2 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2', active ? 'border-foreground' : 'border-transparent')}
+                  className={cn('size-9 rounded-sm border-2 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2', active ? 'border-foreground' : 'border-control')}
                   style={{ background: preset }}
                 >
-                  {active && <Check size={16} aria-hidden className="text-white drop-shadow" />}
+                  {active && <Check size={16} aria-hidden style={{ color: contrastText(preset) }} />}
                 </button>
               );
             })}
@@ -865,7 +866,7 @@ function BrandingStep({ companyName, color, onColor, logo, logoUrl, onPickLogo, 
               aria-label="اختيار لون مخصص"
               value={preview.toLowerCase()}
               onChange={(e) => onColor(e.target.value.toUpperCase())}
-              className="h-10 w-12 cursor-pointer rounded-sm border bg-card p-1"
+              className="h-10 w-12 cursor-pointer rounded-sm border border-control bg-card p-1"
             />
             <Input aria-label="كود اللون" aria-invalid={problems.theme_color ? true : undefined} dir="ltr" value={color} onChange={(e) => onColor(e.target.value)} className="w-32 h-10" />
           </div>
@@ -875,7 +876,7 @@ function BrandingStep({ companyName, color, onColor, logo, logoUrl, onPickLogo, 
 
       <section aria-label="معاينة صفحة التقديم">
         <h3 className="text-body font-semibold mb-3">معاينة</h3>
-        <div className="rounded-md border overflow-hidden bg-background shadow-xs" style={vendorThemeStyle(preview)}>
+        <div className="rounded-md border overflow-hidden bg-background shadow-xs" {...vendorThemeProps(preview)}>
           <div className="flex items-center gap-3 px-4 py-3 border-b bg-card">
             {mark}
             <span className="font-bold truncate">{name}</span>
@@ -1151,6 +1152,9 @@ function Done({ created, issued, onCloseCredentials, onRestart }: { created: Cre
   const period = created.start === 'trial' ? `الفترة التجريبية تنتهي ${formatDate(vendor.trial_ends_at)}.` : vendor.subscription_ends_at ? `الاشتراك ساري حتى ${formatDate(vendor.subscription_ends_at)}.` : '';
   return (
     <Card className="p-8 max-w-2xl mx-auto text-center">
+      <div className="mb-4 flex justify-center">
+        <Logo variant="stacked" size="sm" />
+      </div>
       <div className="mx-auto size-14 rounded-full bg-success-soft text-success-strong flex items-center justify-center">
         <CircleCheck size={28} aria-hidden />
       </div>

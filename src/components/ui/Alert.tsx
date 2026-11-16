@@ -15,7 +15,7 @@ const TONES: Record<AlertTone, { box: string; icon: React.ReactNode }> = {
 };
 
 /**
- * Sekka feedback alert: a tinted box with an icon, an optional title, text and action.
+ * Feedback alert with an icon, optional title, text, and action.
  * Every tone's text passes 4.5:1 on its own fill.
  */
 export function Alert({

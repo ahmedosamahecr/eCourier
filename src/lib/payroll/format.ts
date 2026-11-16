@@ -4,7 +4,7 @@ import { formatPiasters } from '@/lib/money';
 /** Display helpers shared by the dashboard and the courier portal. */
 
 export const PAYSLIP_STATUS_META: Record<PayslipStatus, { label: string; courierLabel: string; soft: string; text: string; dot: string }> = {
-  draft: { label: 'مسودة', courierLabel: 'مسودة', soft: 'bg-muted', text: 'text-slate-700', dot: 'bg-slate-400' },
+  draft: { label: 'مسودة', courierLabel: 'مسودة', soft: 'bg-muted', text: 'text-muted-foreground', dot: 'bg-muted-foreground' },
   published: { label: 'منشورة', courierLabel: 'قيد الدفع', soft: 'bg-warning-soft', text: 'text-warning-strong', dot: 'bg-warning' },
   paid: { label: 'تم الدفع', courierLabel: 'تم الدفع', soft: 'bg-success-soft', text: 'text-success-strong', dot: 'bg-success' },
 };
