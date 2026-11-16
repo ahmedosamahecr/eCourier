@@ -52,21 +52,34 @@ export function verifyFileSignature(fileId: string, exp: string | null, sig: str
 // ---------------- Applicant sessions ----------------
 export const APPLICANT_SESSION_TTL_SECONDS = 2 * 60 * 60;
 
-/** `<applicantId>.<exp>.<sig>` */
-export function createApplicantToken(applicantId: string, now = Date.now()): string {
+/** File links handed to an applicant: a bearer link to an identity document, so kept short. */
+export const APPLICANT_FILE_LINK_TTL_SECONDS = 30 * 60;
+
+/**
+ * `<applicantId>.<exp>.<sig>`. The signature also covers the applicant's current password hash, so
+ * a password reset by the team ends every open tracking session at once.
+ */
+export function createApplicantToken(applicantId: string, passwordHash: string, now = Date.now()): string {
   const payload = `${applicantId}.${nowSeconds(now) + APPLICANT_SESSION_TTL_SECONDS}`;
-  return `${payload}.${mac(`applicant\u0000${payload}`)}`;
+  return `${payload}.${mac(`applicant\u0000${payload}\u0000${passwordHash}`)}`;
 }
 
-/** The applicant id of a valid, unexpired token, else null. */
-export function verifyApplicantToken(token: string | null | undefined, now = Date.now()): string | null {
-  if (!token) return null;
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [applicantId, exp, sig] = parts;
-  if (!/^[A-Za-z0-9-]{1,80}$/.test(applicantId) || !/^\d{1,12}$/.test(exp)) return null;
-  if (Number(exp) <= nowSeconds(now)) return null;
-  return sameSignature(sig, mac(`applicant\u0000${applicantId}.${exp}`)) ? applicantId : null;
+/** The applicant id a tracking token claims, before verification (to load the applicant). */
+export function applicantTokenSubject(token: string | null | undefined): string | null {
+  return portalTokenSubject(token);
+}
+
+/** True when the token is unexpired and was signed for this applicant with this password hash. */
+export function verifyApplicantToken(
+  token: string | null | undefined,
+  applicantId: string,
+  passwordHash: string | null | undefined,
+  now = Date.now()
+): boolean {
+  if (!token || !passwordHash || applicantTokenSubject(token) !== applicantId) return false;
+  const [, exp, sig] = token.split('.');
+  if (Number(exp) <= nowSeconds(now)) return false;
+  return sameSignature(sig, mac(`applicant\u0000${applicantId}.${exp}\u0000${passwordHash}`));
 }
 // ---------------- Courier portal sessions ----------------
 export const PORTAL_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;

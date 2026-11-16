@@ -39,7 +39,7 @@ export default async function PayslipPage({ params }: { params: { slug: string; 
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-h3">{weekLabel(payslip.week_start)}</h1>
-            <p className="text-caption font-normal text-slate-400">{weekDatesLabel(payslip.week_start)}</p>
+            <p className="text-caption font-normal text-slate-400"><bdi>{weekDatesLabel(payslip.week_start)}</bdi></p>
           </div>
           <div className="flex items-center gap-2">
             <UpdatedBadge payslip={payslip} />

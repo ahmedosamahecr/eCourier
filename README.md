@@ -52,7 +52,7 @@ npm run dev
 middleware. إخفاء عناصر الواجهة بحسب الدور تحسين تجربة فقط؛ الحماية الفعلية في المسارات.
 
 ```bash
-npm run test:payroll          # اختبارات محرّك المرتبات والمال وكلمات المرور والصلاحيات (node --test، بدون حزم إضافية)
+npm test                      # كل اختبارات src/**/__tests__ (node --test، بدون حزم إضافية)
 node scripts/smoke-rbac.mjs   # اختبار دخاني للصلاحيات ضد npm run dev على :3000 (401/403/عزل الشركات/غياب كلمات المرور من الردود)
 ```
 
@@ -385,7 +385,7 @@ scripts/
 ### طبقة الوصول للبيانات (Repository Pattern)
 
 Every page reads and writes through `src/lib/repository.ts`. In `mock` mode it uses the original
-process-local demo data. In `supabase` mode every operation uses `repository_state`, a versioned
+process-local demo data, which a production server refuses to serve (see "Production guardrails"). In `supabase` mode every operation uses `repository_state`, a versioned
 JSONB document; writes use compare-and-swap so one Vercel Function cannot silently overwrite
 another Function's change. Platform operators, the audit trail and the website CMS use dedicated
 tables, and files use Supabase Storage. This is appropriate for the current production trial;
@@ -404,7 +404,31 @@ npm run db:push
 ```
 
 Browser roles have no table policies and the privileges of `anon` and `authenticated` are revoked.
-Only server Route Handlers use `SUPABASE_SERVICE_ROLE_KEY`.
+Only server Route Handlers use `SUPABASE_SERVICE_ROLE_KEY`. Because every query uses that key,
+tenant isolation is enforced by this code, not by RLS: a new handler must compare the row's
+`vendor_id` with the session's own vendor (`requireStaff`, `requireStaffApplicant`).
+
+### Production guardrails
+
+A production server fails closed rather than fall back to the demo data, whose passwords are
+published above:
+
+- `next start` and a Vercel production build refuse to run unless `NEXT_PUBLIC_DATA_SOURCE=supabase`
+  with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, and `APP_SECRET` is at least
+  32 characters (`next.config.mjs`). `ALLOW_DEMO_DATA=1` opts out, for a deliberate local demo only.
+- The in-memory store throws on first use in production for the same reason
+  (`assertDemoDataAllowed`, `src/lib/supabaseServer.ts`).
+- A real database is seeded with the plan catalogue only (`createProductionSeed`); demo tenants,
+  staff, applicants and payslips never enter it.
+- Rate-limit keys use the address the platform proxy reports (`x-vercel-forwarded-for`, `x-real-ip`,
+  or the last `x-forwarded-for` entry), so a client cannot rotate the header to reset its budget.
+- `isSameOriginRequest` compares the Origin against `NEXT_PUBLIC_SITE_URL` when it is set, so a
+  forged `x-forwarded-host` cannot widen the check.
+- Every response carries `Content-Security-Policy` (framing, base, form targets, plugins),
+  `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`.
+- Remaining scaling work, unchanged by these guardrails: `repository_state` is still one JSONB
+  document for all tenants, so concurrent writers retry (8 attempts) and every read loads the whole
+  document. Splitting it into the normalized tables is the next step.
 
 ---
 

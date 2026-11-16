@@ -35,7 +35,7 @@ export function PayslipRow({ slug, payslip }: { slug: string; payslip: Payslip }
       <Link href={portalPaths.payslip(slug, payslip.id)} className="flex items-center gap-3 px-4 py-3 rounded-md hover:bg-accent transition-colors duration-150 min-h-[4.5rem]">
         <div className="min-w-0 flex-1">
           <p className="text-small font-bold">{weekLabel(payslip.week_start)}</p>
-          <p className="text-caption font-normal text-muted-foreground">{weekDatesLabel(payslip.week_start)}</p>
+          <p className="text-caption font-normal text-muted-foreground"><bdi>{weekDatesLabel(payslip.week_start)}</bdi></p>
           <div className="mt-1.5 flex items-center gap-2">
             <PayslipStatusChip payslip={payslip} />
             <UpdatedBadge payslip={payslip} />

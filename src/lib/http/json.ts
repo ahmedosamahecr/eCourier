@@ -1,14 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { FieldError } from '@/lib/payroll/rules';
 
-/** A JSON body, or null when the request has none or it is not JSON. */
-export async function readJson(req: Request): Promise<unknown | null> {
-  try {
-    return await req.json();
-  } catch {
-    return null;
-  }
-}
+// Reading the body needs no Next import, so it lives in request-guards.ts and stays unit-testable.
+export { MAX_JSON_BYTES, readJson } from './request-guards';
 
 export function badRequest(message: string, extra: Record<string, unknown> = {}) {
   return NextResponse.json({ error: message, ...extra }, { status: 400 });

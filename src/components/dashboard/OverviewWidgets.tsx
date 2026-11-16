@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import type { DashboardApplicant, ServiceZone, TeamSupervisor, Vendor } from '@/types';
 import type { StaffClientInfo } from '@/lib/staff/session';
-import { cn, daysUntil, timeAgo } from '@/lib/utils';
+import { cn, daysUntil, isolateLtr, timeAgo } from '@/lib/utils';
 import { PIPELINE_ORDER, STATUS_META } from '@/lib/constants';
 import { cairoToday } from '@/lib/egypt/national-id';
 import { daysBetweenIso, formatDays, summarizeDocuments } from '@/lib/documents';
@@ -194,7 +194,7 @@ function PayrollCard({ payroll }: { payroll: PayrollSnapshot }) {
     <Card className="p-6">
       <SectionHeading
         title="المرتبات"
-        description={`${weekLabel(payroll.current_week)} · ${weekDatesLabel(payroll.current_week)}`}
+        description={`${weekLabel(payroll.current_week)} · ${isolateLtr(weekDatesLabel(payroll.current_week))}`}
         action={
           <Button asChild variant="outline" size="sm">
             <Link href="/dashboard/payroll">

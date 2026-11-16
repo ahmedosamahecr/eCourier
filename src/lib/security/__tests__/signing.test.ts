@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  APPLICANT_SESSION_TTL_SECONDS,
   STAFF_SESSION_TTL_SECONDS,
+  applicantTokenSubject,
+  createApplicantToken,
   createPortalToken,
   createStaffToken,
   staffTokenSubject,
+  verifyApplicantToken,
   verifyPortalToken,
   verifyStaffToken,
 } from '../signing.ts';
@@ -39,5 +43,25 @@ describe('staff session tokens', () => {
     assert.notEqual(staff, portal);
     assert.equal(verifyPortalToken(staff, 'x-001', HASH, NOW), false);
     assert.equal(verifyStaffToken(portal, 'x-001', HASH, NOW), false);
+  });
+});
+
+describe('applicant tracking tokens', () => {
+  it('verifies for the same applicant and password hash only', () => {
+    const token = createApplicantToken('a-001', HASH, NOW);
+    assert.equal(applicantTokenSubject(token), 'a-001');
+    assert.equal(verifyApplicantToken(token, 'a-001', HASH, NOW + 1000), true);
+    assert.equal(verifyApplicantToken(token, 'a-002', HASH, NOW + 1000), false);
+    assert.equal(verifyApplicantToken(token, 'a-001', 'scrypt$32768$other$hash', NOW + 1000), false, 'password reset ends the session');
+    assert.equal(verifyApplicantToken(token, 'a-001', null, NOW + 1000), false);
+  });
+
+  it('expires after two hours and is not interchangeable with a portal token', () => {
+    const token = createApplicantToken('a-001', HASH, NOW);
+    assert.equal(verifyApplicantToken(token, 'a-001', HASH, NOW + APPLICANT_SESSION_TTL_SECONDS * 1000 + 1000), false);
+    const portal = createPortalToken('a-001', HASH, NOW);
+    assert.equal(verifyApplicantToken(portal, 'a-001', HASH, NOW), false);
+    assert.equal(verifyPortalToken(token, 'a-001', HASH, NOW), false);
+    assert.equal(applicantTokenSubject('not a token'), null);
   });
 });

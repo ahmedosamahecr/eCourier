@@ -122,7 +122,7 @@ export function WeekEntrySheet({
             <div className="min-w-0">
               <h2 className="text-h3 font-bold truncate">{courier.full_name}</h2>
               <p className="text-caption font-normal text-muted-foreground">
-                {weekLabel(weekStart)} · {weekDatesLabel(weekStart)}
+                {weekLabel(weekStart)} · <bdi>{weekDatesLabel(weekStart)}</bdi>
               </p>
             </div>
           </div>

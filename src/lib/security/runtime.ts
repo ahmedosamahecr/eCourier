@@ -7,3 +7,17 @@ export function isProductionRuntime(): boolean {
 export function secureSessionCookies(): boolean {
   return isProductionRuntime() || process.env['VERCEL'] === '1';
 }
+
+/** Opt-in for running the in-memory demo data on a production server (local `next start` demos). */
+export const ALLOW_DEMO_DATA_VAR = 'ALLOW_DEMO_DATA';
+
+/**
+ * True when a production server must not fall back to the in-memory demo store: that store is
+ * seeded with published demo passwords and keeps rate limits and files per process. `next build`
+ * still prerenders with it, and ALLOW_DEMO_DATA=1 keeps an explicit local demo possible.
+ */
+export function demoDataForbidden(): boolean {
+  if (process.env['NEXT_PHASE'] === 'phase-production-build') return false;
+  if (process.env[ALLOW_DEMO_DATA_VAR] === '1') return false;
+  return isProductionRuntime();
+}

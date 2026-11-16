@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Download, Pencil, Plus, Search, Send, Users, Wallet } from 'lucide-react';
 import type { DashboardApplicant, Payslip, PayslipStatus } from '@/types';
 import type { WeekData } from '@/lib/payroll/service';
-import { cn } from '@/lib/utils';
+import { cn, isolateLtr } from '@/lib/utils';
 import { formatPiasters, formatPiastersFigure } from '@/lib/money';
 import { addDays, weekDatesLabel, weekLabel } from '@/lib/payroll/engine';
 import { branchFullName, EXCEPTION_LABELS, PAYSLIP_STATUS_META } from '@/lib/payroll/format';
@@ -182,7 +182,7 @@ export function PayrollView({
   return (
     <div className="p-5 lg:p-8 max-w-screen-xl mx-auto">
       <PageHeader
-        eyebrow={weekDatesLabel(weekStart)}
+        eyebrow={isolateLtr(weekDatesLabel(weekStart))}
         title={`المرتبات · ${weekLabel(weekStart)}`}
         description="أدخل أسبوع كل مندوب، راجع الصافي، ثم انشر التقفيلات ليراها المناديب في البورتال وسجّل الدفع."
         actions={
@@ -222,7 +222,7 @@ export function PayrollView({
             <Select aria-label="اختر الأسبوع" value={weekStart} disabled={loading} onChange={(e) => changeWeek(e.target.value)} wrapperClassName="flex-1 min-w-0 lg:flex-none lg:w-80" className="min-w-0">
               {weekOptions.map((week) => (
                 <option key={week} value={week}>
-                  {weekLabel(week)} · {weekDatesLabel(week)}
+                  {weekLabel(week)} · <bdi>{weekDatesLabel(week)}</bdi>
                   {week === currentWeek ? ' (الحالي)' : ''}
                 </option>
               ))}

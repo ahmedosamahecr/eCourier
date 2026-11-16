@@ -43,7 +43,8 @@ export async function GET(req: NextRequest, { params }: { params: { fileId: stri
       ...BASE_HEADERS,
       'Content-Type': file.mimeType,
       'Content-Length': String(file.bytes.byteLength),
-      'Content-Disposition': `inline; filename="document.${extension}"`,
+      // Images are previewed in place; a PDF is downloaded, never rendered inline.
+      'Content-Disposition': `${extension === 'pdf' ? 'attachment' : 'inline'}; filename="document.${extension}"`,
       'Content-Security-Policy': "frame-ancestors 'self'",
     },
   });

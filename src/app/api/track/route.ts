@@ -3,11 +3,12 @@ import { getApplicantByCode, getNotesByApplicant, getSupervisorsByVendor, getVen
 import { normalizeEgyptianMobile } from '@/lib/egypt/mobile';
 import { toWesternDigits } from '@/lib/egypt/digits';
 import { documentViewsOf } from '@/lib/documents-server';
-import { APPLICANT_SESSION_TTL_SECONDS, createApplicantToken } from '@/lib/security/signing';
+import { APPLICANT_FILE_LINK_TTL_SECONDS, createApplicantToken } from '@/lib/security/signing';
 import { createFailureLimiter } from '@/lib/security/rate-limit';
 import { verifyPassword } from '@/lib/security/password';
 import { TENANT_INACTIVE_ERROR, tenantCanOperate } from '@/lib/platform/tenant-access';
-import { clientIp } from '@/lib/http/request-guards';
+import { clientIp, isSameOriginRequest } from '@/lib/http/request-guards';
+import { readJson } from '@/lib/http/json';
 import type { TrackedApplicant } from '@/types';
 
 /** 8 wrong tries per application code, or 30 per IP, within 15 minutes. */
@@ -27,19 +28,17 @@ function normalizeCode(raw: string): string {
  * authorizes document uploads from the tracking portal.
  */
 export async function POST(req: NextRequest) {
-  let body: { code?: string; phone?: string; password?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 });
-  }
-
-  const code = normalizeCode(body.code ?? '');
-  const phone = normalizeEgyptianMobile(body.phone ?? '');
-  const password = body.password ?? '';
-  if (!body.code?.trim() || !body.phone?.trim() || !password) {
+  if (!isSameOriginRequest(req)) return NextResponse.json({ error: 'طلب غير مسموح' }, { status: 403 });
+  const body = (await readJson(req, 8 * 1024)) as { code?: unknown; phone?: unknown; password?: unknown } | null;
+  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 });
+  const rawCode = typeof body.code === 'string' ? body.code.trim() : '';
+  const rawPhone = typeof body.phone === 'string' ? body.phone.trim() : '';
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!rawCode || !rawPhone || !password || rawCode.length > 40 || rawPhone.length > 40 || password.length > 256) {
     return NextResponse.json({ error: 'كود التقديم ورقم الهاتف وكلمة المرور مطلوبة' }, { status: 400 });
   }
+  const code = normalizeCode(rawCode);
+  const phone = normalizeEgyptianMobile(rawPhone);
 
   const ip = clientIp(req);
   if ((await perCode.isBlocked(code)) || (await perIp.isBlocked(ip))) {
@@ -86,7 +85,7 @@ export async function POST(req: NextRequest) {
     applicant: safeApplicant,
     supervisor,
     notes,
-    documents: documentViewsOf(applicant, APPLICANT_SESSION_TTL_SECONDS),
-    token: createApplicantToken(applicant.id),
+    documents: documentViewsOf(applicant, APPLICANT_FILE_LINK_TTL_SECONDS),
+    token: createApplicantToken(applicant.id, applicant.password_hash),
   });
 }

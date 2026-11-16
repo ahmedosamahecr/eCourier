@@ -12,6 +12,7 @@ import {
   serviceFeesForWeek,
   withoutCredentials,
   withoutIdentity,
+  withRepositoryRead,
   type SavePayslipInput,
 } from '@/lib/repository';
 import { effectiveTermsOf } from './format';
@@ -29,7 +30,12 @@ export interface WeekData {
   service_fees: Record<string, ServiceFee[]>;
 }
 
-export async function loadWeek(vendorId: string, weekStart: string): Promise<WeekData> {
+/** Reads the whole week from one repository snapshot (one database load, not one per courier). */
+export function loadWeek(vendorId: string, weekStart: string): Promise<WeekData> {
+  return withRepositoryRead(() => readWeek(vendorId, weekStart));
+}
+
+async function readWeek(vendorId: string, weekStart: string): Promise<WeekData> {
   const [applicants, payslips, projects, branches] = await Promise.all([
     getApplicantsByVendor(vendorId),
     getPayslipsByWeek(vendorId, weekStart),

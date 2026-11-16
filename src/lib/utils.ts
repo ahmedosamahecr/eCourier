@@ -205,3 +205,12 @@ export function vendorThemeStyle(hex: string): CSSProperties {
 // ---------------- Validation ----------------
 /** Same rule as the server: 01[0125] + 8 digits, with +20/0020 prefixes, spaces or Arabic-Indic digits allowed. */
 export const isEgyptianPhone = (value: string) => normalizeEgyptianMobile(value) !== null;
+
+/**
+ * Wraps Latin text or digits in U+2066..U+2069 (LRI/PDI) so it keeps its own order inside an
+ * Arabic (right-to-left) sentence: without it "4–10 أكتوبر" can render as "10–4 أكتوبر". For JSX
+ * children prefer <bdi>; this is for text that goes into a string prop or a template.
+ */
+export function isolateLtr(text: string): string {
+  return `\u2066${text}\u2069`;
+}

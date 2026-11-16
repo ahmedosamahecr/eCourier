@@ -3,7 +3,7 @@ import { addNote, getApplicantById } from '@/lib/repository';
 import { documentMeta, isDocumentCode } from '@/lib/documents';
 import { uploadApplicantDocument } from '@/lib/documents-server';
 import { BodyTooLarge, isSameOriginRequest, readMultipartForm } from '@/lib/http/request-guards';
-import { APPLICANT_SESSION_TTL_SECONDS, verifyApplicantToken } from '@/lib/security/signing';
+import { APPLICANT_FILE_LINK_TTL_SECONDS, applicantTokenSubject, verifyApplicantToken } from '@/lib/security/signing';
 import { MAX_UPLOAD_BYTES } from '@/lib/uploads/limits';
 import { readPortalApplicant } from '@/lib/portal/session';
 
@@ -24,8 +24,9 @@ export async function POST(req: NextRequest) {
   }
 
   // Two callers: the tracking page (short-lived token in the form) and the courier portal (cookie).
-  const applicantId = verifyApplicantToken(String(form.get('token') ?? ''));
-  const applicant = applicantId ? await getApplicantById(applicantId) : await readPortalApplicant(req);
+  const token = String(form.get('token') ?? '');
+  const claimed = applicantTokenSubject(token);
+  const applicant = (claimed ? await readTrackingApplicant(token, claimed) : null) ?? (await readPortalApplicant(req));
   if (!applicant) {
     return NextResponse.json({ error: 'انتهت جلستك. سجّل الدخول مرة أخرى.', code: 'session' }, { status: 401 });
   }
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'لا يمكن رفع مستندات لطلب مغلق' }, { status: 409 });
   }
 
-  const outcome = await uploadApplicantDocument(form, applicant, 'applicant', APPLICANT_SESSION_TTL_SECONDS);
+  const outcome = await uploadApplicantDocument(form, applicant, 'applicant', APPLICANT_FILE_LINK_TTL_SECONDS);
   if (!outcome.ok) return NextResponse.json({ error: outcome.error }, { status: outcome.status });
 
   const type = form.get('type');
@@ -48,4 +49,10 @@ export async function POST(req: NextRequest) {
     );
   }
   return NextResponse.json({ document: outcome.view }, { status: 201 });
+}
+
+/** The applicant a tracking token was signed for, while their password is unchanged; else null. */
+async function readTrackingApplicant(token: string, applicantId: string) {
+  const applicant = await getApplicantById(applicantId);
+  return applicant && verifyApplicantToken(token, applicant.id, applicant.password_hash) ? applicant : null;
 }

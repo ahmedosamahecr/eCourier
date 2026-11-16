@@ -49,7 +49,7 @@ export function RecentPayslipsSection({ applicantId }: { applicantId: string }) 
                   <Receipt size={16} className="text-muted-foreground shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-small font-semibold">{weekLabel(payslip.week_start)}</p>
-                    <p className="text-caption font-normal text-muted-foreground">{weekDatesLabel(payslip.week_start)}</p>
+                    <p className="text-caption font-normal text-muted-foreground"><bdi>{weekDatesLabel(payslip.week_start)}</bdi></p>
                   </div>
                   <span className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2 text-caption', meta.soft, meta.text)}>
                     <span className={cn('size-1.5 rounded-full', meta.dot)} /> {meta.label}

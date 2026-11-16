@@ -2,16 +2,12 @@
 // Data Access Layer (Repository Pattern)
 // ------------------------------------------------------------
 // Every page/component reads and writes data through this module.
-// Today it operates purely on in-memory mock data (seeded from
-// mockData.ts) so the whole app is demoable without any backend.
-//
-// To connect real Supabase:
-//   1. Set NEXT_PUBLIC_DATA_SOURCE=supabase in .env.local
-//   2. Fill NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY
-//   3. Replace the body of each function below with the equivalent
-//      `supabase.from('table')...` call — the function signatures
-//      and return shapes are already Supabase-table-shaped, so
-//      callers (pages/components) require NO changes.
+// Two data sources:
+//   - mock (development): an in-memory store seeded from mockData.ts,
+//     refused on a production server (assertDemoDataAllowed).
+//   - supabase (NEXT_PUBLIC_DATA_SOURCE=supabase): each top-level call
+//     runs against a versioned Postgres snapshot (repositoryState.ts),
+//     first seeded with createProductionSeed() (plans only, no demo data).
 // ============================================================
 
 import {
@@ -73,7 +69,7 @@ import {
 } from './mockPlatformData';
 import { generateAppCode } from './calculator';
 import { calculatePayslip } from './payroll/engine';
-import { getSupabaseServerClient, usesSupabaseDataSource } from './supabaseServer';
+import { assertDemoDataAllowed, getSupabaseServerClient, usesSupabaseDataSource } from './supabaseServer';
 import { currentPersistentRepositoryStore, shouldUsePersistentRepositoryState, withPersistentRepositoryState } from './repositoryState.ts';
 
 interface Store {
@@ -102,7 +98,7 @@ interface Store {
 // In mock mode this process-local store keeps the existing demo behavior. In Supabase mode each
 // repository call runs against a versioned Postgres snapshot selected by the AsyncLocalStorage
 // proxy below; nested repository calls share the same snapshot.
-function createInitialStore(): Store {
+function createDemoStore(): Store {
   return structuredClone({
     superAdmins: [],
     auditEvents: [...mockAuditEvents],
@@ -125,18 +121,53 @@ function createInitialStore(): Store {
   });
 }
 
+/**
+ * The first state of a real (Supabase) database: the plan catalogue only. Demo tenants, staff,
+ * applicants and payslips carry published passwords, so they never enter a persistent store;
+ * tenants are created from /admin and the first operator from env (src/lib/platform/bootstrap.ts).
+ */
+export function createProductionSeed(): Store {
+  return structuredClone({
+    superAdmins: [],
+    auditEvents: [],
+    plans: mockPlans.map((p) => ({ ...p, entitlements: { ...p.entitlements } })),
+    vendorSubscriptions: [],
+    entitlementOverrides: [],
+    coupons: [],
+    couponRedemptions: [],
+    vendors: [],
+    zones: [],
+    supervisors: [],
+    applicants: [],
+    notes: [],
+    payments: [],
+    projects: [],
+    branches: [],
+    services: [],
+    subscriptions: [],
+    payslips: [],
+  });
+}
+
 const globalStore = globalThis as typeof globalThis & { __deliveryflowDbV6?: Store };
-const memoryDb: Store = (globalStore.__deliveryflowDbV6 ??= createInitialStore());
-const db = new Proxy(memoryDb, {
+let memoryDb: Store | null = null;
+/** The process-local demo store, created on first use and refused on a production server. */
+function demoStore(): Store {
+  assertDemoDataAllowed();
+  return (memoryDb ??= globalStore.__deliveryflowDbV6 ??= createDemoStore());
+}
+const db = new Proxy({} as Store, {
   get(_target, property) {
-    return Reflect.get(currentPersistentRepositoryStore<Store>() ?? memoryDb, property);
+    return Reflect.get(currentPersistentRepositoryStore<Store>() ?? demoStore(), property);
   },
   set(_target, property, value) {
-    return Reflect.set(currentPersistentRepositoryStore<Store>() ?? memoryDb, property, value);
+    return Reflect.set(currentPersistentRepositoryStore<Store>() ?? demoStore(), property, value);
   },
 });
 
+/** Simulated latency for the in-memory demo only; real (Supabase) reads and writes never wait. */
 function delay<T>(value: T, ms = 120): Promise<T> {
+  if (usesSupabaseDataSource()) return Promise.resolve(value);
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
 
@@ -147,7 +178,16 @@ function uid(prefix: string): string {
 
 /** One optimistic transaction for route-level checks followed by one or more repository writes. */
 export async function withRepositoryWrite<TResult>(operation: () => Promise<TResult>): Promise<TResult> {
-  if (shouldUsePersistentRepositoryState()) return withPersistentRepositoryState(createInitialStore, true, operation);
+  if (shouldUsePersistentRepositoryState()) return withPersistentRepositoryState(createProductionSeed, true, operation);
+  return operation();
+}
+
+/**
+ * One consistent snapshot for a group of reads: in Supabase mode the state is loaded once instead
+ * of once per repository call (e.g. a payroll week reads every courier's subscriptions).
+ */
+export async function withRepositoryRead<TResult>(operation: () => Promise<TResult>): Promise<TResult> {
+  if (shouldUsePersistentRepositoryState()) return withPersistentRepositoryState(createProductionSeed, false, operation);
   return operation();
 }
 
@@ -155,35 +195,35 @@ export async function withRepositoryWrite<TResult>(operation: () => Promise<TRes
 
 export async function getVendors(): Promise<Vendor[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getVendors());
+    return withPersistentRepositoryState(createProductionSeed, false, () => getVendors());
   }
   return delay([...db.vendors]);
 }
 
 export async function getVendorBySlug(slug: string): Promise<Vendor | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getVendorBySlug(slug));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getVendorBySlug(slug));
   }
   return delay(db.vendors.find((v) => v.slug === slug) ?? null);
 }
 
 export async function getVendorById(id: string): Promise<Vendor | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getVendorById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getVendorById(id));
   }
   return delay(db.vendors.find((v) => v.id === id) ?? null);
 }
 
 export async function isSlugTaken(slug: string, exceptVendorId?: string): Promise<boolean> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => isSlugTaken(slug, exceptVendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => isSlugTaken(slug, exceptVendorId));
   }
   return delay(db.vendors.some((v) => v.id !== exceptVendorId && v.slug === slug));
 }
 
 export async function isVendorEmailTaken(email: string, exceptVendorId?: string): Promise<boolean> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => isVendorEmailTaken(email, exceptVendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => isVendorEmailTaken(email, exceptVendorId));
   }
   const wanted = email.trim().toLowerCase();
   return delay(db.vendors.some((v) => v.id !== exceptVendorId && v.email.toLowerCase() === wanted));
@@ -194,7 +234,7 @@ export type NewVendorInput = Omit<Vendor, 'id' | 'created_at'>;
 /** Platform provisioning only (src/lib/platform/service.ts provisionTenant). */
 export async function createVendor(input: NewVendorInput): Promise<Vendor> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => createVendor(input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => createVendor(input));
   }
   const vendor: Vendor = { ...input, id: uid('v'), created_at: new Date().toISOString() };
   db.vendors.push(vendor);
@@ -203,7 +243,7 @@ export async function createVendor(input: NewVendorInput): Promise<Vendor> {
 
 export async function updateVendor(id: string, patch: Partial<Vendor>): Promise<Vendor | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateVendor(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateVendor(id, patch));
   }
   const idx = db.vendors.findIndex((v) => v.id === id);
   if (idx === -1) return delay(null);
@@ -215,14 +255,14 @@ export async function updateVendor(id: string, patch: Partial<Vendor>): Promise<
 
 export async function getZonesByVendor(vendorId: string): Promise<ServiceZone[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getZonesByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getZonesByVendor(vendorId));
   }
   return delay(db.zones.filter((z) => z.vendor_id === vendorId));
 }
 
 export async function addZone(vendorId: string, zoneName: string): Promise<ServiceZone> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => addZone(vendorId, zoneName));
+    return withPersistentRepositoryState(createProductionSeed, true, () => addZone(vendorId, zoneName));
   }
   const zone: ServiceZone = {
     id: uid('z'),
@@ -237,14 +277,14 @@ export async function addZone(vendorId: string, zoneName: string): Promise<Servi
 
 export async function getZoneById(id: string): Promise<ServiceZone | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getZoneById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getZoneById(id));
   }
   return delay(db.zones.find((z) => z.id === id) ?? null);
 }
 
 export async function removeZone(id: string): Promise<void> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => removeZone(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => removeZone(id));
   }
   db.zones = db.zones.filter((z) => z.id !== id);
   // Same as ON DELETE SET NULL in the schema.
@@ -261,14 +301,14 @@ export function withoutStaffCredentials({ password_hash: _password, ...superviso
 
 export async function getSupervisorsByVendor(vendorId: string): Promise<Supervisor[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getSupervisorsByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getSupervisorsByVendor(vendorId));
   }
   return delay(db.supervisors.filter((s) => s.vendor_id === vendorId));
 }
 
 export async function getSupervisorById(id: string): Promise<Supervisor | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getSupervisorById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getSupervisorById(id));
   }
   return delay(db.supervisors.find((s) => s.id === id) ?? null);
 }
@@ -276,7 +316,7 @@ export async function getSupervisorById(id: string): Promise<Supervisor | null> 
 /** Login lookup across all companies; emails are compared case-insensitively (unique index on lower(email)). */
 export async function getSupervisorByEmail(email: string): Promise<Supervisor | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getSupervisorByEmail(email));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getSupervisorByEmail(email));
   }
   const wanted = email.trim().toLowerCase();
   if (!wanted) return delay(null);
@@ -285,7 +325,7 @@ export async function getSupervisorByEmail(email: string): Promise<Supervisor | 
 
 export async function isSupervisorEmailTaken(email: string, exceptId?: string): Promise<boolean> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => isSupervisorEmailTaken(email, exceptId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => isSupervisorEmailTaken(email, exceptId));
   }
   const wanted = email.trim().toLowerCase();
   return delay(db.supervisors.some((s) => s.id !== exceptId && s.email?.toLowerCase() === wanted));
@@ -304,7 +344,7 @@ export interface NewSupervisorInput {
 
 export async function addSupervisor(vendorId: string, input: NewSupervisorInput): Promise<Supervisor> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => addSupervisor(vendorId, input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => addSupervisor(vendorId, input));
   }
   const supervisor: Supervisor = {
     id: uid('s'),
@@ -329,7 +369,7 @@ export type SupervisorPatch = Partial<Pick<Supervisor, 'name' | 'phone' | 'email
 /** Profile and access changes. Owner and self-lockout rules are enforced by the route, not here. */
 export async function updateSupervisor(id: string, patch: SupervisorPatch): Promise<Supervisor | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateSupervisor(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateSupervisor(id, patch));
   }
   const idx = db.supervisors.findIndex((s) => s.id === id);
   if (idx === -1) return delay(null);
@@ -341,7 +381,7 @@ export async function updateSupervisor(id: string, patch: SupervisorPatch): Prom
 /** New hash; a changed hash invalidates every session token signed with the old one. */
 export async function setSupervisorPassword(id: string, passwordHash: string, mustChange: boolean): Promise<Supervisor | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => setSupervisorPassword(id, passwordHash, mustChange));
+    return withPersistentRepositoryState(createProductionSeed, true, () => setSupervisorPassword(id, passwordHash, mustChange));
   }
   const idx = db.supervisors.findIndex((s) => s.id === id);
   if (idx === -1) return delay(null);
@@ -351,7 +391,7 @@ export async function setSupervisorPassword(id: string, passwordHash: string, mu
 
 export async function recordStaffLogin(id: string): Promise<void> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => recordStaffLogin(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => recordStaffLogin(id));
   }
   const idx = db.supervisors.findIndex((s) => s.id === id);
   if (idx !== -1) db.supervisors[idx] = { ...db.supervisors[idx], last_login_at: new Date().toISOString() };
@@ -360,7 +400,7 @@ export async function recordStaffLogin(id: string): Promise<void> {
 
 export async function removeSupervisor(id: string): Promise<void> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => removeSupervisor(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => removeSupervisor(id));
   }
   db.supervisors = db.supervisors.filter((s) => s.id !== id);
   // Same as ON DELETE SET NULL in the schema.
@@ -388,7 +428,7 @@ export function withoutIdentity<T extends DashboardApplicant>(applicant: T): T {
 
 export async function getApplicantsByVendor(vendorId: string): Promise<Applicant[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getApplicantsByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getApplicantsByVendor(vendorId));
   }
   return delay(db.applicants.filter((a) => a.vendor_id === vendorId));
 }
@@ -396,21 +436,21 @@ export async function getApplicantsByVendor(vendorId: string): Promise<Applicant
 /** Platform-wide list (super admin KPIs). */
 export async function getAllApplicants(): Promise<Applicant[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getAllApplicants());
+    return withPersistentRepositoryState(createProductionSeed, false, () => getAllApplicants());
   }
   return delay([...db.applicants]);
 }
 
 export async function getApplicantById(id: string): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getApplicantById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getApplicantById(id));
   }
   return delay(db.applicants.find((a) => a.id === id) ?? null);
 }
 
 export async function getApplicantByCode(code: string): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getApplicantByCode(code));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getApplicantByCode(code));
   }
   return delay(db.applicants.find((a) => a.application_code === code) ?? null);
 }
@@ -420,7 +460,7 @@ export async function updateApplicantStatus(
   status: ApplicantStatus
 ): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateApplicantStatus(id, status));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateApplicantStatus(id, status));
   }
   const idx = db.applicants.findIndex((a) => a.id === id);
   if (idx === -1) return delay(null);
@@ -437,7 +477,7 @@ export async function assignSupervisor(
   supervisorId: string | null
 ): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => assignSupervisor(applicantId, supervisorId));
+    return withPersistentRepositoryState(createProductionSeed, true, () => assignSupervisor(applicantId, supervisorId));
   }
   const idx = db.applicants.findIndex((a) => a.id === applicantId);
   if (idx === -1) return delay(null);
@@ -456,7 +496,7 @@ export async function findDuplicateApplicant(
   phone: string
 ): Promise<'national_id' | 'phone' | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => findDuplicateApplicant(vendorId, nationalId, phone));
+    return withPersistentRepositoryState(createProductionSeed, false, () => findDuplicateApplicant(vendorId, nationalId, phone));
   }
   const mine = db.applicants.filter((a) => a.vendor_id === vendorId);
   if (mine.some((a) => a.national_id === nationalId)) return delay('national_id');
@@ -481,7 +521,7 @@ export type CreateApplicantInput = Pick<
 
 export async function createApplicant(input: CreateApplicantInput): Promise<Applicant> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => createApplicant(input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => createApplicant(input));
   }
   const now = new Date().toISOString();
   const applicant: Applicant = {
@@ -512,7 +552,7 @@ export type ApplicantWorkPatch = Partial<
 
 export async function updateApplicantWork(id: string, patch: ApplicantWorkPatch): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateApplicantWork(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateApplicantWork(id, patch));
   }
   const idx = db.applicants.findIndex((a) => a.id === id);
   if (idx === -1) return delay(null);
@@ -524,14 +564,14 @@ export async function updateApplicantWork(id: string, patch: ApplicantWorkPatch)
 
 export async function getApplicantByPortalUsername(vendorId: string, username: string): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getApplicantByPortalUsername(vendorId, username));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getApplicantByPortalUsername(vendorId, username));
   }
   return delay(db.applicants.find((a) => a.vendor_id === vendorId && a.portal_username === username) ?? null);
 }
 
 export async function isPortalUsernameTaken(vendorId: string, username: string, exceptApplicantId?: string): Promise<boolean> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => isPortalUsernameTaken(vendorId, username, exceptApplicantId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => isPortalUsernameTaken(vendorId, username, exceptApplicantId));
   }
   return delay(db.applicants.some((a) => a.vendor_id === vendorId && a.portal_username === username && a.id !== exceptApplicantId));
 }
@@ -541,7 +581,7 @@ export async function setPortalAccount(
   account: { portal_username: string; portal_password_hash: string; portal_must_change_password: boolean }
 ): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => setPortalAccount(id, account));
+    return withPersistentRepositoryState(createProductionSeed, true, () => setPortalAccount(id, account));
   }
   const idx = db.applicants.findIndex((a) => a.id === id);
   if (idx === -1) return delay(null);
@@ -551,7 +591,7 @@ export async function setPortalAccount(
 
 export async function setPortalPassword(id: string, passwordHash: string): Promise<Applicant | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => setPortalPassword(id, passwordHash));
+    return withPersistentRepositoryState(createProductionSeed, true, () => setPortalPassword(id, passwordHash));
   }
   const idx = db.applicants.findIndex((a) => a.id === id);
   if (idx === -1) return delay(null);
@@ -566,7 +606,7 @@ export async function setPortalPassword(id: string, passwordHash: string): Promi
 
 export async function recordPortalLogin(id: string): Promise<void> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => recordPortalLogin(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => recordPortalLogin(id));
   }
   const idx = db.applicants.findIndex((a) => a.id === id);
   if (idx !== -1) db.applicants[idx] = { ...db.applicants[idx], portal_last_login_at: new Date().toISOString() };
@@ -583,7 +623,7 @@ export async function setApplicantDocument(
   document: ApplicantDocument
 ): Promise<{ applicant: Applicant; replaced: ApplicantDocument | null } | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => setApplicantDocument(applicantId, type, document));
+    return withPersistentRepositoryState(createProductionSeed, true, () => setApplicantDocument(applicantId, type, document));
   }
   const idx = db.applicants.findIndex((a) => a.id === applicantId);
   if (idx === -1) return delay(null);
@@ -601,7 +641,7 @@ export async function setApplicantDocument(
 
 export async function getNotesByApplicant(applicantId: string): Promise<ApplicantNote[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getNotesByApplicant(applicantId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getNotesByApplicant(applicantId));
   }
   return delay(db.notes.filter((n) => n.applicant_id === applicantId));
 }
@@ -615,7 +655,7 @@ export async function addNote(
   isPublic: boolean
 ): Promise<ApplicantNote> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => addNote(applicantId, authorType, authorId, authorName, message, isPublic));
+    return withPersistentRepositoryState(createProductionSeed, true, () => addNote(applicantId, authorType, authorId, authorName, message, isPublic));
   }
   const note: ApplicantNote = {
     id: uid('n'),
@@ -635,14 +675,14 @@ export async function addNote(
 
 export async function getPaymentsByVendor(vendorId: string): Promise<PaymentLog[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPaymentsByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPaymentsByVendor(vendorId));
   }
   return delay(db.payments.filter((p) => p.vendor_id === vendorId));
 }
 
 export async function getAllPayments(): Promise<PaymentLog[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getAllPayments());
+    return withPersistentRepositoryState(createProductionSeed, false, () => getAllPayments());
   }
   return delay([...db.payments]);
 }
@@ -651,14 +691,14 @@ export async function getAllPayments(): Promise<PaymentLog[]> {
 
 export async function getProjectsByVendor(vendorId: string): Promise<Project[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getProjectsByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getProjectsByVendor(vendorId));
   }
   return delay(db.projects.filter((p) => p.vendor_id === vendorId));
 }
 
 export async function getProjectById(id: string): Promise<Project | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getProjectById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getProjectById(id));
   }
   return delay(db.projects.find((p) => p.id === id) ?? null);
 }
@@ -668,7 +708,7 @@ export async function createProject(
   input: Pick<Project, 'name' | 'client_name' | 'default_terms'>
 ): Promise<Project> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => createProject(vendorId, input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => createProject(vendorId, input));
   }
   const now = new Date().toISOString();
   const project: Project = { id: uid('pr'), vendor_id: vendorId, ...input, is_active: true, created_at: now, updated_at: now };
@@ -681,7 +721,7 @@ export async function updateProject(
   patch: Partial<Pick<Project, 'name' | 'client_name' | 'default_terms' | 'is_active'>>
 ): Promise<Project | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateProject(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateProject(id, patch));
   }
   const idx = db.projects.findIndex((p) => p.id === id);
   if (idx === -1) return delay(null);
@@ -691,7 +731,7 @@ export async function updateProject(
 
 export async function getBranchesByVendor(vendorId: string): Promise<Branch[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getBranchesByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getBranchesByVendor(vendorId));
   }
   const projectIds = new Set(db.projects.filter((p) => p.vendor_id === vendorId).map((p) => p.id));
   return delay(db.branches.filter((b) => projectIds.has(b.project_id)));
@@ -699,7 +739,7 @@ export async function getBranchesByVendor(vendorId: string): Promise<Branch[]> {
 
 export async function getBranchById(id: string): Promise<Branch | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getBranchById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getBranchById(id));
   }
   return delay(db.branches.find((b) => b.id === id) ?? null);
 }
@@ -709,7 +749,7 @@ export async function createBranch(
   input: Pick<Branch, 'name' | 'zone_id' | 'terms_override'>
 ): Promise<Branch> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => createBranch(projectId, input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => createBranch(projectId, input));
   }
   const now = new Date().toISOString();
   const branch: Branch = { id: uid('br'), project_id: projectId, ...input, is_active: true, created_at: now, updated_at: now };
@@ -722,7 +762,7 @@ export async function updateBranch(
   patch: Partial<Pick<Branch, 'name' | 'zone_id' | 'terms_override' | 'is_active'>>
 ): Promise<Branch | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateBranch(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateBranch(id, patch));
   }
   const idx = db.branches.findIndex((b) => b.id === id);
   if (idx === -1) return delay(null);
@@ -736,14 +776,14 @@ export { effectiveTermsOf } from './payroll/format';
 
 export async function getServicesByVendor(vendorId: string): Promise<OptionalService[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getServicesByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getServicesByVendor(vendorId));
   }
   return delay(db.services.filter((s) => s.vendor_id === vendorId));
 }
 
 export async function getServiceById(id: string): Promise<OptionalService | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getServiceById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getServiceById(id));
   }
   return delay(db.services.find((s) => s.id === id) ?? null);
 }
@@ -753,7 +793,7 @@ export async function createService(
   input: Pick<OptionalService, 'name' | 'description' | 'weekly_fee_piasters'>
 ): Promise<OptionalService> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => createService(vendorId, input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => createService(vendorId, input));
   }
   const now = new Date().toISOString();
   const service: OptionalService = { id: uid('svc'), vendor_id: vendorId, ...input, is_active: true, created_at: now, updated_at: now };
@@ -766,7 +806,7 @@ export async function updateService(
   patch: Partial<Pick<OptionalService, 'name' | 'description' | 'weekly_fee_piasters' | 'is_active'>>
 ): Promise<OptionalService | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateService(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateService(id, patch));
   }
   const idx = db.services.findIndex((s) => s.id === id);
   if (idx === -1) return delay(null);
@@ -776,14 +816,14 @@ export async function updateService(
 
 export async function getSubscriptionsByApplicant(applicantId: string): Promise<ServiceSubscription[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getSubscriptionsByApplicant(applicantId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getSubscriptionsByApplicant(applicantId));
   }
   return delay(db.subscriptions.filter((s) => s.applicant_id === applicantId));
 }
 
 export async function getSubscriptionsByVendor(vendorId: string): Promise<ServiceSubscription[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getSubscriptionsByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getSubscriptionsByVendor(vendorId));
   }
   const serviceIds = new Set(db.services.filter((s) => s.vendor_id === vendorId).map((s) => s.id));
   return delay(db.subscriptions.filter((s) => serviceIds.has(s.service_id)));
@@ -796,7 +836,7 @@ export function subscriptionCoversWeek(subscription: ServiceSubscription, weekSt
 
 export async function startSubscription(applicantId: string, serviceId: string, startedWeek: string): Promise<ServiceSubscription> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => startSubscription(applicantId, serviceId, startedWeek));
+    return withPersistentRepositoryState(createProductionSeed, true, () => startSubscription(applicantId, serviceId, startedWeek));
   }
   const subscription: ServiceSubscription = {
     id: uid('sub'),
@@ -812,7 +852,7 @@ export async function startSubscription(applicantId: string, serviceId: string, 
 
 export async function endSubscription(id: string, endedWeek: string): Promise<ServiceSubscription | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => endSubscription(id, endedWeek));
+    return withPersistentRepositoryState(createProductionSeed, true, () => endSubscription(id, endedWeek));
   }
   const idx = db.subscriptions.findIndex((s) => s.id === id);
   if (idx === -1) return delay(null);
@@ -828,7 +868,7 @@ export async function endSubscription(id: string, endedWeek: string): Promise<Se
 /** The fees charged to an applicant in a week, from the active subscriptions and the services' current fees. */
 export async function serviceFeesForWeek(applicantId: string, weekStart: string): Promise<ServiceFee[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => serviceFeesForWeek(applicantId, weekStart));
+    return withPersistentRepositoryState(createProductionSeed, false, () => serviceFeesForWeek(applicantId, weekStart));
   }
   const fees: ServiceFee[] = [];
   for (const subscription of db.subscriptions) {
@@ -844,35 +884,35 @@ export async function serviceFeesForWeek(applicantId: string, weekStart: string)
 
 export async function getPayslipsByWeek(vendorId: string, weekStart: string): Promise<Payslip[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPayslipsByWeek(vendorId, weekStart));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPayslipsByWeek(vendorId, weekStart));
   }
   return delay(db.payslips.filter((p) => p.vendor_id === vendorId && p.week_start === weekStart));
 }
 
 export async function getPayslipsByApplicant(applicantId: string): Promise<Payslip[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPayslipsByApplicant(applicantId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPayslipsByApplicant(applicantId));
   }
   return delay([...db.payslips.filter((p) => p.applicant_id === applicantId)].sort((a, b) => (a.week_start < b.week_start ? 1 : -1)));
 }
 
 export async function getPayslipsByVendor(vendorId: string): Promise<Payslip[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPayslipsByVendor(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPayslipsByVendor(vendorId));
   }
   return delay(db.payslips.filter((p) => p.vendor_id === vendorId));
 }
 
 export async function getPayslipById(id: string): Promise<Payslip | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPayslipById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPayslipById(id));
   }
   return delay(db.payslips.find((p) => p.id === id) ?? null);
 }
 
 export async function getPayslip(applicantId: string, weekStart: string): Promise<Payslip | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPayslip(applicantId, weekStart));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPayslip(applicantId, weekStart));
   }
   return delay(db.payslips.find((p) => p.applicant_id === applicantId && p.week_start === weekStart) ?? null);
 }
@@ -894,7 +934,7 @@ export interface SavePayslipInput {
  */
 export async function savePayslip(input: SavePayslipInput): Promise<Payslip> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => savePayslip(input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => savePayslip(input));
   }
   const now = new Date().toISOString();
   const result = calculatePayslip({
@@ -947,7 +987,7 @@ export async function savePayslip(input: SavePayslipInput): Promise<Payslip> {
 
 export async function publishPayslip(id: string): Promise<Payslip | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => publishPayslip(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => publishPayslip(id));
   }
   const idx = db.payslips.findIndex((p) => p.id === id);
   if (idx === -1) return delay(null);
@@ -958,7 +998,7 @@ export async function publishPayslip(id: string): Promise<Payslip | null> {
 
 export async function markPayslipPaid(id: string, payout: { method: PayoutMethod; account: string | null; reference: string | null }): Promise<Payslip | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => markPayslipPaid(id, payout));
+    return withPersistentRepositoryState(createProductionSeed, true, () => markPayslipPaid(id, payout));
   }
   const idx = db.payslips.findIndex((p) => p.id === id);
   if (idx === -1) return delay(null);
@@ -971,7 +1011,7 @@ export async function markPayslipPaid(id: string, payout: { method: PayoutMethod
 /** Back to "published" (the courier still sees it) so the team can correct it. */
 export async function reopenPayslip(id: string): Promise<Payslip | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => reopenPayslip(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => reopenPayslip(id));
   }
   const idx = db.payslips.findIndex((p) => p.id === id);
   if (idx === -1) return delay(null);
@@ -989,7 +1029,7 @@ export async function reopenPayslip(id: string): Promise<Payslip | null> {
 /** Hides a published payslip from the courier again. */
 export async function reopenToDraft(id: string): Promise<Payslip | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => reopenToDraft(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => reopenToDraft(id));
   }
   const idx = db.payslips.findIndex((p) => p.id === id);
   if (idx === -1) return delay(null);
@@ -999,7 +1039,7 @@ export async function reopenToDraft(id: string): Promise<Payslip | null> {
 
 export async function deleteDraftPayslip(id: string): Promise<boolean> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => deleteDraftPayslip(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => deleteDraftPayslip(id));
   }
   const idx = db.payslips.findIndex((p) => p.id === id && p.status === 'draft');
   if (idx === -1) return delay(false);
@@ -1158,14 +1198,14 @@ export interface AuditQuery {
 
 export async function getPlans(): Promise<Plan[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPlans());
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPlans());
   }
   return delay([...db.plans].sort((a, b) => a.sort_order - b.sort_order));
 }
 
 export async function getPlanById(id: string): Promise<Plan | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getPlanById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getPlanById(id));
   }
   return delay(db.plans.find((p) => p.id === id) ?? null);
 }
@@ -1175,7 +1215,7 @@ export type NewPlanInput = Omit<Plan, 'id' | 'created_at' | 'updated_at' | 'is_a
 /** Refuses a duplicate code (returns null). */
 export async function createPlan(input: NewPlanInput): Promise<Plan | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => createPlan(input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => createPlan(input));
   }
   if (db.plans.some((p) => p.code === input.code)) return delay(null);
   const now = new Date().toISOString();
@@ -1189,7 +1229,7 @@ export type PlanPatch = Partial<Omit<Plan, 'id' | 'code' | 'currency' | 'created
 /** The code and currency never change after creation. */
 export async function updatePlan(id: string, patch: PlanPatch): Promise<Plan | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updatePlan(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updatePlan(id, patch));
   }
   const idx = db.plans.findIndex((p) => p.id === id);
   if (idx === -1) return delay(null);
@@ -1200,7 +1240,7 @@ export async function updatePlan(id: string, patch: PlanPatch): Promise<Plan | n
 /** Is the plan referenced by any subscription, payment, coupon or redemption? (design.md D9) */
 export async function isPlanReferenced(id: string): Promise<boolean> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => isPlanReferenced(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => isPlanReferenced(id));
   }
   return delay(
     db.vendorSubscriptions.some((s) => s.plan_id === id) ||
@@ -1212,7 +1252,7 @@ export async function isPlanReferenced(id: string): Promise<boolean> {
 
 export async function deletePlan(id: string): Promise<boolean> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => deletePlan(id));
+    return withPersistentRepositoryState(createProductionSeed, true, () => deletePlan(id));
   }
   const idx = db.plans.findIndex((p) => p.id === id);
   if (idx === -1) return delay(false);
@@ -1224,21 +1264,21 @@ export async function deletePlan(id: string): Promise<boolean> {
 
 export async function getVendorSubscriptions(): Promise<VendorSubscription[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getVendorSubscriptions());
+    return withPersistentRepositoryState(createProductionSeed, false, () => getVendorSubscriptions());
   }
   return delay([...db.vendorSubscriptions]);
 }
 
 export async function getVendorSubscription(vendorId: string): Promise<VendorSubscription | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getVendorSubscription(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getVendorSubscription(vendorId));
   }
   return delay(db.vendorSubscriptions.find((s) => s.vendor_id === vendorId) ?? null);
 }
 
 export async function saveVendorSubscription(sub: VendorSubscription): Promise<VendorSubscription> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => saveVendorSubscription(sub));
+    return withPersistentRepositoryState(createProductionSeed, true, () => saveVendorSubscription(sub));
   }
   const stored = { ...sub, updated_at: new Date().toISOString() };
   const idx = db.vendorSubscriptions.findIndex((s) => s.vendor_id === sub.vendor_id);
@@ -1251,7 +1291,7 @@ export async function saveVendorSubscription(sub: VendorSubscription): Promise<V
 
 export async function getEntitlementOverrides(vendorId: string): Promise<EntitlementOverride[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getEntitlementOverrides(vendorId));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getEntitlementOverrides(vendorId));
   }
   return delay(db.entitlementOverrides.filter((o) => o.vendor_id === vendorId));
 }
@@ -1259,7 +1299,7 @@ export async function getEntitlementOverrides(vendorId: string): Promise<Entitle
 /** One override per tenant and key (the SQL primary key): setting replaces any previous one. */
 export async function setEntitlementOverride(override: EntitlementOverride): Promise<EntitlementOverride> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => setEntitlementOverride(override));
+    return withPersistentRepositoryState(createProductionSeed, true, () => setEntitlementOverride(override));
   }
   db.entitlementOverrides = db.entitlementOverrides.filter((o) => !(o.vendor_id === override.vendor_id && o.key === override.key));
   db.entitlementOverrides.push(override);
@@ -1268,7 +1308,7 @@ export async function setEntitlementOverride(override: EntitlementOverride): Pro
 
 export async function clearEntitlementOverride(vendorId: string, key: EntitlementKey): Promise<EntitlementOverride | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => clearEntitlementOverride(vendorId, key));
+    return withPersistentRepositoryState(createProductionSeed, true, () => clearEntitlementOverride(vendorId, key));
   }
   const existing = db.entitlementOverrides.find((o) => o.vendor_id === vendorId && o.key === key) ?? null;
   db.entitlementOverrides = db.entitlementOverrides.filter((o) => !(o.vendor_id === vendorId && o.key === key));
@@ -1279,14 +1319,14 @@ export async function clearEntitlementOverride(vendorId: string, key: Entitlemen
 
 export async function getCoupons(): Promise<Coupon[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getCoupons());
+    return withPersistentRepositoryState(createProductionSeed, false, () => getCoupons());
   }
   return delay([...db.coupons]);
 }
 
 export async function getCouponById(id: string): Promise<Coupon | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getCouponById(id));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getCouponById(id));
   }
   return delay(db.coupons.find((c) => c.id === id) ?? null);
 }
@@ -1294,7 +1334,7 @@ export async function getCouponById(id: string): Promise<Coupon | null> {
 /** Codes are unique case-insensitively (stored uppercase). */
 export async function getCouponByCode(code: string): Promise<Coupon | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getCouponByCode(code));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getCouponByCode(code));
   }
   const wanted = code.trim().toUpperCase();
   return delay(db.coupons.find((c) => c.code.toUpperCase() === wanted) ?? null);
@@ -1305,7 +1345,7 @@ export type NewCouponInput = Omit<Coupon, 'id' | 'created_at' | 'updated_at'>;
 /** Refuses a duplicate code (returns null). */
 export async function createCoupon(input: NewCouponInput): Promise<Coupon | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => createCoupon(input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => createCoupon(input));
   }
   if (db.coupons.some((c) => c.code.toUpperCase() === input.code.toUpperCase())) return delay(null);
   const now = new Date().toISOString();
@@ -1316,7 +1356,7 @@ export async function createCoupon(input: NewCouponInput): Promise<Coupon | null
 
 export async function updateCoupon(id: string, patch: Partial<Omit<Coupon, 'id' | 'code' | 'created_by' | 'created_at' | 'updated_at'>>): Promise<Coupon | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => updateCoupon(id, patch));
+    return withPersistentRepositoryState(createProductionSeed, true, () => updateCoupon(id, patch));
   }
   const idx = db.coupons.findIndex((c) => c.id === id);
   if (idx === -1) return delay(null);
@@ -1326,7 +1366,7 @@ export async function updateCoupon(id: string, patch: Partial<Omit<Coupon, 'id' 
 
 export async function getCouponRedemptions(filter: { couponId?: string; vendorId?: string } = {}): Promise<CouponRedemption[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getCouponRedemptions(filter));
+    return withPersistentRepositoryState(createProductionSeed, false, () => getCouponRedemptions(filter));
   }
   return delay(
     db.couponRedemptions.filter((r) => (filter.couponId ? r.coupon_id === filter.couponId : true) && (filter.vendorId ? r.vendor_id === filter.vendorId : true))
@@ -1335,7 +1375,7 @@ export async function getCouponRedemptions(filter: { couponId?: string; vendorId
 
 export async function addCouponRedemption(input: Omit<CouponRedemption, 'id' | 'redeemed_at'>): Promise<CouponRedemption> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => addCouponRedemption(input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => addCouponRedemption(input));
   }
   const redemption: CouponRedemption = { ...input, id: uid('cr'), redeemed_at: new Date().toISOString() };
   db.couponRedemptions.push(redemption);
@@ -1349,7 +1389,7 @@ export type NewPaymentInput = Omit<PaymentLog, 'id' | 'created_at'>;
 /** Refuses a replayed gateway transaction (same source and external id): returns null. */
 export async function addPayment(input: NewPaymentInput): Promise<PaymentLog | null> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, true, () => addPayment(input));
+    return withPersistentRepositoryState(createProductionSeed, true, () => addPayment(input));
   }
   if (input.external_id && db.payments.some((p) => p.source === input.source && p.external_id === input.external_id)) return delay(null);
   const payment: PaymentLog = { ...input, id: uid('p'), created_at: new Date().toISOString() };
@@ -1361,7 +1401,7 @@ export async function addPayment(input: NewPaymentInput): Promise<PaymentLog | n
 
 export async function getAllSupervisors(): Promise<Supervisor[]> {
   if (shouldUsePersistentRepositoryState()) {
-    return withPersistentRepositoryState(createInitialStore, false, () => getAllSupervisors());
+    return withPersistentRepositoryState(createProductionSeed, false, () => getAllSupervisors());
   }
   return delay([...db.supervisors]);
 }

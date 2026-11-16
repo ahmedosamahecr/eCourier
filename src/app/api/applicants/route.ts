@@ -6,7 +6,8 @@ import { normalizeEgyptianMobile } from '@/lib/egypt/mobile';
 import { cairoToday } from '@/lib/egypt/national-id';
 import { applicableDocuments, documentDateError, documentRequirement } from '@/lib/documents';
 import { datesFor, documentRecord } from '@/lib/documents-server';
-import { BodyTooLarge, isSameOriginRequest, readMultipartForm } from '@/lib/http/request-guards';
+import { BodyTooLarge, clientIp, isSameOriginRequest, readMultipartForm } from '@/lib/http/request-guards';
+import { createFailureLimiter } from '@/lib/security/rate-limit';
 import { MAX_UPLOAD_BYTES, UPLOAD_ERROR_MESSAGES } from '@/lib/uploads/limits';
 import { processUploadedFile, UploadRejected, type ProcessedUpload } from '@/lib/uploads/process';
 import { deleteFile, hasRoomFor, putFile } from '@/lib/storage';
@@ -14,6 +15,13 @@ import { hashPassword } from '@/lib/security/password';
 import { TENANT_INACTIVE_ERROR, tenantCanOperate } from '@/lib/platform/tenant-access';
 
 const VEHICLES: VehicleType[] = ['motorcycle', 'scooter', 'bicycle'];
+
+// Every submission counts, accepted or not: each one can carry ~32 MB and runs a password hash.
+// Mobile carriers share addresses (CGNAT), so the per-address budget stays generous; the
+// per-company budget caps what one public page can absorb in an hour.
+const RATE_LIMITED = 'أرسلت طلبات كثيرة. حاول مرة أخرى بعد ساعة.';
+const perIp = createFailureLimiter('apply-ip', 20, 60 * 60 * 1000);
+const perVendor = createFailureLimiter('apply-vendor', 300, 60 * 60 * 1000);
 
 /** Four documents at most, plus room for the multipart boundaries and the text fields. */
 const MAX_APPLICATION_BYTES = 4 * MAX_UPLOAD_BYTES + 256 * 1024;
@@ -30,6 +38,9 @@ function fail(status: number, error: string, field?: string, extra?: Record<stri
  */
 export async function POST(req: NextRequest) {
   if (!isSameOriginRequest(req)) return fail(403, 'طلب غير مسموح');
+  const ip = clientIp(req);
+  if (await perIp.isBlocked(ip)) return fail(429, RATE_LIMITED);
+  await perIp.recordFailure(ip);
 
   let form: FormData;
   try {
@@ -41,6 +52,9 @@ export async function POST(req: NextRequest) {
   const text = (name: string) => String(form.get(name) ?? '');
 
   const vendorId = text('vendor_id');
+  if (!vendorId || vendorId.length > 80) return fail(404, 'الشركة غير موجودة');
+  if (await perVendor.isBlocked(vendorId)) return fail(429, RATE_LIMITED);
+  await perVendor.recordFailure(vendorId);
   const fullName = normalizeFullName(text('full_name'));
   const nameProblem = fullNameError(fullName);
   if (nameProblem) return fail(400, nameProblem, 'full_name');

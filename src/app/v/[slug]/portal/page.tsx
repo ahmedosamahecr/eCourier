@@ -73,7 +73,7 @@ export default async function PortalHomePage({ params }: { params: { slug: strin
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-caption text-slate-300">{weekLabel(latest.week_start)} · آخر تقفيلة</p>
-                  <p className="text-caption font-normal text-slate-400">{weekDatesLabel(latest.week_start)}</p>
+                  <p className="text-caption font-normal text-slate-400"><bdi>{weekDatesLabel(latest.week_start)}</bdi></p>
                 </div>
                 <div className="flex items-center gap-2">
                   <UpdatedBadge payslip={latest} />

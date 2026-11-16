@@ -1,12 +1,25 @@
 import 'server-only';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { ALLOW_DEMO_DATA_VAR, demoDataForbidden } from './security/runtime.ts';
 
 let client: SupabaseClient | null = null;
 
 /** True only when server persistence was explicitly enabled. */
 export function usesSupabaseDataSource(): boolean {
   return (process.env['NEXT_PUBLIC_DATA_SOURCE'] ?? '').trim().toLowerCase() === 'supabase';
+}
+
+/**
+ * Throws when a production server would serve the in-memory demo store, so a missing or misspelled
+ * NEXT_PUBLIC_DATA_SOURCE fails closed instead of exposing the demo accounts.
+ */
+export function assertDemoDataAllowed(): void {
+  if (demoDataForbidden()) {
+    throw new Error(
+      `Refusing to serve demo data in production: set NEXT_PUBLIC_DATA_SOURCE=supabase (or ${ALLOW_DEMO_DATA_VAR}=1 for a local demo).`
+    );
+  }
 }
 
 /**

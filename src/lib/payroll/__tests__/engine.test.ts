@@ -200,11 +200,18 @@ describe('weeks', () => {
     assert.equal(weekDatesLabel('2026-10-04'), '4–10 أكتوبر 2026');
     assert.equal(weekDatesLabel('2026-09-27'), '27 سبتمبر – 3 أكتوبر 2026');
     assert.equal(weekDatesLabel('2026-12-27'), '27 ديسمبر 2026 – 2 يناير 2027');
+    // Plain text with no bidirectional control characters, so a note can store it as it is.
+    assert.ok(!/[\u200e\u200f\u2066-\u2069]/.test(weekDatesLabel('2026-10-04')));
   });
 
   it('knows real calendar dates', () => {
     assert.equal(isCalendarDate('2026-02-28'), true);
     assert.equal(isCalendarDate('2026-02-30'), false);
     assert.equal(isCalendarDate('2026-2-3'), false);
+    assert.equal(isCalendarDate('2024-02-29'), true, 'leap year');
+    assert.equal(isCalendarDate('2023-02-29'), false);
+    // Date.UTC maps a two-digit year to 1900+, so a year under 100 must not pass as 19xx.
+    assert.equal(isCalendarDate('0050-01-01'), true);
+    assert.equal(isCalendarDate('0050-02-30'), false);
   });
 });

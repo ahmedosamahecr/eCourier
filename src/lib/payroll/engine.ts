@@ -177,6 +177,13 @@ function times(a: number, b: number, what: string): number {
   return product;
 }
 
+/** The sum of whole amounts, refusing a total beyond the safe integer range. */
+function sum(values: readonly number[], what: string): number {
+  const total = values.reduce((carry, value) => carry + value, 0);
+  if (!Number.isSafeInteger(total)) throw new RangeError(`${what} is too large`);
+  return total;
+}
+
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function isClockTime(value: string): boolean {
@@ -207,8 +214,12 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 export function isCalendarDate(value: string): boolean {
   const match = ISO_DATE.exec(value);
   if (!match) return false;
-  const [, year, month, day] = match.map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  // Date.UTC maps years 0-99 to 1900+, so set the year explicitly before comparing it back.
+  const date = new Date(Date.UTC(2000, month - 1, day));
+  date.setUTCFullYear(year);
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
@@ -282,14 +293,23 @@ const ARABIC_MONTHS = [
   'ديسمبر',
 ];
 
-/** "4–10 أكتوبر 2026" or "28 سبتمبر – 4 أكتوبر 2026" for the week starting on `weekStart`. */
+/** The Arabic name of month 1-12. */
+function monthName(month: number): string {
+  return ARABIC_MONTHS[month - 1] ?? String(month);
+}
+
+/**
+ * "4–10 أكتوبر 2026" or "28 سبتمبر – 4 أكتوبر 2026" for the week starting on `weekStart`.
+ * Plain text, so it can also be stored in a note. Rendered inside Arabic (right-to-left) text it
+ * must be isolated, or the two numbers swap places visually: use <bdi> around it in components.
+ */
 export function weekDatesLabel(weekStart: string): string {
   const range = weekRange(weekStart);
-  const [sy, sm, sd] = range.start.split('-').map(Number);
-  const [ey, em, ed] = range.end.split('-').map(Number);
-  if (sm === em) return `${sd}–${ed} ${ARABIC_MONTHS[sm - 1]} ${ey}`;
-  if (sy === ey) return `${sd} ${ARABIC_MONTHS[sm - 1]} – ${ed} ${ARABIC_MONTHS[em - 1]} ${ey}`;
-  return `${sd} ${ARABIC_MONTHS[sm - 1]} ${sy} – ${ed} ${ARABIC_MONTHS[em - 1]} ${ey}`;
+  const [sy, sm, sd] = range.start.split('-').map(Number) as [number, number, number];
+  const [ey, em, ed] = range.end.split('-').map(Number) as [number, number, number];
+  if (sm === em) return `${sd}–${ed} ${monthName(sm)} ${ey}`;
+  if (sy === ey) return `${sd} ${monthName(sm)} – ${ed} ${monthName(em)} ${ey}`;
+  return `${sd} ${monthName(sm)} ${sy} – ${ed} ${monthName(em)} ${ey}`;
 }
 
 /** "الأسبوع 41" */
@@ -375,7 +395,7 @@ export function calculatePayslip(input: PayslipInput): PayslipResult {
       ref_id: null,
     });
   }
-  if (terms && (totalDayOrders > 0 || dayRate > 0)) {
+  if (terms && totalDayOrders > 0) {
     lines.push({
       kind: 'earning',
       code: 'DAY_ORDERS',
@@ -443,8 +463,8 @@ export function calculatePayslip(input: PayslipInput): PayslipResult {
     });
   });
 
-  const gross = lines.filter((line) => line.kind === 'earning').reduce((sum, line) => sum + line.amount_piasters, 0);
-  const deductions = lines.filter((line) => line.kind === 'deduction').reduce((sum, line) => sum + line.amount_piasters, 0);
+  const gross = sum(lines.filter((line) => line.kind === 'earning').map((line) => line.amount_piasters), 'gross pay');
+  const deductions = sum(lines.filter((line) => line.kind === 'deduction').map((line) => line.amount_piasters), 'deductions');
   const net = gross - deductions;
 
   const exceptions: PayslipException[] = [];

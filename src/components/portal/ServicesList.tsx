@@ -7,6 +7,7 @@ import type { OptionalService, ServiceSubscription } from '@/types';
 import { formatPiasters } from '@/lib/money';
 import { weekDatesLabel } from '@/lib/payroll/engine';
 import { portalPaths } from '@/lib/portal/paths';
+import { isolateLtr } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/Modal';
@@ -27,7 +28,7 @@ export function ServicesList({ slug, items, effectiveWeek, currentWeek }: { slug
   const [confirm, setConfirm] = useState<{ item: ServiceItem; action: 'subscribe' | 'cancel' } | null>(null);
   const [busy, setBusy] = useState(false);
   const appliesNow = effectiveWeek === currentWeek;
-  const whenText = appliesNow ? 'من هذا الأسبوع' : `من الأسبوع القادم (${weekDatesLabel(effectiveWeek)})`;
+  const whenText = appliesNow ? 'من هذا الأسبوع' : `من الأسبوع القادم (${isolateLtr(weekDatesLabel(effectiveWeek))})`;
 
   async function run() {
     if (!confirm) return;
@@ -81,7 +82,7 @@ export function ServicesList({ slug, items, effectiveWeek, currentWeek }: { slug
                     {active && (
                       <p className="mt-2 inline-flex items-center gap-1.5 text-caption font-medium text-success-strong">
                         <Check size={14} aria-hidden />
-                        {startsLater ? `مشترك · يبدأ الخصم من أسبوع ${weekDatesLabel(subscription.started_week)}` : 'مشترك · يُخصم أسبوعيًا من تقفيلتك'}
+                        {startsLater ? `مشترك · يبدأ الخصم من أسبوع ${isolateLtr(weekDatesLabel(subscription.started_week))}` : 'مشترك · يُخصم أسبوعيًا من تقفيلتك'}
                       </p>
                     )}
                     {!service.is_active && <p className="mt-2 text-caption text-warning-strong">الخدمة لم تعد متاحة للاشتراك الجديد.</p>}
