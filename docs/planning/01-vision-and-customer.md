@@ -62,7 +62,14 @@ Decided by Ahmed, stated as decided on 9 December 2026, in his order: he will se
 
 In short: one design-partner customer first, then public launch.
 
-Our observation, not his instruction: the risk with a single design partner is that "make it perfect for them" turns into custom software for them. The guard is one question asked of every request that customer makes: would another company like them need it? If yes, it gets built properly. If no, it becomes a setting rather than code. That is why per-branch and per-project pay rules have to be configuration and not hardcoded logic.
+Our observation, not his instruction, reframed after he pushed back on an earlier version of this note: the risk with a single design partner is not custom software instead of generic software. For vertical SaaS the first customer's requirements are the segment's requirements, so building them is building the product.
+
+The line that matters is capability versus value:
+
+- The capability is payroll closing, documents, deductions and incentives, distribution and analytics. It is built once and shared by every customer.
+- The value is commission rates, per-branch rules, shifts, deduction limits and payment cycles. These differ between companies even inside the same segment, so they are settings.
+
+The test for falling into the trap: to run a new customer, do you need to change code, or do you need to change settings? That is also why per-branch and per-project pay rules have to be configuration and not hardcoded logic.
 
 ## How they work today
 
