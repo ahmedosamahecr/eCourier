@@ -70,6 +70,9 @@ import {
 import { generateAppCode } from './calculator';
 import { calculatePayslip } from './payroll/engine';
 import { assertDemoDataAllowed, getSupabaseServerClient, usesSupabaseDataSource } from './supabaseServer';
+import type { CloseTotals } from './close/engine.ts';
+import type { AdvanceRecord, CloseLineRecord, CloseRunRecord, InvoiceLineRecord, VendorChargeRecord, WeekRecord } from './close/records.ts';
+import { mockAdvances, mockInvoiceLines, mockVendorCharges, mockWeeks } from './mockCloseData';
 import { currentPersistentRepositoryStore, shouldUsePersistentRepositoryState, withPersistentRepositoryState } from './repositoryState.ts';
 
 interface Store {
@@ -93,6 +96,14 @@ interface Store {
   entitlementOverrides: EntitlementOverride[];
   coupons: Coupon[];
   couponRedemptions: CouponRedemption[];
+  /** Weekly close: the week, its invoice lines, the vendor charges that land in it, advances, and
+   *  the close runs with their lines (supabase/migrations/0016_weekly_close.sql). */
+  weeks: WeekRecord[];
+  invoiceLines: InvoiceLineRecord[];
+  vendorCharges: VendorChargeRecord[];
+  advances: AdvanceRecord[];
+  closeRuns: CloseRunRecord[];
+  closeLines: CloseLineRecord[];
 }
 
 // In mock mode this process-local store keeps the existing demo behavior. In Supabase mode each
@@ -118,6 +129,12 @@ function createDemoStore(): Store {
     services: [...mockServices],
     subscriptions: [...mockSubscriptions],
     payslips: [...mockPayslips],
+    weeks: mockWeeks.map((week) => ({ ...week })),
+    invoiceLines: mockInvoiceLines.map((line) => ({ ...line })),
+    vendorCharges: mockVendorCharges.map((charge) => ({ ...charge })),
+    advances: mockAdvances.map((advance) => ({ ...advance })),
+    closeRuns: [],
+    closeLines: [],
   });
 }
 
@@ -146,6 +163,12 @@ export function createProductionSeed(): Store {
     services: [],
     subscriptions: [],
     payslips: [],
+    weeks: [],
+    invoiceLines: [],
+    vendorCharges: [],
+    advances: [],
+    closeRuns: [],
+    closeLines: [],
   });
 }
 
@@ -1426,4 +1449,129 @@ export async function getAuditEvents(query: AuditQuery = {}): Promise<PlatformAu
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
     .slice(0, limit);
   return delay(rows);
+}
+
+// ============================================================
+// Weekly close: weeks, invoice lines, vendor charges, advances, close runs
+// ------------------------------------------------------------
+// Rows of supabase/migrations/0016_weekly_close.sql. The close itself lives in
+// src/lib/close/service.ts; these are the reads and the one write it needs.
+// ============================================================
+
+export interface EnsureWeekInput {
+  vendor_id: string;
+  project_id: string;
+  week_start: string;
+  week_end: string;
+}
+
+export async function getWeekByStart(vendorId: string, projectId: string, weekStart: string): Promise<WeekRecord | null> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, false, () => getWeekByStart(vendorId, projectId, weekStart));
+  }
+  return delay(
+    db.weeks.find((week) => week.vendor_id === vendorId && week.project_id === projectId && week.week_start === weekStart) ?? null
+  );
+}
+
+/** The week, created on first use: the first import of a week is what starts it. */
+export async function ensureWeek(input: EnsureWeekInput): Promise<WeekRecord> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, true, () => ensureWeek(input));
+  }
+  const existing = db.weeks.find(
+    (week) => week.vendor_id === input.vendor_id && week.project_id === input.project_id && week.week_start === input.week_start
+  );
+  if (existing) return delay(existing);
+  const now = new Date().toISOString();
+  const week: WeekRecord = {
+    id: uid('wk'),
+    vendor_id: input.vendor_id,
+    project_id: input.project_id,
+    week_start: input.week_start,
+    week_end: input.week_end,
+    state: 'open',
+    created_at: now,
+    updated_at: now,
+  };
+  db.weeks.push(week);
+  return delay(week);
+}
+
+export async function getInvoiceLinesByWeek(weekId: string): Promise<InvoiceLineRecord[]> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, false, () => getInvoiceLinesByWeek(weekId));
+  }
+  return delay(db.invoiceLines.filter((line) => line.week_id === weekId));
+}
+
+export async function getVendorChargesByWeek(weekId: string): Promise<VendorChargeRecord[]> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, false, () => getVendorChargesByWeek(weekId));
+  }
+  return delay(db.vendorCharges.filter((charge) => charge.week_id === weekId));
+}
+
+export async function getAdvancesByVendor(vendorId: string): Promise<AdvanceRecord[]> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, false, () => getAdvancesByVendor(vendorId));
+  }
+  return delay(db.advances.filter((advance) => advance.vendor_id === vendorId));
+}
+
+/** Newest version first. */
+export async function getCloseRunsByWeek(weekId: string): Promise<CloseRunRecord[]> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, false, () => getCloseRunsByWeek(weekId));
+  }
+  return delay(db.closeRuns.filter((run) => run.week_id === weekId).sort((a, b) => b.version - a.version));
+}
+
+export async function getCloseLinesByRun(closeRunId: string): Promise<CloseLineRecord[]> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, false, () => getCloseLinesByRun(closeRunId));
+  }
+  return delay(db.closeLines.filter((line) => line.close_run_id === closeRunId));
+}
+
+export interface SaveCloseRunInput {
+  vendor_id: string;
+  week_id: string;
+  version: number;
+  supersedes_id: string | null;
+  state: 'draft' | 'closed';
+  totals: CloseTotals;
+  created_by: string | null;
+  closed_at: string | null;
+}
+
+/** Stores one close snapshot: the run header plus one line per courier, and closes the week. */
+export async function saveCloseRun(
+  input: SaveCloseRunInput,
+  lines: Array<Omit<CloseLineRecord, 'id' | 'close_run_id'>>
+): Promise<{ run: CloseRunRecord; lines: CloseLineRecord[] }> {
+  if (shouldUsePersistentRepositoryState()) {
+    return withPersistentRepositoryState(createProductionSeed, true, () => saveCloseRun(input, lines));
+  }
+  const now = new Date().toISOString();
+  const run: CloseRunRecord = {
+    id: uid('cr'),
+    vendor_id: input.vendor_id,
+    week_id: input.week_id,
+    version: input.version,
+    supersedes_id: input.supersedes_id,
+    state: input.state,
+    totals: input.totals,
+    created_by: input.created_by,
+    created_at: now,
+    closed_at: input.closed_at,
+  };
+  db.closeRuns.push(run);
+  const stored: CloseLineRecord[] = lines.map((line) => ({ ...line, id: uid('cl'), close_run_id: run.id }));
+  db.closeLines.push(...stored);
+  const weekIndex = db.weeks.findIndex((week) => week.id === input.week_id);
+  if (weekIndex !== -1) {
+    db.weeks[weekIndex] = { ...db.weeks[weekIndex], state: 'closed', updated_at: now };
+  }
+  return delay({ run, lines: stored });
 }
