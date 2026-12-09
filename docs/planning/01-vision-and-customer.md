@@ -23,6 +23,19 @@ Settled: his own site exists to acquire client companies, not couriers. That que
 
 His ordering decision, stated as decided rather than as a proposal: his own company site comes first, then the product.
 
+## The target segment
+
+Companies that employ or supply couriers, ranging from mid-size operators to established staffing firms.
+
+Two examples Ahmed named, checked on 9 December 2026:
+
+- speedo.com.eg, titled "سبيدو مصر | وظائف دليفري وتوصيل وتقسيط موتوسيكلات". Its own description calls it a delivery recruitment platform: rider jobs with Talabat, noon and Amazon, plus motorcycle and e-bike instalments and rentals.
+- fullspeedlogistics.com, titled "Full Speed | Riders, Couriers & Staffing in Egypt & Dubai". Its own copy says delivery riders, shipping couriers, operations, cleaning and security staff for leading brands, with a 2,700+ workforce every month across Egypt and Dubai.
+
+His reading, given as his view and not as a fact: the first ten customers are likely shaped like his first customer, roughly 100 to 500 couriers still running on Excel and WhatsApp, with the large established firms coming later.
+
+Our observation, not his: Speedo's public site is itself a courier application funnel, because Speedo sells recruitment. eCourier sells software to companies like Speedo. That is the contrast that decides what his own site must not be: not a courier application funnel.
+
 ## The first customer
 
 One company that runs a group of delivery couriers working across four platforms: Amazon Now, Talabat, Breadfast and noon minutes.
@@ -62,7 +75,7 @@ Ahmed confirmed one hypothesis about why the operation is hard: because four pla
 
 Confirmed by the customer: nothing. They have not seen the product, and no part of it is validated by them.
 
-Held by Ahmed but not yet tested with the customer: the four pains and their order, the size estimate, the branch and accounting structure above, and the reconciliation hypothesis.
+Held by Ahmed but not yet tested with the customer: the four pains and their order, the size estimate, the branch and accounting structure above, the target segment and the reading about the first ten customers, and the reconciliation hypothesis.
 
 ## What success would look like for this first customer
 
