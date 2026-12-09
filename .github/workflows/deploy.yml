@@ -3,24 +3,24 @@ name: Verify and deploy
 on:
   push:
     branches:
-      - '**'
+      - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: vercel-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  verify-and-deploy:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       NEXT_TELEMETRY_DISABLED: '1'
 
     steps:
@@ -45,10 +45,52 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Check Vercel configuration
+        id: vercel
+        shell: bash
+        run: |
+          if [[ -n "${VERCEL_TOKEN:-}" && -n "${VERCEL_ORG_ID:-}" && -n "${VERCEL_PROJECT_ID:-}" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Vercel deployment skipped"
+              echo ""
+              echo "VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID are not configured for this repository, so the deploy step did not run."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Install dependencies
+        if: steps.vercel.outputs.enabled == 'true'
+        run: npm ci
+
       - name: Install pinned Vercel CLI
+        if: steps.vercel.outputs.enabled == 'true'
         run: npm install --global vercel@65.2.0
 
       - name: Build and deploy
+        if: steps.vercel.outputs.enabled == 'true'
         id: deploy
         shell: bash
         run: |
@@ -73,26 +115,16 @@ jobs:
             done
           }
 
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-            vercel build --prod --token="$VERCEL_TOKEN"
-            url="$(vercel deploy --prebuilt --prod --skip-domain --no-wait --yes --token="$VERCEL_TOKEN")"
-            vercel inspect "$url" --wait --timeout 10m --token="$VERCEL_TOKEN"
-            verify_url "$url"
-            vercel promote "$url" --yes --token="$VERCEL_TOKEN"
-            environment="production"
-          else
-            vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
-            vercel build --token="$VERCEL_TOKEN"
-            url="$(vercel deploy --prebuilt --no-wait --yes --token="$VERCEL_TOKEN")"
-            vercel inspect "$url" --wait --timeout 10m --token="$VERCEL_TOKEN"
-            verify_url "$url"
-            environment="preview"
-          fi
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          url="$(vercel deploy --prebuilt --prod --skip-domain --no-wait --yes --token="$VERCEL_TOKEN")"
+          vercel inspect "$url" --wait --timeout 10m --token="$VERCEL_TOKEN"
+          verify_url "$url"
+          vercel promote "$url" --yes --token="$VERCEL_TOKEN"
           echo "url=$url" >> "$GITHUB_OUTPUT"
           {
             echo "### Vercel deployment"
             echo ""
-            echo "- Environment: $environment"
+            echo "- Environment: production"
             echo "- URL: $url"
           } >> "$GITHUB_STEP_SUMMARY"
