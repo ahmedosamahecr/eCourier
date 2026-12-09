@@ -1,6 +1,6 @@
 # 01 - Vision and Customer
 
-First of six planning documents. Written 9 December 2026, updated 9 December 2026.
+First of seven planning documents. Written 9 December 2026, updated 9 December 2026.
 
 Every fact in this document comes from Ahmed on 9 December 2026. Nothing here is taken from the customer directly, because the customer has not seen the product yet. Anything that is a proposal or a stated intention rather than a fact is labelled as such.
 
@@ -35,6 +35,23 @@ Two examples Ahmed named, checked on 9 December 2026:
 His reading, given as his view and not as a fact: the first ten customers are likely shaped like his first customer, roughly 100 to 500 couriers still running on Excel and WhatsApp, with the large established firms coming later.
 
 Our observation, not his: Speedo's public site is itself a courier application funnel, because Speedo sells recruitment. eCourier sells software to companies like Speedo. That is the contrast that decides what his own site must not be: not a courier application funnel.
+
+His positioning instruction, given on 9 December 2026: the product should not read as specialised. In his words: «مش عايزة متخصص اوى كدا عايزة عام». This is positioning, not a change to what gets built: the capability stays as documents 03 and 04 describe it, and the way it is described to the market stays general enough for any company that employs couriers. It is recorded here and kept out of the functional documents on purpose.
+
+## Where the audience goes later, stated by Ahmed
+
+Stated direction, not v1 scope. In his words: «وبعدين انا بعدين السيستم دا هيبقى متاح لاى حد عندة مناديب سواء بقى صيدلية او سوبر ماركت وعايز يديرهم».
+
+The direction is that the system later serves any company that owns couriers and wants to run them, not only delivery service companies. A pharmacy or a supermarket with its own riders is the example he gave. He used the word بعدين, later, so this is where the product goes, not what document 03's v1 cut covers. The v1 cut is unchanged.
+
+Where it would touch the model, in document 04's terms:
+
+- The company stays the root record. A pharmacy or a supermarket is a company like the first customer, so the shape of the model admits one without a new root record.
+- A project stops meaning a delivery platform and means one operation the company runs, with branches under it. A supermarket with five stores is one company, one project and five branches, which is the same shape as four Amazon Now branches under one Amazon Now project.
+- What breaks is the assumption that every project has a platform sending work data. A pharmacy has no Amazon invoice, so the weekly import surface would have to take a file the company makes itself, or take the same figures typed in. That is a change inside the import surface, not a new record.
+- Rules that assume a platform vendor, such as the vendor profit percentage carried on the invoice, become settings that some companies simply do not use.
+
+Nothing here is built, and nothing in the v1 cut changes because of it.
 
 ## The first customer
 
