@@ -8,7 +8,7 @@ Status: the v1 cut in document 03 was accepted by Ahmed on 9 December 2026. This
 
 - One company running couriers across projects and branches. Today that is the first customer; the product is sold to more companies later, so the company is the root of every record.
 - Roughly 300 couriers on Amazon Now alone, with the total across projects believed under 500.
-- Four Amazon Now branches, with two different accounting systems across them, so pay rules differ by branch and by project.
+- Four Amazon Now branches, Amazon Now's own, with two different accounting systems across them, so pay rules differ by branch and by project.
 - One source of weekly work data today: Amazon's courier invoice, an Excel attachment by email, with the courier code, worked amount, orders, dues, allowances, bonus and the vendor profit percentage per courier.
 - Courier documents with expiry dates.
 - Deductions, commitments and incentives as rules per project and per branch.
@@ -20,7 +20,7 @@ Status: the v1 cut in document 03 was accepted by Ahmed on 9 December 2026. This
 
 **Project.** A platform engagement: Amazon Now, Talabat, Breadfast, noon minutes. A company can run several at once. Fields: name, platform, status. Links to branches, assignments, rules, invoice imports.
 
-**Branch.** Belongs to a project. The four Amazon Now branches sit here, and because two accounting systems run across them, the branch is where pay and accounting differences attach. Fields: name, project, accounting system reference. Links to assignments, rules. This is an assumption with the alternative named: if the four are the company's own branches rather than the platform's, then the branch hangs off the company instead, and the project link moves to the assignment.
+**Branch.** Belongs to a project. The four Amazon Now branches are Amazon Now's own branches, not the company's. They sit under the one Amazon Now project and run on two different accounting systems, which is why the branch is where pay and accounting differences attach. Fields: name, project, accounting system reference. Links to assignments, rules.
 
 **Courier.** The person. One row per courier as the company knows them, with the platform codes that identify them on each platform. Fields: name, national ID and phone as the company records them, status (applicant, active, stopped), company. Links to documents, assignments, invoice lines, close lines.
 
@@ -103,7 +103,6 @@ On advances, Ahmed decided on 9 December 2026 that an advance is charged accordi
 ## Open questions, not decided here
 
 - Is a courier one record across all platforms, or one record per platform with its own code? The invoice carries Amazon's code; the other three platforms will carry their own.
-- Is a branch the company's own branch, or the platform's branch? "Four Amazon Now branches" reads like the platform's distribution points, but the company may also think in its own branches.
 - Does the vendor profit percentage belong to the invoice, the project, or the branch? The invoice carries it per courier; whether it varies by branch is unknown.
 - Does a courier ever work two projects in the same week? The model allows it through assignments; whether it happens in practice is unconfirmed.
 - Which day does the week start, and which day does it close?
@@ -115,7 +114,6 @@ On advances, Ahmed decided on 9 December 2026 that an advance is charged accordi
 Each one names the alternative it could be swapped for, so it can be corrected rather than discovered later.
 
 - The company is the root record and the product is multi-tenant from the first day. Alternative: single-company records now, tenancy added later.
-- A branch belongs to a project. Alternative: branches are the company's own, in which case branch hangs off the company and the project link moves to the assignment.
 - Amounts are stored in the currency they arrive in, with the Amazon invoice assumed to be in EGP. Alternative: one company currency, converted at import.
 - One week record per company and project, because the invoice is per project. Alternative: one company week across all projects, with the projects as splits inside it.
 - A courier is one record with per-platform codes. Alternative: one record per platform.
