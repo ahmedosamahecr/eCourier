@@ -10,6 +10,19 @@ eCourier is a system for delivery service companies (DSPs) in Egypt to run their
 
 The repository already holds a build of this product. That build is background for planning, not the subject of this document. This document records what we intend to build, starting from the first customer and how they work.
 
+## The business model
+
+eCourier is a SaaS product that Ahmed sells to companies that employ couriers. He is not a recruitment business.
+
+Two websites exist here, and they are not the same thing:
+
+- His own site, B2B only. It presents the system being built and its features, captures leads and contact requests from companies, shows previous work, client testimonials and partners. Nothing on it is aimed at recruiting couriers, and it says plainly that it is not a courier recruitment site, so couriers do not apply there.
+- The per-tenant site: the application page each client gets. It is part of what the client buys, not part of Ahmed's own site.
+
+Settled: his own site exists to acquire client companies, not couriers. That question is closed and is not carried in the open questions below.
+
+His ordering decision, stated as decided rather than as a proposal: his own company site comes first, then the product.
+
 ## The first customer
 
 One company that runs a group of delivery couriers working across four platforms: Amazon Now, Talabat, Breadfast and noon minutes.
@@ -65,8 +78,8 @@ This is our reading, drawn from the pains above. It is not the customer's own de
 
 This is his stated vision, given as a story, in this order. It is not an agreed scope.
 
-1. A website that presents the company and its image, and receives inbound contact from new projects or companies that want to work with it, and from couriers or anyone applying to work there.
-2. Then a system that runs the whole chain: a courier applies, uploads their papers, gets them back, is activated, is distributed across projects, then payroll is closed, paid, and transferred through the system. He described it as ERP plus CRM plus payroll plus accounting.
+1. A website that presents the company and its image, and receives inbound contact from new projects or companies that want to work with it. This is his own site as described above: companies only, no courier applications.
+2. Then a system that runs the whole chain: a courier applies, uploads their papers, gets them back, is activated, is distributed across projects, then payroll is closed, paid, and transferred through the system. He described it as ERP plus CRM plus payroll plus accounting. The courier applies on the per-tenant application page that each client buys, not on his own site.
 3. A strong dashboard showing all his analytics, his numbers and his data.
 
 ## What this implies for the MVP
@@ -74,11 +87,11 @@ This is his stated vision, given as a story, in this order. It is not an agreed 
 Proposal only. This is a proposal to be agreed in the next planning step, not a decision, a scope or a commitment.
 
 - Payroll closing is the core of the MVP, because it is the pain he ranked first and the thing that will make the first customer pay and stay. The courier documents database comes with it, since payroll cannot close cleanly while papers sit in Excel and WhatsApp.
+- The website ships first, by his decision, and it is small and fast to build compared with the operation. Payroll closing is still the core of the product: the site brings client companies in, payroll is what makes a client stay. The order is a sequencing choice, not a statement about where the value sits.
 - Pay rules must be configurable per project and per branch, not one formula in the software, because the four Amazon Now branches do not share a payment or accounting model.
 - Model money per courier per platform from the start, with four platforms in parallel. Reconciliation cannot be added later onto a single-platform payroll model without rebuilding it.
 - Record deductions, commitments and incentives against the courier as their own records, not as free text on a payslip, so payroll and reconciliation can both use them.
 - Treat Excel and WhatsApp as the current system of record. Where the MVP covers a workflow, it replaces both for that workflow rather than running beside them.
-- The website is cheap and fast and can run in parallel, but it is not what unblocks the MVP.
 - Real money transfer through the system comes last. Payout records and reconciliation come first, actual transfers after, because a mistake there is someone's wages and it needs a payment provider.
 - Put the product in front of this customer early and often. Nothing is validated yet, and every point above rests on Ahmed's account of the operation, not on the customer's.
 
@@ -87,7 +100,6 @@ Proposal only. This is a proposal to be agreed in the next planning step, not a 
 - Which company is it, who is the contact, and who decides.
 - Exact courier counts per project: Amazon Now, Talabat, Breadfast, noon minutes.
 - Which of the four Amazon Now branches sit on which of the two accounting systems, and how each branch pays the company.
-- Whether the website is something this first customer actually needs, or whether it exists to bring in new clients. That decides whether it belongs in the MVP or runs in parallel.
 - What "the whole operation" covers for them, beyond the four pains they named.
 - How weekly payroll closing works today: what goes in, which day of the week it closes, and who signs off.
 - Which documents they keep per courier, and what they need to check on them.
