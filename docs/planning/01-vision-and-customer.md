@@ -77,6 +77,20 @@ Excel and WhatsApp. Nothing else.
 
 There is no system holding the operation, no shared database, and no dedicated tool for payroll, documents or work distribution.
 
+The one input that arrives from outside is Amazon's weekly courier invoice, by email. It is covered in its own section below.
+
+## The weekly data source
+
+The weekly work data arrives by email from Amazon, as a courier invoice (فاتورة المناديب). That invoice is the input the weekly payroll close depends on.
+
+Per courier, it carries the courier code, how much each courier worked, the number of orders, dues (المستحقات), allowances (البدلات), bonus (البونص), plus the vendor profit percentage.
+
+Ahmed does not have a copy right now, so there is no sample to design against.
+
+Design consequence, recorded as an assumption rather than a decision: the import has to be a mapping layer that is configurable per tenant and per source, not a parser hard-coded to one fixed invoice layout. There is no real sample to pin the columns, and the other three platforms will send something different.
+
+Open question, already asked of Ahmed: is the attachment a PDF, a spreadsheet, or a table in the email body?
+
 ## Their pains, in the order Ahmed ranked them
 
 1. Weekly payroll closing.
@@ -90,7 +104,7 @@ Ahmed confirmed one hypothesis about why the operation is hard: because four pla
 
 Confirmed by the customer: nothing. They have not seen the product, and no part of it is validated by them.
 
-Held by Ahmed but not yet tested with the customer: the four pains and their order, the size estimate, the branch and accounting structure above, the target segment and the reading about the first ten customers, and the reconciliation hypothesis.
+Held by Ahmed but not yet tested with the customer: the four pains and their order, the size estimate, the branch and accounting structure above, the target segment and the reading about the first ten customers, the weekly data source and the fields it carries, and the reconciliation hypothesis.
 
 ## What success would look like for this first customer
 
@@ -133,7 +147,8 @@ Proposal only. This is a proposal to be agreed in the next planning step, not a 
 - Which documents they keep per courier, and what they need to check on them.
 - What deductions, commitments and incentives mean in their words, and how they are calculated today.
 - How work is distributed today between supervisors and couriers.
-- What the four platforms give them as data, in what form, and how often.
+- What Talabat, Breadfast and noon minutes send as work data, in what form and how often. Amazon is known: a weekly courier invoice by email.
+- Whether the Amazon invoice arrives as a PDF, a spreadsheet, or a table in the email body, and a sample of it once Ahmed has one.
 - Whether and when the customer will look at the current build.
 - What the customer themselves would count as success.
 
