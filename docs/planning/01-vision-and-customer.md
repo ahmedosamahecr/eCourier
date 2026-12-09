@@ -77,19 +77,24 @@ Excel and WhatsApp. Nothing else.
 
 There is no system holding the operation, no shared database, and no dedicated tool for payroll, documents or work distribution.
 
-The one input that arrives from outside is Amazon's weekly courier invoice, by email. It is covered in its own section below.
+The one input that arrives from outside is Amazon's weekly courier invoice, an Excel attachment sent by email. It is covered in its own section below.
 
 ## The weekly data source
 
-The weekly work data arrives by email from Amazon, as a courier invoice (فاتورة المناديب). That invoice is the input the weekly payroll close depends on.
+The weekly work data arrives by email from Amazon, as an Excel attachment holding the courier invoice (فاتورة المناديب). That invoice is the input the weekly payroll close depends on.
 
 Per courier, it carries the courier code, how much each courier worked, the number of orders, dues (المستحقات), allowances (البدلات), bonus (البونص), plus the vendor profit percentage.
 
-Ahmed does not have a copy right now, so there is no sample to design against.
+Ahmed does not have a copy right now, so there is no sample to design against today.
 
-Design consequence, recorded as an assumption rather than a decision: the import has to be a mapping layer that is configurable per tenant and per source, not a parser hard-coded to one fixed invoice layout. There is no real sample to pin the columns, and the other three platforms will send something different.
+How the import works, decided by Ahmed and recorded as decided:
 
-Open question, already asked of Ahmed: is the attachment a PDF, a spreadsheet, or a table in the email body?
+- Build the foundations first. The invoice structure gets pinned at client onboarding: we ask the customer for a copy of their own Amazon courier invoice, dummy data acceptable, and build the structure against it.
+- The system includes a weekly file upload surface. The first upload is where the column mapping is bound, and every upload after that parses automatically.
+- The first real import is supervised and reviewed by eye. Once it matches, later imports run automatically.
+- The mapping is settings, not code, so a change in the invoice layout does not need a code change.
+
+That is an MVP requirement for the data and import phase. The same upload and mapping surface has to take Talabat, Breadfast and noon minutes when they come.
 
 ## Their pains, in the order Ahmed ranked them
 
@@ -148,7 +153,7 @@ Proposal only. This is a proposal to be agreed in the next planning step, not a 
 - What deductions, commitments and incentives mean in their words, and how they are calculated today.
 - How work is distributed today between supervisors and couriers.
 - What Talabat, Breadfast and noon minutes send as work data, in what form and how often. Amazon is known: a weekly courier invoice by email.
-- Whether the Amazon invoice arrives as a PDF, a spreadsheet, or a table in the email body, and a sample of it once Ahmed has one.
+- The customer's own Amazon invoice, dummy data acceptable, at onboarding, to pin the column set.
 - Whether and when the customer will look at the current build.
 - What the customer themselves would count as success.
 
