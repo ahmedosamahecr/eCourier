@@ -1,8 +1,8 @@
 # 01 - Vision and Customer
 
-First of six planning documents. Written 9 December 2026.
+First of six planning documents. Written 9 December 2026, updated 9 December 2026.
 
-Every fact in this document comes from Ahmed on 9 December 2026. Nothing here is taken from the customer directly, because the customer has not seen the product yet. Anything that is a proposal rather than a fact is labelled as a proposal.
+Every fact in this document comes from Ahmed on 9 December 2026. Nothing here is taken from the customer directly, because the customer has not seen the product yet. Anything that is a proposal or a stated intention rather than a fact is labelled as such.
 
 ## What the product is
 
@@ -21,6 +21,14 @@ What we know about their size:
 - About 300 couriers on Amazon Now alone.
 - The exact count on the other projects is not known.
 - Ahmed believes the total across the projects does not exceed 500 couriers.
+
+## The commercial structure
+
+The company is a vendor to Amazon Now. It supplies couriers to Amazon Now branches, and it has about four such branches.
+
+The four branches do not share one payment or accounting model, because Amazon Now itself runs two different accounting systems.
+
+The direct implication for the product: pay rules have to be configurable per project and per branch. A single formula written into the software will not fit this company, and it will not fit the next one either.
 
 ## How they work today
 
@@ -41,7 +49,7 @@ Ahmed confirmed one hypothesis about why the operation is hard: because four pla
 
 Confirmed by the customer: nothing. They have not seen the product, and no part of it is validated by them.
 
-Held by Ahmed but not yet tested with the customer: the four pains and their order, the size estimate, and the reconciliation hypothesis above.
+Held by Ahmed but not yet tested with the customer: the four pains and their order, the size estimate, the branch and accounting structure above, and the reconciliation hypothesis.
 
 ## What success would look like for this first customer
 
@@ -53,20 +61,33 @@ This is our reading, drawn from the pains above. It is not the customer's own de
 - Work is distributed between supervisors and couriers through the system instead of WhatsApp.
 - Money per courier per platform can be reconciled: what the platform paid against what the company paid out, and who is on which shift on which platform.
 
+## Ahmed's stated vision for the MVP
+
+This is his stated vision, given as a story, in this order. It is not an agreed scope.
+
+1. A website that presents the company and its image, and receives inbound contact from new projects or companies that want to work with it, and from couriers or anyone applying to work there.
+2. Then a system that runs the whole chain: a courier applies, uploads their papers, gets them back, is activated, is distributed across projects, then payroll is closed, paid, and transferred through the system. He described it as ERP plus CRM plus payroll plus accounting.
+3. A strong dashboard showing all his analytics, his numbers and his data.
+
 ## What this implies for the MVP
 
 Proposal only. This is a proposal to be agreed in the next planning step, not a decision, a scope or a commitment.
 
-- Start with the two pains the customer ranked first: weekly payroll closing, and the courier documents database. They are the ones the customer named first and the ones that touch every courier.
+- Payroll closing is the core of the MVP, because it is the pain he ranked first and the thing that will make the first customer pay and stay. The courier documents database comes with it, since payroll cannot close cleanly while papers sit in Excel and WhatsApp.
+- Pay rules must be configurable per project and per branch, not one formula in the software, because the four Amazon Now branches do not share a payment or accounting model.
 - Model money per courier per platform from the start, with four platforms in parallel. Reconciliation cannot be added later onto a single-platform payroll model without rebuilding it.
-- Treat Excel and WhatsApp as the current system of record. Where the MVP covers a workflow, it replaces both for that workflow rather than running beside them.
 - Record deductions, commitments and incentives against the courier as their own records, not as free text on a payslip, so payroll and reconciliation can both use them.
+- Treat Excel and WhatsApp as the current system of record. Where the MVP covers a workflow, it replaces both for that workflow rather than running beside them.
+- The website is cheap and fast and can run in parallel, but it is not what unblocks the MVP.
+- Real money transfer through the system comes last. Payout records and reconciliation come first, actual transfers after, because a mistake there is someone's wages and it needs a payment provider.
 - Put the product in front of this customer early and often. Nothing is validated yet, and every point above rests on Ahmed's account of the operation, not on the customer's.
 
 ## Open questions for the next planning step
 
 - Which company is it, who is the contact, and who decides.
 - Exact courier counts per project: Amazon Now, Talabat, Breadfast, noon minutes.
+- Which of the four Amazon Now branches sit on which of the two accounting systems, and how each branch pays the company.
+- Whether the website is something this first customer actually needs, or whether it exists to bring in new clients. That decides whether it belongs in the MVP or runs in parallel.
 - What "the whole operation" covers for them, beyond the four pains they named.
 - How weekly payroll closing works today: what goes in, which day of the week it closes, and who signs off.
 - Which documents they keep per courier, and what they need to check on them.
