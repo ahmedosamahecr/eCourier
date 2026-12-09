@@ -1,0 +1,79 @@
+# 01 - Vision and Customer
+
+First of six planning documents. Written 9 December 2026.
+
+Every fact in this document comes from Ahmed on 9 December 2026. Nothing here is taken from the customer directly, because the customer has not seen the product yet. Anything that is a proposal rather than a fact is labelled as a proposal.
+
+## What the product is
+
+eCourier is a system for delivery service companies (DSPs) in Egypt to run their courier operation end to end.
+
+The repository already holds a build of this product. That build is background for planning, not the subject of this document. This document records what we intend to build, starting from the first customer and how they work.
+
+## The first customer
+
+One company that runs a group of delivery couriers working across four platforms: Amazon Now, Talabat, Breadfast and noon minutes.
+
+Ahmed chose this company because they want a system to manage their whole operation.
+
+What we know about their size:
+
+- About 300 couriers on Amazon Now alone.
+- The exact count on the other projects is not known.
+- Ahmed believes the total across the projects does not exceed 500 couriers.
+
+## How they work today
+
+Excel and WhatsApp. Nothing else.
+
+There is no system holding the operation, no shared database, and no dedicated tool for payroll, documents or work distribution.
+
+## Their pains, in the order Ahmed ranked them
+
+1. Weekly payroll closing.
+2. A database of every courier's papers and documents.
+3. Recording deductions, commitments and incentives against each courier.
+4. Distributing work between their supervisors and the couriers.
+
+Ahmed confirmed one hypothesis about why the operation is hard: because four platforms run in parallel, the hard part is money per courier per platform, reconciling what the platform paid against what the company paid out, and knowing which courier is on which shift on which platform.
+
+## What the customer has and has not confirmed
+
+Confirmed by the customer: nothing. They have not seen the product, and no part of it is validated by them.
+
+Held by Ahmed but not yet tested with the customer: the four pains and their order, the size estimate, and the reconciliation hypothesis above.
+
+## What success would look like for this first customer
+
+This is our reading, drawn from the pains above. It is not the customer's own definition of success, and it is not a commitment. It needs to be checked with them.
+
+- Weekly payroll closes from eCourier instead of Excel.
+- Every courier's papers and documents sit in one database the company can search.
+- Deductions, commitments and incentives are recorded per courier and are usable at payroll time.
+- Work is distributed between supervisors and couriers through the system instead of WhatsApp.
+- Money per courier per platform can be reconciled: what the platform paid against what the company paid out, and who is on which shift on which platform.
+
+## What this implies for the MVP
+
+Proposal only. This is a proposal to be agreed in the next planning step, not a decision, a scope or a commitment.
+
+- Start with the two pains the customer ranked first: weekly payroll closing, and the courier documents database. They are the ones the customer named first and the ones that touch every courier.
+- Model money per courier per platform from the start, with four platforms in parallel. Reconciliation cannot be added later onto a single-platform payroll model without rebuilding it.
+- Treat Excel and WhatsApp as the current system of record. Where the MVP covers a workflow, it replaces both for that workflow rather than running beside them.
+- Record deductions, commitments and incentives against the courier as their own records, not as free text on a payslip, so payroll and reconciliation can both use them.
+- Put the product in front of this customer early and often. Nothing is validated yet, and every point above rests on Ahmed's account of the operation, not on the customer's.
+
+## Open questions for the next planning step
+
+- Which company is it, who is the contact, and who decides.
+- Exact courier counts per project: Amazon Now, Talabat, Breadfast, noon minutes.
+- What "the whole operation" covers for them, beyond the four pains they named.
+- How weekly payroll closing works today: what goes in, which day of the week it closes, and who signs off.
+- Which documents they keep per courier, and what they need to check on them.
+- What deductions, commitments and incentives mean in their words, and how they are calculated today.
+- How work is distributed today between supervisors and couriers.
+- What the four platforms give them as data, in what form, and how often.
+- Whether and when the customer will look at the current build.
+- What the customer themselves would count as success.
+
+This is a living document. It changes as planning continues.
