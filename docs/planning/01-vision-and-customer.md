@@ -56,6 +56,14 @@ The four branches do not share one payment or accounting model, because Amazon N
 
 The direct implication for the product: pay rules have to be configurable per project and per branch. A single formula written into the software will not fit this company, and it will not fit the next one either.
 
+## Go-to-market
+
+Decided by Ahmed, stated as decided on 9 December 2026, in his order: he will sell to the first customer, the one with 300 couriers on Amazon Now, and stay with them developing the system until it is right, then take it public with a marketing plan, as an independent project.
+
+In short: one design-partner customer first, then public launch.
+
+Our observation, not his instruction: the risk with a single design partner is that "make it perfect for them" turns into custom software for them. The guard is one question asked of every request that customer makes: would another company like them need it? If yes, it gets built properly. If no, it becomes a setting rather than code. That is why per-branch and per-project pay rules have to be configuration and not hardcoded logic.
+
 ## How they work today
 
 Excel and WhatsApp. Nothing else.
